@@ -1,0 +1,37 @@
+---
+import Base from "../../layouts/Base.astro";
+import { DOC_GROUPS } from "../../data/docs";
+---
+<Base title="仕様と技術資料" current="/docs/" description="Liminalia のシナリオ言語、設定ファイル、ランタイム、制作ツール、AI エージェント基盤、プラグイン SDK、配布の仕様と技術資料。">
+  <div class="wrap page">
+    <h1 class="page-title">仕様と技術資料</h1>
+    <p class="lead"><code>.lim</code> シナリオ言語と設定ファイルの仕様、ランタイムと画面カスタマイズ、<code>lim</code> CLI と Studio、内蔵 AI エージェントと MCP 連携、プラグイン SDK、マルチプラットフォーム配布の技術仕様を体系化しています。画面の操作手順は<a href="/guide/">Studio ガイド</a>、全コマンドの一覧は<a href="/reference/">コマンドリファレンス</a>をご覧ください。</p>
+    <nav class="doc-pillars" aria-label="ガイドと資料の切り替え">
+      <a href="/tutorial/">チュートリアル</a>
+      <a href="/guide/">Studio ガイド</a>
+      <a href="/reference/">コマンドリファレンス</a>
+      <a href="/docs/" aria-current="page">仕様と技術資料</a>
+    </nav>
+    {DOC_GROUPS.map((g) => (
+      <section class="doc-group">
+        <h2>{g.title}</h2>
+        <div class="grid">
+          {g.items.map((item) => (
+            <a class="card" href={`/docs/${item.id}/`}>
+              <h3>{item.title}</h3>
+              <p>{item.summary}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .doc-group { display: grid; grid-template-columns: clamp(140px, 16vw, 210px) minmax(0, 1fr); gap: 16px 28px; align-items: start; margin-top: 52px; padding-top: 32px; border-top: var(--line) solid var(--hair); }
+  .doc-group:first-of-type { border-top: 0; padding-top: 0; }
+  .doc-group h2 { font-size: 17px; font-weight: 900; line-height: 1.5; }
+  .doc-group .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .doc-group .card p { font-size: 14px; line-height: 1.65; }
+  @media (max-width: 760px) { .doc-group { grid-template-columns: minmax(0, 1fr); margin-top: 40px; } }
+</style>

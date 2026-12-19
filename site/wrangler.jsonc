@@ -1,0 +1,84 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "example-docs",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "docs.example.invalid",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/*",
+      "!/_astro/*",
+      "!/shots/*",
+      "!/video/*",
+      "!/brand/*",
+      "!/play/*",
+      "!/play-*",
+      "!/try/play/*",
+      "!/en/try/play/*",
+      "!/try/kit/*",
+      "!/studio-mock/*",
+      "!/downloads/*",
+      "!/search/*",
+      "!/en/search/*",
+      "!/*.js",
+      "!/*.css",
+      "!/*.png",
+      "!/*.webp",
+      "!/*.svg",
+      "!/*.zip"
+    ]
+  },
+  "env": {
+    "production": {
+      "name": "liminalia-site",
+      "d1_databases": [
+        { "binding": "DOWNLOAD_STATS", "database_name": "liminalia-downloads" }
+      ],
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [
+        {
+          "pattern": "liminalia.skyta.dev",
+          "custom_domain": true
+        }
+      ],
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "not_found_handling": "404-page",
+        "run_worker_first": [
+          "/*",
+          "!/_astro/*",
+          "!/shots/*",
+          "!/video/*",
+          "!/brand/*",
+          "!/play/*",
+          "!/play-*",
+          "!/try/play/*",
+          "!/en/try/play/*",
+          "!/try/kit/*",
+          "!/studio-mock/*",
+          "!/downloads/*",
+          "!/search/*",
+          "!/en/search/*",
+          "!/*.js",
+          "!/*.css",
+          "!/*.png",
+          "!/*.webp",
+          "!/*.svg",
+          "!/*.zip"
+        ]
+      }
+    }
+  }
+}

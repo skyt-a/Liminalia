@@ -1,0 +1,37 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { DOC_GROUPS } from "../../../data/docs";
+---
+<Base title="Technical docs" current="/en/docs/" description="Technical specifications for Liminalia: the .lim script language, project files, runtime, Studio, AI agents and MCP, plugin SDK, and multi-platform distribution." lang="en">
+  <div class="wrap page">
+    <h1 class="page-title">Technical docs</h1>
+    <p class="lead">Architecture and specifications for the <code>.lim</code> script language, project files, runtime and screen customization, the <code>lim</code> CLI and Studio, built-in AI agents and MCP tools, the plugin SDK, and store distribution. For step-by-step authoring, see the <a href="/en/guide/">Studio guide</a>; for every <code>@</code> command, see the <a href="/en/reference/">command reference</a>.</p>
+    <nav class="doc-pillars" aria-label="Switch documentation section">
+      <a href="/en/tutorial/">Tutorial</a>
+      <a href="/en/guide/">Studio guide</a>
+      <a href="/en/reference/">Command reference</a>
+      <a href="/en/docs/" aria-current="page">Technical docs</a>
+    </nav>
+    {DOC_GROUPS.map((g) => (
+      <section class="doc-group">
+        <h2>{g.titleEn}</h2>
+        <div class="grid">
+          {g.items.map((item) => (
+            <a class="card" href={`/en/docs/${item.id}/`}>
+              <h3>{item.titleEn}</h3>
+              <p>{item.summaryEn}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .doc-group { display: grid; grid-template-columns: clamp(140px, 16vw, 210px) minmax(0, 1fr); gap: 16px 28px; align-items: start; margin-top: 52px; padding-top: 32px; border-top: var(--line) solid var(--hair); }
+  .doc-group:first-of-type { border-top: 0; padding-top: 0; }
+  .doc-group h2 { font-size: 17px; font-weight: 900; line-height: 1.5; }
+  .doc-group .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .doc-group .card p { font-size: 14px; line-height: 1.65; }
+  @media (max-width: 760px) { .doc-group { grid-template-columns: minmax(0, 1fr); margin-top: 40px; } }
+</style>

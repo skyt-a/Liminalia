@@ -1,0 +1,935 @@
+/* AI エージェント画面（agents-view.tsx: docs/design/ai-mode.md 第4.3章）。左に依頼一覧、中央に会話とコンポーザ、右に差分確認等を配置し、--agent-hue で各案を識別する */
+/* 狭いウィンドウ幅で画面外へ退避中のドロワーへフォーカスした際に全体が横スクロールしないよう overflow: clip にする */
+.agents-view { overflow: clip; container: agents / inline-size; }
+.agents-view .spacer { flex: 1; }
+.agents-note { margin: 0; font-size: var(--fs-s); color: var(--ink2); }
+.agents-note.is-error, .agent-error { color: var(--mark); }
+.agents-empty { margin: 32px auto; max-width: 36em; text-align: center; font-size: var(--fs-m); color: var(--ink2); }
+
+/* 3カラムグリッド（一覧最大 296px、右サイド最大 440px・差分確認時は最大 620px、ウィンドウ幅に応じて縮小） */
+.agents-body { position: relative; height: 100%; display: grid; grid-template-columns: var(--agents-list) minmax(0, 1fr) var(--agents-side); gap: var(--pane-gap); min-height: 0; --agents-list: clamp(232px, 20.5cqw, 296px); --agents-side: clamp(340px, 31cqw, 440px); }
+.agents-body[data-side="review"] { --agents-side: clamp(380px, 43cqw, 620px); }
+.agents-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); box-shadow: var(--shadow-pane); }
+.agents-pane.mid { background: var(--glass-surface); position: relative; }
+.agents-pane.list, .agents-pane.side { background: var(--glass-pane); }
+.agents-phd { display: flex; align-items: center; gap: 8px; flex: none; height: calc(48px * var(--zoom)); padding: 0 12px 0 16px; border-bottom: var(--line) solid var(--ln); }
+.agents-phd-title { font-weight: 700; }
+.agents-mid-bar, .agents-side-close { display: none; }
+
+/* 共通パーツ: エージェント色ドット・ピルバッジ・トグル群 */
+.agents-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: oklch(62% 0.13 var(--agent-hue, 260)); }
+.agents-dot.is-wait { background: var(--warn-solid); }
+.agents-dot.is-ready { background: var(--ac-solid); }
+.agents-dot.is-ok { background: var(--ok-solid); }
+.agents-dot.is-fail { background: var(--mark-solid); }
+.agents-dot.is-off { background: var(--ln-hover); }
+.agents-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.agents-chip { display: inline-flex; align-items: center; gap: 6px; min-height: calc(28px * var(--zoom)); height: auto; padding: 3px 10px; border: var(--line) solid var(--ln2); border-radius: 999px; background: var(--bg0); font-size: var(--fs-s); line-height: 1.35; color: var(--ink2); white-space: nowrap; flex: none; }
+.agents-chip.on { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.agents-chip.ok { border-color: var(--ok-solid); background: var(--ok-wash); color: var(--ok); }
+.agents-chip.wr { border-color: var(--warn-solid); background: var(--warn-wash); color: var(--warn); }
+.agents-chip.square { border-radius: var(--r-m); }
+.agents-chip.agent .agents-dot { background: oklch(62% 0.13 var(--agent-hue, 260)); }
+.agents-chip .icon { width: 14px; height: 14px; }
+.agents-segd { display: inline-flex; flex: none; padding: 2px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg2); }
+.agents-seg { display: inline-flex; align-items: center; gap: 6px; height: calc(26px * var(--zoom)); padding: 0 10px; border: var(--line) solid transparent; border-radius: var(--r-s); background: transparent; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); box-shadow: none; }
+.agents-seg:hover { background: transparent; border-color: transparent; color: var(--ink); }
+.agents-seg.on { background: var(--bg1); border-color: var(--ln); color: var(--ink); font-weight: 700; box-shadow: var(--shadow-card); }
+.agents-seg:disabled { opacity: 0.4; cursor: default; }
+.agents-sec-count, .agents-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.agents-count { background: color-mix(in oklab, var(--on-solid) 24%, transparent); color: var(--on-solid); }
+.agents-time { font-size: var(--fs-s); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agents-kbd { padding: 1px 6px; border: var(--line) solid color-mix(in oklab, var(--on-solid) 50%, transparent); border-radius: var(--r-s); font: 400 var(--fs-s) var(--mono); color: var(--on-solid); background: transparent; }
+
+/* 左ペイン: 依頼スレッド一覧 */
+.agents-new { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.agents-new.soft, .agents-new.soft:hover { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.agents-sec-count.is-wait { background: var(--warn-solid); color: var(--on-warn); }
+.agents-search-box { display: flex; align-items: center; gap: 8px; margin: 10px 12px 0; padding: 0 10px; height: calc(32px * var(--zoom)); border: var(--line) solid var(--ln2); border-radius: 8px; background: var(--bg1); color: var(--ink2); }
+.agents-search-box:focus-within { border-color: var(--cue-focus); }
+.agents-search-box .agents-list-search { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: var(--fs-m); }
+.agents-search-box .agents-list-search:focus { outline: none; }
+.agents-list-scroll { flex: 1; min-height: 0; overflow: auto; padding-bottom: 16px; }
+.agents-sec-head { display: flex; align-items: center; gap: 6px; margin: 0; padding: 14px 16px 6px; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); }
+.agents-sec-toggle { display: inline-flex; align-items: center; gap: 6px; height: auto; margin: -2px -6px; padding: 2px 6px; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); }
+.agents-sec-toggle .icon { width: 12px; height: 12px; transition: transform 0.15s var(--ease-out); }
+.agents-sec-toggle[aria-expanded="false"] .icon { transform: rotate(-90deg); }
+.agents-sec-count.is-done { background: var(--bg2); color: var(--ink2); }
+.agents-item-row { display: flex; align-items: stretch; margin: 0 8px; border-radius: 8px; }
+.agents-item-row:hover:not(.on), .agents-item-row:has(.agents-item-act[data-open]):not(.on) { background: var(--bg2); }
+.agents-item-row.on { background: var(--ac-soft); }
+.agents-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center; width: 100%; height: auto; margin: 0; padding: 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-weight: 400; white-space: normal; }
+.agents-item:hover { background: var(--bg2); }
+.agents-item.on { background: var(--ac-soft); }
+.agents-item-row > .agents-item { flex: 1; min-width: 0; width: auto; background: transparent; }
+.agents-item-row > .agents-item:hover, .agents-item-row > .agents-item.on { background: transparent; }
+.agents-item .agents-dot { grid-row: 1; justify-self: center; }
+.agents-item-title { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-m); color: var(--ink); }
+.agents-item.is-unread .agents-item-title { font-weight: 600; }
+.agents-item.on .agents-item-title { color: var(--ac); font-weight: 500; }
+.agents-item.is-done .agents-item-title { color: var(--ink2); }
+.agents-unread-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--ac-solid); vertical-align: 1px; }
+.agents-item-time { grid-column: 3; font-size: var(--fs-s); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agents-item-meta { grid-column: 2 / 4; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); color: var(--ink2); }
+.agents-item-acts { display: none; flex: none; align-items: flex-start; gap: 2px; padding: 6px 6px 0 0; }
+.agents-item-row.has-settle:hover > .agents-item, .agents-item-row.has-settle:focus-within > .agents-item, .agents-item-row.has-settle:has(.agents-item-act[data-open]) > .agents-item { padding-right: 4px; }
+.agents-item-row.has-settle:hover .agents-item-acts, .agents-item-row.has-settle:focus-within .agents-item-acts, .agents-item-row.has-settle:has(.agents-item-act[data-open]) .agents-item-acts { display: inline-flex; }
+.agents-item-row.has-settle:hover .agents-item-time, .agents-item-row.has-settle:focus-within .agents-item-time, .agents-item-row.has-settle:has(.agents-item-act[data-open]) .agents-item-time { display: none; }
+.agents-item-act { height: calc(22px * var(--zoom)); border-radius: var(--r-s); color: var(--ink2); font-size: var(--fs-s); }
+.agents-item-act.icon-btn { width: calc(22px * var(--zoom)); padding: 0; }
+.agents-item-act-settle { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; font-weight: 500; white-space: nowrap; }
+.agents-item-act-more { display: none; }
+.agents-item-act:hover, .agents-item-act[data-open] { background: var(--el-hover); color: var(--ink); }
+.agents-item-act.is-on { color: var(--ac); }
+.agents-item-act .icon { width: 13px; height: 13px; }
+.agents-list-note { padding: 16px; }
+
+/* 中央ペイン: 会話スレッドタイムライン */
+.agents-mid-note { margin: 12px 28px 0; }
+.agents-thread { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 20px 28px 12px; }
+.agents-thread-head { display: flex; flex-direction: column; gap: 8px; }
+.agents-title-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.agents-title-row .agents-title { flex: 1; }
+.agents-title, .agents-set-title { min-width: 0; margin: 0; font-family: var(--display); font-size: var(--fs-l); line-height: 1.4; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.agents-clear { flex: none; height: calc(26px * var(--zoom)); font-size: var(--fs-s); white-space: nowrap; }
+.agents-turn { display: flex; flex-direction: column; gap: 12px; }
+.agents-me { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg0); }
+.agents-me-follow { background: var(--bg0); }
+.agents-me-text { margin: 0; font-size: var(--fs-m); line-height: 1.8; overflow-wrap: anywhere; white-space: pre-wrap; }
+.agents-me-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+/* 送信時に添付された選択行テキストの折りたたみ引用ブロック */
+.agents-attached { font-size: var(--fs-s); }
+.agents-attached > summary { cursor: pointer; color: var(--ink2); width: fit-content; }
+.agents-attached-text { margin: 6px 0 0; padding: 8px 10px; max-height: calc(220px * var(--zoom)); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: var(--line) solid var(--ln); border-radius: var(--r-s); background: var(--bg0); font-size: var(--fs-s); line-height: 1.7; }
+/* 複数案比較時の案切替タブバー（会話スクロール中も上端にスティッキー固定） */
+.agents-cases { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; margin: 0 -28px; padding: 6px 28px 8px; border-bottom: var(--line) solid var(--ln); background: var(--bg0); }
+.agents-cases-head { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-s); }
+.agents-cases-head .agents-compare, .agents-cases-head .agents-reveal { height: calc(24px * var(--zoom)); padding: 0 8px; }
+.agents-compare, .agents-reveal, .agent-play { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.agents-reveal { color: var(--ac); }
+.agents-cases-tabs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; border-radius: 8px; background: var(--bg2); }
+.agents-case { flex: 1 1 0; min-width: calc(84px * var(--zoom)); display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; border: var(--line) solid transparent; border-radius: var(--r-m); background: transparent; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); white-space: nowrap; }
+.agents-case:hover { background: transparent; border-color: transparent; color: var(--ink); }
+.agents-case.on { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ink); font-weight: 700; }
+.agents-case-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-case-state { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); }
+.agents-case.is-waiting .agents-case-status { color: var(--warn); }
+.agents-case.is-ready .agents-case-status { color: var(--ac); }
+.agents-case.is-adopted .agents-case-status { color: var(--ok); }
+.agents-case.is-failed .agents-case-status { color: var(--mark); }
+
+/* 依頼・相談コンポーザ（agents-composer.tsx）: 上から対象タグ列・プロンプト入力・読み取りスコープ・モード/エージェント選択と送信ボタン */
+.agents-cmp-wrap { flex: none; padding: 0 28px 20px; }
+.agents-cmp { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); container: cmp / inline-size; transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out); }
+.agents-cmp:focus-within { border-color: var(--ac-solid); box-shadow: 0 0 0 3px var(--ac-soft), var(--shadow-card); }
+.agents-cmp.is-drag { border-color: var(--ac); background: var(--ac-soft); }
+.ai-col.is-drag, .agents-view.is-drag { outline: 2px dashed var(--ac); outline-offset: -4px; }
+.ai-col.is-drag .agents-cmp, .agents-view.is-drag .agents-cmp { border-color: var(--ac); background: var(--ac-soft); }
+.agents-cmp.off { opacity: 0.5; }
+.agents-cmp-chips, .agents-perm, .agents-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.agents-cmp-chips, .agents-perm, .agents-bar { flex-wrap: wrap; }
+.agents-cmp-chips .spacer, .agents-bar .spacer { flex: 1 1 0; min-width: 0; }
+.agents-bar .agents-chip { flex: none; }
+.agents-lbl { font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.agents-lbl.write { margin-left: 4px; }
+.agents-prompt { width: 100%; min-height: calc(40px * var(--zoom)); max-height: 40vh; field-sizing: content; resize: none; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; font-size: var(--fs-m); line-height: 1.7; color: var(--ink); }
+.agents-prompt[rows="1"] { min-height: calc(24px * var(--zoom)); }
+.agents-prompt:focus, .agents-prompt:focus-visible { outline: none; }
+.agents-prompt:disabled { cursor: default; }
+/* 対象タグチップ（破線枠は現在の選択に追従する動的対象、実線枠はピン留め固定した対象） */
+.agents-tgt { display: inline-flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; max-width: 100%; height: calc(26px * var(--zoom)); padding: 0 4px 0 8px; border: var(--line) solid var(--ac-line); border-radius: var(--r-m); background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); white-space: nowrap; }
+.agents-tgt.live { border-style: solid; background: var(--ac-wash-soft); border-color: var(--ac-line); color: var(--ac); }
+.agents-tgt-body { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; font-weight: 400; color: inherit; }
+button.agents-tgt-body { cursor: pointer; }
+button.agents-tgt-body:hover { background: transparent; color: var(--ink); }
+.agents-tgt-body .icon { flex: none; width: 14px; height: 14px; }
+.agents-tgt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.agents-tgt-note { flex: none; color: var(--ac); }
+.agents-tgt-x { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-s); color: inherit; }
+.agents-tgt-x .icon { width: 12px; height: 12px; }
+.agents-tgt.blk-ask-target, .agents-tgt:not(:has(.agents-tgt-x)) { padding-right: 8px; }
+/* 素材・キャラクター・画面パーツ対象チップ内のミニサムネイル枠 */
+.agents-tgt-thumb { flex: none; width: 36px; height: 20px; margin-left: -4px; border-radius: 3px; overflow: hidden; background: var(--bg3); }
+.agents-tgt-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.agents-tgt-thing .face { flex: none; width: 18px; height: 18px; margin-left: -2px; }
+.agents-chip.sm { min-height: calc(25px * var(--zoom)); height: auto; padding: 2px 9px; line-height: 1.35; }
+.agents-reply-select { border: 0; background: transparent; color: inherit; font: inherit; padding: 0; margin: 0; outline: none; cursor: pointer; max-width: 220px; }
+.rehearsal-cast-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rehearsal-cast-agent { max-width: 150px; padding: 2px 6px; font-size: var(--fs-s); }
+.agents-chip.dash { border-style: solid; background: var(--bg2); border-color: var(--ln); cursor: pointer; }
+.agents-chip.dash:hover, .agents-chip.dash[aria-expanded="true"] { border-color: var(--ac-line); color: var(--ac); }
+.agents-mention-chip { gap: 4px; font-weight: 400; }
+.agents-attach-input { display: none; }
+.agents-attach-chip { gap: 4px; font-weight: 400; }
+.agents-attach-chip .icon { flex: none; width: 14px; height: 14px; }
+.agents-tgt-file { border-color: var(--ln2); background: var(--bg2); color: var(--ink); }
+.agents-tgt-file.is-warn { border-color: var(--warn); background: color-mix(in oklch, var(--warn) 12%, transparent); color: var(--warn); }
+.agents-attach-warn { font-size: var(--fs-s); color: var(--warn); line-height: 1.5; }
+.agents-drop-hint { font-size: var(--fs-s); color: var(--ac); line-height: 1.4; }
+.agents-file-pill { gap: 4px; min-width: 0; max-width: min(240px, 100%); }
+.agents-file-pill .icon { flex: none; width: 12px; height: 12px; }
+.agents-file-pill-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-mention-mark { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--bg3); color: var(--ink2); font: 500 var(--fs-s) var(--mono); }
+.agents-mention-mark .icon { width: 14px; height: 14px; }
+.agents-mention-mark.is-character { background: var(--ac-soft); color: var(--ac); font-family: var(--body); font-weight: 700; }
+.agents-thumb { flex: none; width: 36px; height: 20px; border-radius: 3px; object-fit: cover; background: var(--stage); }
+/* クイック相談アクションおよび保存済みレシピメニューボタン */
+.agents-quick-wrap { flex: none; }
+.agents-quick { display: inline-flex; align-items: center; gap: 4px; height: calc(28px * var(--zoom)); padding: 0 6px; font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.agents-quick .icon { width: 14px; height: 14px; }
+.agents-quick.on, .agents-quick.on:hover { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.agents-quick.on .icon { transform: rotate(180deg); }
+.agents-quick-pop { right: 0; width: min(300px, 100%); padding: 4px; gap: 0; }
+.agents-quick-pop .agents-hr { margin: 4px 0; }
+.agents-recipe-save-now { align-self: flex-start; height: calc(28px * var(--zoom)); margin: 4px 0 0; padding: 0 10px; font-size: var(--fs-s); }
+/* インライン相談ボックス内のクイックアクションボタン列（agents-inline-ask.tsx） */
+.agents-ops { display: flex; flex-wrap: wrap; gap: 6px; }
+.agents-op { height: calc(26px * var(--zoom)); padding: 0 10px; border: var(--line) solid var(--ln2); border-radius: 999px; background: transparent; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); }
+.agents-op:hover:not(:disabled) { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.agents-op:disabled { opacity: 0.5; }
+.agents-kind { align-self: center; }
+.agents-to-task, .agents-ask { flex: none; height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.agents-bar .agents-send { margin-left: auto; }
+.agents-send { flex: none; display: inline-flex; align-items: center; gap: 8px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.agents-agent-wrap { min-width: 0; }
+.agents-agent-chip { display: inline-flex; align-items: center; gap: 6px; height: calc(26px * var(--zoom)); max-width: 100%; padding: 0 10px; border: var(--line) solid var(--ln2); border-radius: 999px; background: transparent; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); overflow: hidden; }
+.agents-agent-chip:hover, .agents-agent-chip[aria-expanded="true"] { border-color: var(--ac-line); background: transparent; color: var(--ink); }
+.agents-agent-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-agent-chip .icon { width: 14px; height: 14px; flex: none; }
+/* コンポーザから開くポップオーバー（「@」対象追加・クイック操作・読み取り範囲・エージェント選択。標準は入力欄の上側へ展開） */
+.agents-pop { position: absolute; z-index: 30; bottom: calc(100% + 6px); max-height: min(60vh, 520px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-pop); }
+.agents-pop > * { flex: none; }
+.agents-mention-pop { left: 0; width: min(300px, 100%); padding: 4px; gap: 0; }
+.agents-mention-pop .agents-search-box { margin: 4px; }
+.agents-agent-pop { left: 0; width: min(380px, 100%); padding: 6px; }
+/* 「AI」タブの新規依頼コンポーザとエディタ上部メモバーは画面上部にあるためポップオーバーを下側へ展開する */
+.agents-new-request .agents-cmp .agents-pop { top: calc(100% + 6px); bottom: auto; max-height: min(50vh, 440px); }
+.memo-bar .agents-agent-wrap { position: relative; }
+.memo-bar .agents-pop { top: calc(100% + 6px); bottom: auto; right: 0; left: auto; width: min(360px, 85vw); max-height: min(50vh, 440px); }
+.agents-pop-group { margin: 0; padding: 8px 10px 2px; font-size: var(--fs-s); color: var(--ink2); }
+.agents-pop-note { padding: 8px 10px; }
+.agents-pop-item { display: flex; align-items: center; gap: 10px; flex: none; width: 100%; height: calc(34px * var(--zoom)); padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-weight: 400; text-align: left; white-space: nowrap; color: var(--ink); }
+.agents-pop-item > span:not(.agents-pop-count, .agents-mention-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.agents-pop-item:hover:not(:disabled) { background: var(--ac-soft); color: var(--ac); }
+.agents-pop-item:disabled { opacity: 0.5; }
+.agents-pop-count { flex: none; margin-left: auto; font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.agents-pop-foot { display: flex; align-items: center; gap: 6px; padding: 2px 4px; }
+.agents-pop-foot button { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); color: var(--ink2); }
+
+/* エージェント選択ポップオーバー（agents-agent-pick.tsx、一覧部のみスクロールし承認・匿名比較・フッターは下部に固定） */
+.claude-guide { font-size: var(--fs-s); line-height: 1.6; color: var(--ink2); min-width: 0; overflow-wrap: anywhere; }
+.claude-guide p { margin: 0; }
+.claude-guide details { margin-top: 4px; }
+.claude-guide summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.claude-guide details > :not(summary) { margin-top: 6px; }
+.claude-guide a { color: var(--ac); text-decoration: underline; text-underline-offset: 2px; }
+.agents-agent-pop .claude-guide { padding: 4px 10px 8px; }
+.agents-pick { display: flex; flex-direction: column; }
+.agents-agent-pop > .agents-pick { flex: 1 1 auto; min-height: 72px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.agent-row { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: calc(34px * var(--zoom)); padding: 2px 10px; border-radius: 8px; font-size: var(--fs-m); color: var(--ink); }
+.agent-row .spacer { flex: 1 1 0; min-width: 0; }
+.agent-row.off { color: var(--ink2); }
+.agent-row .agent-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-row-state { flex: none; font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.agent-row-state.is-login { color: var(--warn); }
+.agent-row .agents-sel { flex: 0 1 auto; min-width: calc(96px * var(--zoom)); max-width: 11em; border-color: var(--ln2); border-radius: var(--r-m); }
+.agent-row .agent-approval-all { min-width: calc(150px * var(--zoom)); max-width: none; }
+/* 選択中エージェントのオプションセレクト群が幅に収まらない場合は横スクロールを出さず名前下の右端へ折り返す */
+.agent-row.on { flex-wrap: wrap; row-gap: 4px; }
+.agent-row.on .agent-name { flex: none; max-width: 100%; }
+.agent-opts { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; margin-left: auto; }
+.agents-agent-pop .agents-hr { margin: 6px 0; }
+.agents-chip.err { border-color: var(--mark-solid); background: var(--mark-wash); color: var(--mark); }
+.agent-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: oklch(62% 0.13 var(--agent-hue)); }
+.agent-name { color: inherit; }
+.agents-more, .agents-more.on { color: var(--ac); display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-s); }
+.agents-registry { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border-top: var(--line) solid var(--ln); }
+.agents-search { height: calc(28px * var(--zoom)); padding: 0 10px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg0); font-size: var(--fs-s); color: var(--ink); }
+.agents-add { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px 14px; border-top: var(--line) solid var(--ln); }
+.agents-add label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-s); color: var(--ink2); }
+.agents-add input, .agents-add select { height: calc(28px * var(--zoom)); padding: 0 8px; border: var(--line) solid var(--ln); border-radius: var(--r-s); background: var(--bg0); font-size: var(--fs-s); color: var(--ink); }
+/* 狭いコンポーザ幅（364px 以下）では補助ラベルやショートカット表記を省略してコンパクトに収める */
+@container cmp (max-width: 364px) {
+  .agents-mention-chip-text, .agents-attach-chip-text, .agents-perm, .agents-agent-chip .icon, .agents-send .agents-kbd { display: none; }
+  /* 対象の取り消しは狭い欄でも操作できるよう残し、長い名前の側を省略する。 */
+  .agents-tgt-body { overflow: hidden; }
+}
+
+/* 右ペイン: 差分確認・計画サマリー領域 */
+.agents-side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.agents-side-note { padding: 16px; }
+.agents-review { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.agents-review-foot { display: flex; align-items: center; gap: 8px; flex: none; flex-wrap: wrap; padding: 12px 16px; border-top: var(--line) solid var(--ln); background: var(--bg1); }
+.agents-review-foot button { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+
+/* プロジェクト状態からの新規依頼サジェストカード群 */
+.agents-suggest { display: flex; flex-direction: column; gap: 8px; }
+.agents-suggest-head { display: flex; align-items: center; gap: 8px; }
+.agents-sug { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); }
+.agents-sug-icon { flex: none; width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; background: var(--bg2); color: var(--ink2); }
+.agents-sug-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.agents-sug-text .agents-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-sug-action { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+
+/* 複数案の並列比較オーバーレイビュー（3カラムの上に全幅で展開） */
+.agents-compare-view { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg0); }
+.agents-compare-view .agents-phd { gap: 12px; padding-left: 12px; }
+.agents-compare-back { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-s); }
+.agents-cmp-title { font-family: var(--display); font-size: var(--fs-l); line-height: 1.4; }
+.agents-compare-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; padding: 12px 24px 0; }
+.agents-cmp-step { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.agents-cmp-start { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; height: calc(28px * var(--zoom)); padding: 0 10px; border: var(--line) solid var(--ln2); border-radius: var(--r-m); background: var(--bg1); font-size: var(--fs-s); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.agents-cmp-start select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.agents-cmp-start .icon { width: 14px; height: 14px; }
+.agents-cmp-choose input { width: 14em; height: 20px; padding: 0 6px; border: 0; border-bottom: var(--line) solid var(--ln2); border-radius: 0; background: transparent; font-size: var(--fs-s); color: var(--ink); }
+.agents-cmp-cols { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(var(--lane), minmax(240px, 1fr)); gap: 16px; align-content: start; padding: 14px 24px 24px; }
+.agents-cmp-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.agents-cmp-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: calc(20px * var(--zoom)); }
+.agents-cmp-head .agents-dot { width: 10px; height: 10px; }
+.agents-cmp-agent { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-cmp-stage { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--r-m); background: var(--stage); flex: none; }
+.agents-cmp-pills { display: flex; flex-wrap: wrap; gap: 6px; min-height: 20px; }
+.agents-cmp-foot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agents-cmp-foot button { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); flex: none; }
+.agents-cmp-warn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); color: var(--warn); }
+
+/* 承認待ち受信箱ビュー（agents-inbox.tsx、右ペイン AI ではペイン内、「AI」タブでは中央会話領域に表示） */
+.agents-inbox { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.agents-inbox-head { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; height: calc(40px * var(--zoom)); padding: 0 12px 0 8px; border-bottom: var(--line) solid var(--ln); }
+.agents-inbox-head .spacer { flex: 1; }
+.agents-inbox-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.agents-inbox-item { display: flex; flex-direction: column; gap: 8px; }
+.agents-inbox-item-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agents-inbox-title { flex: 1; min-width: 0; height: auto; padding: 0; border: 0; background: transparent; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-inbox-title:hover { background: transparent; color: var(--ac); }
+.agents-appr-chip { height: calc(22px * var(--zoom)); }
+.agents-code { padding: 6px 10px; border: var(--line) solid var(--ln); border-radius: var(--r-s); background: var(--bg1); font-size: var(--fs-s); line-height: 1.7; overflow-wrap: anywhere; }
+.agents-sec-inbox { height: calc(24px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); font-weight: 400; color: var(--ac); }
+
+/* 単一提案タスクのステータス・応答カード */
+.agent-card { --agent: oklch(62% 0.13 var(--agent-hue)); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); }
+.agent-card.open { grid-column: 1 / -1; }
+.agent-card.is-adopted { border-color: var(--ok); }
+.agent-card.is-discarded, .agent-card.is-cancelled { background: var(--bg0); }
+.agent-card.is-discarded .agent-card-name { color: var(--ink2); }
+.agent-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agent-card-meta { font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.agent-orb.is-waiting { background: var(--warn-solid); }
+.agent-orb.is-ready { background: var(--ac-solid); }
+.agent-orb.is-failed { background: var(--mark-solid); }
+.agent-orb.is-adopted { background: var(--ok-solid); }
+.agent-orb.is-cancelled, .agent-orb.is-discarded { background: var(--ln-hover); }
+.agent-card.is-waiting { border-color: var(--warn-solid); }
+.agent-orb { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--agent); }
+.agent-card.is-failed .agent-orb { background: var(--mark-solid); }
+.agent-card.is-adopted .agent-orb { background: var(--ok-solid); }
+.agent-card.is-waiting .agent-orb { background: var(--warn-solid); }
+.agent-card-name { font-size: var(--fs-m); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent-status { font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.agent-card.is-waiting .agent-status { color: var(--warn); }
+.agent-card.is-ready .agent-status { color: var(--ac); }
+.agent-card.is-adopted .agent-status { color: var(--ok); }
+.agent-card.is-failed .agent-status { color: var(--mark); }
+
+/* 実行中の最新メッセージ断片とツール実行履歴リスト */
+.agent-tools { min-width: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.agent-tools li { display: flex; gap: 6px; align-items: baseline; min-width: 0; font-size: var(--fs-s); color: var(--ink2); }
+.agent-tools li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; border: 1px solid currentColor; transform: translateY(-1px); }
+.agent-tools li.is-done::before { background: var(--agent); border-color: var(--agent); }
+.agent-tools li.is-failed { color: var(--mark); }
+.agent-tool-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-tool-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+
+/* 実行中のプログレスバー・進行フェーズ・経過時間 */
+.agent-progress { display: flex; flex-direction: column; gap: 6px; }
+.agent-progress-bar { position: relative; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in oklab, var(--agent) 14%, var(--bg0)); }
+.agent-progress-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: linear-gradient(90deg, transparent, var(--agent), color-mix(in oklab, var(--agent) 40%, white), var(--agent), transparent); }
+.agent-card.is-waiting .agent-progress-bar::after { background: linear-gradient(90deg, transparent, var(--warn-solid), transparent); }
+.agent-progress-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.agent-phase { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-m); color: var(--ink); }
+.agent-card.is-waiting .agent-phase { color: var(--warn); }
+.agent-progress-meta { font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.agent-card.live { border-color: color-mix(in oklab, var(--agent) 45%, var(--ln)); background: color-mix(in oklab, var(--agent) 4%, var(--bg1)); }
+
+/* カード内の承認リクエストブロック */
+.agent-approval { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: var(--line) solid var(--warn-solid); border-radius: var(--r-m); background: var(--warn-wash); }
+.agent-approval-title { margin: 0; font-size: var(--fs-m); color: var(--ink); }
+.agent-approval-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* 完了後の変更ファイル一覧と構文チェック結果 */
+/* 会話内確認カード（agents-review.tsx: チェック結果・変更ファイル一覧・反映/破棄アクション行） */
+.agent-review { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.agent-review-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.agent-review-acts button { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.agent-report-options { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.agent-report-options > button { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.agent-review-acts .icon { width: 14px; height: 14px; }
+.agent-inline-show.on, .agent-inline-show.on:hover { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.agent-card-changes { white-space: nowrap; }
+.agent-changes { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; margin-left: -6px; font-size: var(--fs-s); color: var(--ink); }
+.agent-card.open .agent-changes .icon { transform: rotate(180deg); }
+.agent-gate { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.agent-gate .badge { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px; border: 0; border-radius: 10px; font-size: var(--fs-s); line-height: 20px; }
+.agent-gate .badge.is-ok { background: var(--ok-wash); color: var(--ok); }
+.agent-gate .badge.is-warn { background: var(--warn-wash); color: var(--warn); }
+.agent-gate .badge.is-error { background: var(--mark-wash); color: var(--mark); }
+.agent-gate button.badge { cursor: pointer; }
+
+/* ファイル別変更行数と差分プレビュー */
+.agent-files { display: flex; flex-direction: column; gap: 4px; }
+.agent-file { display: flex; flex-direction: column; gap: 6px; }
+.agent-file-delta { margin-left: auto; color: var(--ink2); }
+.agent-adopt-one { align-self: flex-start; font-size: var(--fs-s); }
+
+.agent-card-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.agent-card-foot .button { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 実行中オーブの脈動アニメーション（完了・停止時は静止） */
+  .agent-orb.live { animation: agent-pulse 1.4s var(--ease-in-out) infinite; }
+  @keyframes agent-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--agent) 55%, transparent); }
+    50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--agent) 0%, transparent); }
+  }
+  .agent-card { transition: border-color 200ms var(--ease-out), background-color 200ms var(--ease-out); }
+  .agent-changes .icon { transition: transform 150ms var(--ease-out); }
+  .agent-approval { animation: agent-in 180ms var(--ease-out); }
+  /* 実行中プログレスバーのシマーアニメーション */
+  .agent-progress-bar::after { animation: agent-flow 1.6s var(--ease-in-out) infinite; }
+ @keyframes agent-flow { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  .agent-card.live .agent-phase {
+    background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 40%, var(--agent) 50%, var(--ink) 60%, var(--ink) 100%) 0 0 / 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: agent-shine 2.4s linear infinite;
+  }
+  .agent-card.live.is-waiting .agent-phase { animation: none; background: none; color: var(--warn); }
+ @keyframes agent-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+  .agent-card.live { animation: agent-glow 2.8s var(--ease-in-out) infinite; }
+  @keyframes agent-glow {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--agent) 0%, transparent); }
+    50% { box-shadow: 0 0 18px 0 color-mix(in oklab, var(--agent) 22%, transparent); }
+  }
+ @keyframes agent-in { from { opacity: 0; transform: translateY(-4px); } }
+}
+
+/* 現行プロジェクトと提案の並列テストプレイ起動ボタン */
+.agents-compare, .agent-play { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-s); white-space: nowrap; }
+.agents-compare.on { color: var(--ac); }
+
+/* AI 応答の Markdown テキスト整形（agent-text.tsx） */
+.agent-text { font-size: var(--fs-m); line-height: 1.8; color: var(--ink); overflow-wrap: anywhere; }
+.agent-text > * { margin: 0; }
+.agent-text > * + * { margin-top: 0.6em; }
+.agent-text ul, .agent-text ol { padding-left: 1.4em; }
+.agent-text li + li { margin-top: 0.2em; }
+.agent-text .agent-text-h { font-weight: 700; margin-top: 1em; }
+.agent-text > .agent-text-h:first-child { margin-top: 0; }
+.agent-text code { padding: 0 4px; border-radius: var(--r-s); background: var(--bg2); font-family: var(--mono); font-size: 0.9em; }
+.agent-text pre { padding: 8px 10px; border-radius: var(--r-m); background: var(--bg2); overflow: auto; }
+.agent-text pre code { padding: 0; background: none; }
+.agent-code-proposal { border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg2); overflow: hidden; }
+.agent-code-proposal > pre { margin: 0; border-radius: 0; background: transparent; }
+.agent-code-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; border-top: var(--line) solid var(--ln); background: var(--bg1); }
+.agent-code-acts button { display: inline-flex; align-items: center; height: calc(26px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.agent-code-place { padding: 0 4px; color: var(--ac); font-size: var(--fs-s); }
+.agent-text blockquote { padding-left: 10px; border-left: 2px solid var(--ln2); color: var(--ink2); }
+.agent-text-table { overflow-x: auto; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg1); }
+.agent-text table { width: 100%; border-collapse: collapse; line-height: 1.6; overflow-wrap: break-word; }
+.agent-text th, .agent-text td { padding: 6px 10px; border-bottom: var(--line) solid var(--ln); text-align: left; vertical-align: top; }
+.agent-text th { white-space: nowrap; }
+.agent-text td { min-width: 6em; }
+.agent-text th + th, .agent-text td + td { border-left: var(--line) solid var(--ln); }
+.agent-text thead th { background: var(--bg2); font-weight: 700; color: var(--ink); }
+.agent-text tbody tr:last-child > *, .agent-text table:not(:has(tbody)) thead tr:last-child > * { border-bottom: 0; }
+.agent-text th[data-align="center"], .agent-text td[data-align="center"] { text-align: center; }
+.agent-text th[data-align="right"], .agent-text td[data-align="right"] { text-align: right; }
+.agent-text.agent-summary { color: var(--ink2); max-height: 9.5em; overflow: auto; }
+.agent-text.agent-live { padding: 8px 10px; border-radius: var(--r-m); background: color-mix(in oklab, var(--agent) 8%, var(--bg0)); font-size: var(--fs-s); color: var(--ink2); max-height: 10em; overflow: hidden; }
+.agent-thought { border: var(--line) solid var(--ln); border-radius: var(--r-m); background: color-mix(in oklab, var(--agent) 5%, var(--bg0)); font-size: var(--fs-s); color: var(--ink2); }
+.agent-thought-head { padding: 5px 10px; cursor: pointer; user-select: none; color: var(--ink2); list-style-position: inside; }
+.agent-thought-head:hover { color: var(--ink); }
+.agent-thought-body { padding: 0 10px 8px; max-height: 8em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.agent-thought:not(.is-live) .agent-thought-body { max-height: 18em; }
+.agent-text.agent-answer { max-height: 32em; overflow: auto; }
+
+/* 応答文中のクリック可能な素材参照リンク（asset-peek.tsx、ホバーでミニプレビュー・クリックで詳細ポップオーバー） */
+.agent-text .asset-mention { display: inline; height: auto; padding: 0; border: none; border-radius: var(--r-s); background: none; font: inherit; font-weight: inherit; line-height: inherit; white-space: normal; cursor: pointer; }
+.agent-text .asset-mention:hover { background: none; }
+.agent-text .asset-mention code { text-decoration: underline dotted var(--ac); text-underline-offset: 3px; }
+.agent-text .asset-mention:hover code { background: color-mix(in oklab, var(--ac) 14%, var(--bg2)); }
+/* 応答文中の行番号ジャンプボタン（クリックでインライン差分を表示して該当行へ移動） */
+.agent-text .agent-line-ref { display: inline; height: auto; padding: 0; border: none; border-radius: 0; background: none; font: inherit; line-height: inherit; color: var(--ac); white-space: normal; text-decoration: underline; text-decoration-thickness: var(--line); text-underline-offset: 3px; cursor: pointer; }
+.agent-text .agent-line-ref:hover { background: none; text-decoration-thickness: 1px; }
+.asset-peek { position: fixed; z-index: 1000; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); color: var(--ink); box-shadow: var(--shadow-pop); font-size: var(--fs-s); pointer-events: none; }
+.asset-peek[hidden] { display: none; }
+.asset-peek.is-pinned { padding: 12px; pointer-events: auto; }
+.asset-peek p { margin: 0; }
+.asset-peek-img { display: block; width: 100%; max-height: 200px; object-fit: contain; border-radius: var(--r-m); background: var(--bg3); }
+.asset-peek.is-pinned .asset-peek-img { max-height: 240px; }
+.asset-peek-audio { width: 100%; }
+.asset-peek-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); }
+.asset-peek-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.asset-peek-title { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-m); }
+.asset-peek-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.asset-peek-kind { flex: none; color: var(--ink2); }
+.asset-peek-path { min-width: 0; overflow-wrap: anywhere; color: var(--ink2); }
+.asset-peek-size { color: var(--ink2); }
+.asset-peek-actions { display: flex; justify-content: flex-end; }
+
+/* 承認要求カードのヘッダー・対象詳細リスト・許可ボタン列 */
+.agents-appr { gap: 8px; }
+.agents-appr-head { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.agents-appr-head .icon { width: 16px; height: 16px; }
+.agents-appr-desc { margin: 0; font-size: var(--fs-s); line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.agents-appr .agents-code { white-space: pre-wrap; }
+.agents-appr .agents-code.is-clamped { max-height: 14em; overflow: auto; }
+.agents-appr-more { align-self: flex-start; height: calc(24px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+.agents-paths { margin: 0; padding: 0; list-style: none; }
+.agents-paths li { font-size: var(--fs-s); line-height: 1.7; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-approval-actions button { display: inline-flex; align-items: center; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.agent-approval-actions button.danger { color: var(--mark); }
+
+/* エージェントが提示した作業ステップ一覧（完了ステップにチェック表示） */
+.agent-plan { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.agent-plan li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-m); padding: 2px 0; }
+.agent-plan li.done { color: var(--ink2); }
+.agent-plan-mark { flex: none; width: 16px; height: 16px; border-radius: 50%; border: var(--line) solid var(--ln2); display: inline-grid; place-items: center; background: var(--bg1); }
+.agent-plan li.done .agent-plan-mark { background: var(--ok-solid); border-color: var(--ok-solid); color: #fff; }
+.agent-plan li.doing .agent-plan-mark { border: 1.5px solid var(--agent); }
+.agent-plan li.doing .agent-plan-mark::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--agent); }
+.agent-plan-mark .icon { width: 12px; height: 12px; stroke-width: 2; }
+
+/* ステータス・属性表示用のピルバッジ */
+.agents-pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 10px; font-size: var(--fs-s); line-height: 20px; white-space: nowrap; flex: none; background: var(--bg3); color: var(--ink2); }
+.agents-pill.ok { background: var(--ok-wash); color: var(--ok); }
+.agents-pill.warn { background: var(--warn-wash); color: var(--warn); }
+.agents-pill.err { background: var(--mark-wash); color: var(--mark); }
+
+/* 相談カード内のアクション種別行・差分プレビュー行・適用完了後の折りたたみ行 */
+.agents-op-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agents-op-row .agents-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-diff { border: var(--line) solid var(--ln); border-radius: 8px; overflow: hidden; background: var(--bg1); }
+.agents-dl { display: grid; grid-template-columns: 36px 36px 20px minmax(0, 1fr); align-items: baseline; min-height: 26px; padding: 1px 0; font-size: var(--fs-m); line-height: 1.7; }
+.agents-dl .n { font: 400 var(--fs-s) var(--mono); color: var(--ink2); text-align: right; padding-right: 8px; opacity: 0.8; }
+.agents-dl .mk { font: 500 var(--fs-s) var(--mono); text-align: center; color: var(--ink2); }
+.agents-dl .tx { padding-right: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-dl.add .tx, .agents-dl.del .tx { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.agents-sp { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; font-weight: 700; }
+.agents-sp::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ln-hover)); }
+.agents-dgap { padding: 2px 12px 2px 72px; border-top: var(--line) dashed var(--ln); font-size: var(--fs-s); color: var(--ink2); }
+.agents-dl.add { background: var(--ok-wash); }
+.agents-dl.add .mk { color: var(--ok); }
+.agents-dl.del { background: var(--mark-wash); color: var(--ink2); }
+.agents-dl.del .mk { color: var(--mark); }
+.agents-applied { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border: var(--line) solid var(--ln); border-radius: 8px; background: var(--bg1); }
+.agents-applied .agent-card-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.consult-actions button { display: inline-flex; align-items: center; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.consult-issues li { display: flex; align-items: flex-start; gap: 8px; }
+.consult-issue-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.consult-issue-text strong { font-weight: 400; }
+.consult-issue-text p { flex-basis: auto; font-size: var(--fs-s); }
+
+/* 右サイドの差分確認ビュー（チェック結果バッジ・変更ファイルリスト・ハンク差分・競合警告） */
+.agent-gate { display: flex; flex-wrap: wrap; gap: 6px; }
+.agents-files { display: flex; flex-direction: column; gap: 4px; }
+.agents-frow { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; padding: 6px 10px; border: 0; border-radius: var(--r-m); background: transparent; font-size: var(--fs-m); font-weight: 400; text-align: left; color: var(--ink); }
+.agents-frow:hover { background: var(--bg2); }
+.agents-frow.on { background: var(--ac-soft); }
+.agents-frow-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); }
+.agents-errors .agents-frow-text { font-family: var(--body); font-size: var(--fs-s); white-space: normal; }
+.agents-errors { display: flex; flex-direction: column; gap: 4px; }
+.agents-fix { align-self: flex-start; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.agents-fk { flex: none; width: 16px; height: 16px; border-radius: var(--r-s); display: inline-grid; place-items: center; font: 500 var(--fs-s) / 1 var(--mono); background: var(--warn-wash); color: var(--warn); }
+.agents-fk.is-added { background: var(--ok-wash); color: var(--ok); }
+.agents-fk.is-deleted { background: var(--mark-wash); color: var(--mark); }
+.agent-file-delta { margin-left: auto; color: var(--ink2); font-size: var(--fs-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agent-adopt-one { align-self: flex-start; font-size: var(--fs-s); }
+.agents-diff.agent-diff { margin-top: 4px; }
+.agents-dh { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--bg2); border-top: var(--line) solid var(--ln); border-bottom: var(--line) solid var(--ln); font-size: var(--fs-s); color: var(--ink2); }
+.agents-dh:first-child { border-top: 0; }
+.agents-dh b { color: var(--ink); }
+/* 部分反映用のハンク選択チェックボックス */
+.agents-dh-pick { margin: 0; flex: none; accent-color: var(--ac-solid); }
+.agents-dl .tx.cm { font: 400 var(--fs-s) var(--mono); color: var(--ink2); }
+.agents-dl .n.agents-dl-open { height: auto; padding: 0 8px 0 0; border: 0; background: transparent; color: var(--ac); cursor: pointer; }
+.agents-dl .n.agents-dl-open:hover { background: transparent; text-decoration: underline; }
+.agents-clash { background: var(--mark-wash); border-color: var(--mark-solid); }
+.agents-clash .agents-appr-head { color: var(--mark); }
+.agents-clash-row { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-s); }
+.agents-clash-row .mono { min-width: 0; overflow: hidden; white-space: nowrap; }
+
+/* 相談回答カード（consult-card.tsx）の回答本文と提案差分ブロック */
+.consult-result { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.consult-warnings, .consult-issues { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-s); }
+.consult-warnings li { padding: 4px 8px; border-radius: var(--r-s); background: var(--warn-wash); color: var(--warn); }
+.consult-issues li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 6px 8px; border-radius: var(--r-s); background: var(--bg0); }
+.consult-issues li.is-error { background: var(--mark-wash); }
+.consult-issues li.is-warning { background: var(--warn-wash); }
+.consult-issues li p { margin: 0; flex-basis: 100%; color: var(--ink2); }
+.consult-line { height: 20px; padding: 0 6px; font-size: var(--fs-s); color: var(--ac); }
+
+/* Studio 設定内の「資料と指示」テキストエリア */
+.agents-instructions { min-height: calc(300px * var(--zoom)); padding: 12px 14px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg0); resize: vertical; }
+.agents-instructions:focus-visible { border-color: var(--ac); }
+.agents-references { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.agents-references li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: var(--line) solid var(--ln); border-radius: var(--r-s); background: var(--bg0); }
+.agents-references code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-s); }
+.agents-reference-add { display: flex; gap: 6px; }
+.agents-reference-add input { flex: 1; min-width: 0; height: calc(28px * var(--zoom)); padding: 0 10px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg0); font-size: var(--fs-s); color: var(--ink); }
+
+/* Studio 設定モーダル（studio-settings.tsx、左にセクション一覧・右に選択セクションを表示） */
+/* 下部の通知トースト（保存失敗やコピー完了など）がモーダル背面に隠れないよう高さを空ける */
+.dialog.studio-settings { width: min(1080px, 94vw); height: min(760px, calc(100vh - 140px)); max-height: none; padding: 0; overflow: hidden; border-color: var(--ln2); background: var(--glass-surface); box-shadow: var(--shadow-dialog); }
+.dialog.studio-settings[open] { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.dialog.studio-settings .agents-pane { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.dialog.studio-settings .agents-set-toc { border-right: var(--line) solid var(--ln); background: var(--bg0); }
+.agents-set-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px; overflow: auto; }
+.agents-set-use { display: flex; align-items: center; gap: 6px; height: calc(32px * var(--zoom)); padding: 0 8px; font-size: var(--fs-m); color: var(--ink); cursor: pointer; }
+.agents-set-use .icon { flex: none; width: 14px; height: 14px; color: var(--ac); }
+.agents-set-use .agents-tg-input { margin-left: auto; }
+.agents-tg-input { appearance: none; flex: none; width: 32px; height: 18px; margin: 0; border-radius: 9px; background: var(--ln-hover); position: relative; cursor: pointer; transition: background-color 140ms var(--ease-out); }
+.agents-tg-input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 120ms; }
+.agents-tg-input:checked { background: var(--ac-solid); }
+.agents-tg-input:checked::after { left: 16px; }
+.agents-hr { height: 0; margin: 6px 0; border: 0; border-top: var(--line) solid var(--ln); width: 100%; }
+.agents-set-item { display: flex; align-items: center; gap: 6px; flex: none; width: 100%; height: calc(32px * var(--zoom)); padding: 0 8px; border: 0; border-radius: var(--r-l); background: transparent; font-size: var(--fs-m); font-weight: 400; text-align: left; color: var(--ink); }
+.agents-set-item.sub { padding-left: 28px; }
+.agents-set-item:hover { background: var(--bg2); }
+.agents-set-item.on { background: var(--ac-soft); color: var(--ac); font-weight: 500; }
+.agents-set-count { margin-left: auto; font-size: var(--fs-s); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.agents-set-item.on .agents-set-count { color: var(--ac); }
+.agents-set-page { container: agents / inline-size; }
+.studio-settings-close { position: absolute; top: calc(10px * var(--zoom)); right: 12px; z-index: 3; }
+.agents-pg { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 0 28px 28px; overflow: auto; }
+/* 設定セクションのスティッキー見出し行（右上の閉じるボタンと重ならないよう右余白を確保） */
+.agents-pgt { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; flex: none; height: calc(48px * var(--zoom)); margin: 0 -28px 6px; padding: 0 calc(28px * var(--zoom) + 20px) 0 16px; border-bottom: var(--line) solid var(--ln); background: var(--bg0); }
+.agents-pgt .agents-set-title { flex: none; display: block; -webkit-line-clamp: unset; }
+.agents-pg > .proj-section { margin-bottom: 0; }
+.agents-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.agents-two.wide-right { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+/* コンテナ幅 699px 以下では設定モーダルの2カラムを上下積みに切り替える */
+@container agents (max-width: 699px) { .agents-two, .agents-two.wide-right { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .dialog.studio-settings[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .agents-set-toc .agents-phd { display: none; }
+  .agents-set-toc { border-right: 0; }
+  .agents-set-nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 48px 6px 12px; border-bottom: var(--line) solid var(--ln); }
+  .agents-set-nav .agents-hr { display: none; }
+  .agents-set-nav .agents-set-use { gap: 10px; margin-right: 8px; }
+  .agents-set-item, .agents-set-item.sub { width: auto; padding-left: 8px; }
+  .agents-pg { padding: 0 14px 24px; }
+  .agents-pgt { margin: 0 -14px 2px; }
+}
+.agents-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.agents-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agents-row.wrap { flex-wrap: wrap; }
+.agents-row.top { align-items: flex-start; }
+.agents-sm { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; flex: none; }
+.agents-sm .icon { width: 14px; height: 14px; }
+.agents-small { font-size: var(--fs-s); }
+.agents-mut { color: var(--ink2); }
+.agents-warn { color: var(--mark); }
+.agents-tn { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agents-ell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-card { padding: 14px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); min-width: 0; }
+.agents-fld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.agents-fld.grow { flex: 1; }
+.agents-fld input[type="text"] { height: calc(28px * var(--zoom)); padding: 0 8px; border: var(--line) solid var(--ln); border-radius: var(--r-s); background: var(--bg0); font-size: var(--fs-s); color: var(--ink); }
+.agents-sel { min-width: 0; height: calc(28px * var(--zoom)); padding: 0 8px; border: var(--line) solid var(--ln); border-radius: var(--r-s); background: var(--bg1); font-size: var(--fs-s); color: var(--ink); }
+.agents-x { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; color: var(--ink2); }
+.agents-x .icon { width: 14px; height: 14px; }
+.agents-tg { flex: none; width: 32px; height: 18px; padding: 0; border: 0; border-radius: 9px; background: var(--ln-hover); position: relative; box-shadow: none; }
+.agents-tg::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 140ms var(--ease-out); }
+.agents-tg:hover { background: var(--ln-hover); }
+.agents-tg.on, .agents-tg.on:hover { background: var(--ac-solid); }
+.agents-tg.on::after { left: 16px; }
+.agents-cb { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border: var(--line) solid var(--ln2); border-radius: 4px; background: var(--bg1); color: var(--on-solid); }
+.agents-cb:hover { background: var(--bg1); border-color: var(--ac-line); }
+.agents-cb.on, .agents-cb.on:hover { background: var(--ac-solid); border-color: var(--ac-solid); }
+.agents-cb .icon { width: 12px; height: 12px; }
+/* 固定有効のチェックボックス（相談時に常時送信される選択行など） */
+.agents-cb:disabled, .agents-cb.on:disabled { cursor: default; opacity: 1; }
+.agents-cb.on:disabled { background: var(--ink2); border-color: var(--ink2); color: var(--bg0); }
+.agents-rd { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-top: 3px; padding: 0; border: var(--line) solid var(--ln2); border-radius: 50%; background: var(--bg1); }
+.agents-rd:hover { background: var(--bg1); }
+.agents-rd.on { border-color: var(--ac-solid); border-width: 1.5px; }
+.agents-rd.on::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ac-solid); }
+.agents-tbl { margin: 0; padding: 0; list-style: none; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg1); overflow: hidden; }
+.agents-trow { display: grid; align-items: center; gap: 8px; min-height: calc(36px * var(--zoom)); padding: 4px 10px; border-top: var(--line) solid var(--ln); font-size: var(--fs-m); min-width: 0; }
+.agents-trow:first-child { border-top: 0; }
+.agents-trow.h { min-height: calc(28px * var(--zoom)); background: var(--bg2); font-size: var(--fs-s); color: var(--ink2); }
+.agents-trow.refs { grid-template-columns: 20px minmax(0, 1fr) 64px 72px 28px; }
+.agents-trow.rules { grid-template-columns: 116px minmax(0, 1fr) 92px 72px 28px; }
+.agents-trow.wide { grid-template-columns: minmax(0, 1fr) auto; }
+.agents-trow.on { background: var(--ac-soft); }
+.agents-recipe-open { justify-self: start; min-width: 0; max-width: 100%; height: auto; padding: 0; border: 0; background: transparent; font-weight: 400; text-align: left; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-trow.on .agents-recipe-open { color: var(--ac); font-weight: 500; }
+.agents-recipe-open:hover { background: transparent; color: var(--ac); }
+.agents-recipe-form { gap: 12px; }
+.agents-recipe-name { flex: 1; min-width: 0; height: calc(28px * var(--zoom)); padding: 0 8px; border: var(--line) solid transparent; border-radius: var(--r-s); background: transparent; font-size: var(--fs-m); font-weight: 700; color: var(--ink); }
+.agents-recipe-name:hover, .agents-recipe-name:focus { border-color: var(--ln); background: var(--bg0); }
+.agents-add-agent { position: relative; }
+.agents-add-agent select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.agents-list-col { display: flex; flex-direction: column; gap: 10px; }
+.agents-agc { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); min-width: 0; }
+.agents-agc.off { background: var(--bg0); box-shadow: none; }
+.agents-agc.off .agents-agc-head { min-height: 0; }
+.agents-agc.compact { padding: 8px 12px; }
+.agents-agc .agents-dot { background: oklch(62% 0.13 var(--agent-hue, 260)); }
+.agents-agc.off .agents-dot { background: var(--ln-hover); }
+.agents-agc-head { flex-wrap: wrap; }
+.agents-agc-head .agents-chip { min-height: calc(25px * var(--zoom)); height: auto; padding: 2px 9px; line-height: 1.35; }
+.agents-b { font-weight: 700; }
+.agents-opts { gap: 12px; }
+/* エージェント検出・ログイン状態確認中のスケルトン枠（確定後の実サイズと揃えてレイアウトシフトを防ぐ） */
+.agents-chip.busy { color: var(--ink2); }
+.agents-busy-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink2); flex: none; }
+.agents-skel { display: flex; flex-direction: column; gap: 8px; }
+.agents-skel i { display: block; border-radius: var(--r-s); background: var(--bg3); }
+.agents-skel .agents-skel-pill { height: 20px; border-radius: 10px; }
+.agents-skel .agents-skel-lbl { width: 40px; height: calc(12px * var(--zoom)); margin: 2px 0; }
+.agents-skel .agents-skel-sel { height: calc(28px * var(--zoom)); }
+@media (prefers-reduced-motion: no-preference) {
+  .agents-busy-dot { animation: agents-busy 1.2s var(--ease-in-out) infinite; }
+  .agents-skel i { animation: agents-busy 1.6s var(--ease-in-out) infinite; }
+  @keyframes agents-busy { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+}
+.agents-find { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-s); }
+.agents-linkbtn { display: inline-flex; align-items: center; height: calc(28px * var(--zoom)); padding: 0 10px; border: var(--line) solid var(--ln2); border-radius: var(--r-m); background: var(--bg1); color: var(--ink); text-decoration: none; }
+.agents-registry-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow: auto; }
+.agents-rule-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 12px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg0); }
+.agents-preface { display: flex; flex-direction: column; gap: 8px; }
+.agents-preface-text { margin: 0; max-height: 360px; overflow: auto; padding: 10px 12px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg0); font: 400 var(--fs-s) / 1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.agents-notify { max-width: 640px; }
+
+/* 相談時の読み取りコンテキスト範囲チップと設定ポップオーバー（agents-scope.tsx） */
+.agents-scope-wrap { position: relative; flex-wrap: wrap; }
+.agents-scope-chip { cursor: pointer; }
+.agents-scope-chip:hover, .agents-scope-chip[aria-expanded="true"] { border-color: var(--ac-line); color: var(--ac); }
+.agents-scope-pop { left: 0; width: min(440px, 100%); padding: 6px 12px 12px; gap: 2px; }
+.agents-scope-pop .agents-pop-group { padding-left: 0; padding-right: 0; }
+.agents-scope-item { display: flex; align-items: center; gap: 10px; min-height: calc(30px * var(--zoom)); font-size: var(--fs-m); }
+.agents-scope-item .mono { min-width: 0; font-size: var(--fs-s); overflow-wrap: anywhere; }
+.agents-scope-item select { max-width: 12em; }
+.agents-scope-add, .agents-scope-settings { display: inline-flex; align-items: center; gap: 6px; height: calc(26px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+/* 提案に対する質問ターゲットチップ */
+
+/* 「この案について質問」ターゲットチップの最大幅 */
+.agents-about { max-width: 24em; }
+
+.agents-variant { align-items: center; }
+/* 高リスク承認要求（作業コピー外・ネットワークアクセス）の赤枠警告と自動承認ルールチップ */
+.agents-appr-risk { border-color: var(--mark-solid); background: var(--mark-wash); }
+.agents-appr-risk .agents-appr-head { color: var(--mark); }
+.agents-appr-risk .agent-approval-actions button { border: var(--line) solid var(--ln2); background: var(--bg1); }
+.agents-appr-risk .agent-approval-actions button.danger { border-color: var(--mark-solid); }
+.agents-appr-note { align-self: center; font-size: var(--fs-s); color: var(--ink2); }
+.agents-appr-edit { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-s); }
+.agents-appr-edit .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-appr-diff { max-height: 320px; overflow: auto; border: var(--line) solid var(--ln); border-radius: var(--r-s); background: var(--bg1); }
+.agents-inbox-rules { height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); color: var(--ink2); }
+.agents-inbox-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex: none; padding: 12px 16px; border-top: var(--line) solid var(--ln); background: var(--bg1); }
+.agents-inbox-rule { gap: 8px; padding-right: 4px; }
+.agents-inbox-rule-remove { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; color: var(--ink2); }
+.agents-inbox-rule-remove .icon { width: 12px; height: 12px; }
+.agents-inbox-perms { height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+/* 右ペインの AI タブ切り替え・統合レイアウト */
+
+/* ---- 右ペイン下部の「詳細 / AI」タブ切替と AI カラム（ai-column.tsx: docs/design/ai-mode.md） ---- */
+/* タブ切替バー: 「詳細 / AI」セグメント、「AI タブで広げる」、検索・設定ボタン（スレッド表示中は戻るボタンとスレッド操作） */
+.right-tabs { display: flex; align-items: center; gap: 8px; min-width: 0; margin: -4px 0; }
+.right-tabs .spacer { flex: 1 1 0; min-width: 0; }
+.right-tabs .segmented .seg { display: inline-flex; align-items: center; gap: 6px; }
+.right-tabs .right-tab-ai .icon { width: 14px; height: 14px; }
+.right-tabs .right-ai-search, .right-tabs .right-ai-back { flex: none; display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.right-tabs .right-ai-search .icon, .right-tabs .right-ai-back .icon { width: 14px; height: 14px; }
+/* 「プレビュー」タブ項目と閉じるボタンは狭いウィンドウ幅（1000px 以下）でのみ表示する */
+.right-tabs .segmented .right-tab-stage, .right-tabs .right-tabs-close { display: none; }
+/* AI タブ表示中は右ペイン全体のスクロールを止め、AI カラム内部でスクロールさせる（詳細タブ側の各セクションは非表示） */
+/* 下部コンポーザから上方向へ開くポップオーバーが上部プレビュー領域に重なって表示できるよう overflow: visible にする */
+.right.ai-open { overflow: visible; gap: 10px; padding-top: 12px; padding-bottom: 0; }
+.right.ai-open > :not(.panel-head):not(.stage):not(.stage-mark-card):not(.right-split):not(.right-tabs):not(.ai-col) { display: none; }
+.right.ai-open:not(.has-stage-h) > .stage:not(:fullscreen):not(.stage-pseudo-fs) .stage-box,
+.right.ai-open:not(.has-stage-h) > .stage:not(:fullscreen):not(.stage-pseudo-fs) .stage-box[data-device] { width: min(100%, calc(clamp(120px, 22vh, 200px) * var(--device-ratio, var(--work-ratio, 16 / 9)))); margin-inline: auto; }
+.right > .ai-col { flex: 1 1 0; min-height: 0; margin: 0 -16px; }
+.ai-col { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-top: var(--line) solid var(--ln); }
+.ai-col[hidden] { display: none; }
+.ai-col .spacer { flex: 1; }
+.ai-col > .agents-note { margin: 12px 16px 0; }
+/* 右ペイン AI ホーム: 上部にスクロール可能な依頼一覧、下部に新規依頼コンポーザを配置 */
+.ai-col-home { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ai-col-home > .agents-pane.list,
+.ai-col .agents-pane.main { flex: 1 1 0; border: 0; border-radius: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.ai-col-home .agents-list-scroll { padding-bottom: 8px; }
+.ai-col-home .agents-sec-head { padding-top: 12px; padding-bottom: 4px; }
+.ai-col-new { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-top: var(--line) solid var(--ln); background: color-mix(in oklab, var(--glass-surface) 78%, transparent); }
+/* 右ペイン AI の履歴検索バー・フィルタ・件数・「完了した依頼をクリア」 */
+.ai-col-search { flex: none; display: flex; align-items: center; gap: 8px; height: calc(40px * var(--zoom)); padding: 0 12px 0 8px; border-bottom: var(--line) solid var(--ln); }
+.ai-col-search .agents-search-box { flex: 1; min-width: 0; height: calc(28px * var(--zoom)); margin: 0; }
+.ai-col-filters { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+.ai-col-filters .agents-chip { font-weight: 400; cursor: pointer; }
+.ai-col-filters .agents-chip:hover { border-color: var(--ac-line); background: transparent; color: var(--ac); }
+.ai-col-filters .agents-chip.on, .ai-col-filters .agents-chip.on:hover { background: var(--ac-soft); }
+.ai-col-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: var(--line) solid var(--ln); }
+.ai-col-clear-done { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+/* 利用可能なエージェントが未設定のときの初期セットアップ案内 */
+.ai-col-setup { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; }
+.ai-col-setup-head { display: flex; flex-direction: column; gap: 4px; }
+.ai-col-setup-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ai-col-setup-acts button { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.ai-col-setup .agents-trow.wide { padding: 8px 12px; }
+/* 右ペイン AI のスレッド詳細（タイトルは1行ゴシック太字でコンパクトに表示） */
+.ai-col-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ai-col .agents-thread { padding: 12px 14px 10px; gap: 10px; }
+.ai-col .agents-cmp-wrap { padding: 0 12px 12px; }
+.ai-col .agents-title { font-family: var(--body); font-size: var(--fs-m); line-height: 1.5; }
+.ai-col .agents-thread-head { gap: 6px; }
+.ai-col .agents-thread-head .agents-chip { height: calc(22px * var(--zoom)); padding: 0 8px; }
+.ai-col .agents-thread-head .agents-chip.agent, .ai-col .agents-clear { display: none; }
+.ai-col .agents-turn { gap: 10px; }
+.ai-col .agents-cases { margin: 0 -14px; padding: 6px 14px 8px; background: var(--bg1); }
+/* シナリオ画面でのプレビュー折りたたみ状態は「AI」タブのワイドレイアウト側には影響させない */
+.desk.stage-folded:not(.ai-wide) > .right > .right-stage > :is(.stage, .open-reviews) { display: none; }
+.stage-fold .icon { transition: transform 0.15s var(--ease-out); }
+.stage-fold[aria-expanded="false"] .icon { transform: rotate(-90deg); }
+/* 上部バー右側の「右ペイン AI」開閉トグルボタン */
+.topbar-vr { flex: none; width: 0; height: calc(24px * var(--zoom)); margin: 0 4px; border-left: var(--line) solid var(--ln2); }
+.topbar .topbar-ai { width: auto; height: calc(32px * var(--zoom)); padding: 0 10px; border: var(--line) solid var(--ln2); border-radius: 999px; background: var(--glass-surface); color: var(--ink); }
+.topbar .topbar-ai .icon { width: 14px; height: 14px; }
+.topbar .topbar-ai[aria-pressed="true"] { background: var(--ac-soft); border-color: var(--ac-line); color: var(--ac); }
+
+/* ---- 「AI」タブでスレッド未選択時に中央へ並べる「要対応・作業中」並行監視カード群（agents-home.tsx） ---- */
+.agents-rcs { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.agents-rcs-head { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font-size: var(--fs-m); font-weight: 400; }
+.agents-rc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.agents-rc { --agent: oklch(62% 0.13 var(--agent-hue, 260)); display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); }
+.agents-rc.is-waiting { border-color: var(--warn-line, var(--warn-solid)); }
+.agents-rc.is-running, .agents-rc.is-plan { border-color: color-mix(in oklab, var(--agent) 45%, var(--ln)); }
+.agents-rc-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-rc-row { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: calc(22px * var(--zoom)); }
+.agents-rc-row .spacer { flex: 1 1 0; min-width: 0; }
+/* 分割計画カードではサブタスク別の状態チップが複数並ぶため折り返しを許可する */
+.agents-rc.is-plan .agents-rc-row, .agents-rc-plan { flex-wrap: wrap; }
+.agents-rc-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-rc-row button { flex: none; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.agents-rc-row button.danger { color: var(--mark); }
+.agents-pill.ac { background: var(--ac-soft); color: var(--ac); }
+@container agents (max-width: 560px) { .agents-rc-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- 「AI」タブ（会話拡大3カラム配分: 左に依頼一覧、中央に会話、右にシナリオエディタまたはプレビュー実体を表示） ---- */
+.desk.ai-wide { --agents-list: clamp(232px, 19vw, 296px); --ai-side: clamp(380px, 37.5vw, 620px); grid-template-columns: var(--agents-list) minmax(320px, 1fr) var(--ai-side); grid-template-rows: auto minmax(0, 1fr); }
+.desk.ai-wide > .toc, .desk.ai-wide > .filmstrip, .desk.ai-wide > .panel-rail, .desk.ai-wide > .film-close, .desk.ai-wide > .splitter:not(.splitter-ai) { display: none; }
+.desk.ai-wide > .splitter-ai.splitter-left { left: var(--agents-list); }
+.desk.ai-wide > .splitter-ai.splitter-right { right: var(--ai-side); }
+/* 通常デスク側で左目次や右ペインを閉じていても、「AI」タブ配分では折りたたみレールを隠し右側のシナリオ/プレビューを表示する */
+.desk.ai-wide.toc-closed > .panel-rail[data-panel="toc"], .desk.ai-wide.right-closed > .panel-rail[data-panel="right"], .desk.ai-wide.filmstrip-closed > .panel-rail[data-panel="filmstrip"] { display: none; }
+.desk.ai-wide.right-closed[data-ai-side="preview"] > .right, .desk.ai-wide.right-closed[data-ai-side="detail"] > .right { display: flex; }
+.desk.ai-wide > .agents-pane.list { grid-column: 1; grid-row: 1 / 3; }
+.desk.ai-wide > .agents-pane.mid { grid-column: 2; grid-row: 1 / 3; container: agents / inline-size; }
+.desk.ai-wide > .agents-pane.side { grid-column: 3; grid-row: 1; }
+.desk.ai-wide > .script, .desk.ai-wide > .right { grid-column: 3; grid-row: 2; }
+/* 右カラムには選択中のサブビュー（シナリオ / プレビュー / 差分確認 / 計画）のみを表示する */
+.desk.ai-wide:not([data-ai-side="scenario"]) > .script { display: none; }
+.desk.ai-wide:not([data-ai-side="preview"]):not([data-ai-side="detail"]) > .right { display: none; }
+.desk.ai-wide[data-ai-side="assets"] > .agents-pane.side, .desk.ai-wide[data-ai-side="plan"] > .agents-pane.side { grid-row: 1 / 3; }
+.desk.ai-wide[data-ai-side="scenario"] > .agents-pane.side .agents-side-body, .desk.ai-wide[data-ai-side="preview"] > .agents-pane.side .agents-side-body, .desk.ai-wide[data-ai-side="detail"] > .agents-pane.side .agents-side-body { display: none; }
+/* プレビュー表示モード時はステージ本体のみ残し、詳細セクションと未解決コメント一覧を隠す */
+.desk.ai-wide[data-ai-side="preview"] > .right > .right-body,
+.desk.ai-wide[data-ai-side="preview"] > .right > .right-stage > .open-reviews,
+.desk.ai-wide > .right > .panel-head, .desk.ai-wide > .right > .right-split,
+.desk.ai-wide > .right > .right-body > :is(.right-tabs, .ai-col) { display: none; }
+.desk.ai-wide > .right { overflow: auto; }
+.desk.ai-wide .agents-side-close { display: none; }
+/* 「AI」タブ内の右シナリオ表示ではエディタ標準ツールバーを隠し、右カラム共通ヘッダーにファイル位置を表示する */
+.desk.ai-wide > .script > .script-tools { display: none; }
+.desk.ai-wide > .agents-pane.side > .agents-phd { height: calc(40px * var(--zoom)); }
+.agents-side-scene { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); }
+.agents-side-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 承認受信箱と複数案比較ビューのオーバーレイコンテナ */
+.ai-overlay { position: absolute; inset: 0; z-index: 30; pointer-events: none; --agents-list: clamp(232px, 19vw, 296px); container: agents / inline-size; }
+.ai-overlay > * { pointer-events: auto; }
+
+/* ---- シナリオエディタ上部のインライン差分レビューバー（agents-inline.tsx） ---- */
+.review-bar { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; height: calc(44px * var(--zoom)); padding: 0 12px 0 16px; border-bottom: var(--line) solid var(--ac-line); background: var(--ac-soft); font-size: var(--fs-s); }
+.review-bar .agents-segd { background: var(--bg1); }
+.review-bar .agents-seg.on { background: var(--ac-soft); border-color: var(--ac-line); color: var(--ac); }
+.review-bar-count { color: var(--ac); font-weight: 700; white-space: nowrap; }
+.review-bar .agents-note { white-space: nowrap; }
+.review-bar-at { font-variant-numeric: tabular-nums; }
+.review-bar-prev .icon { transform: rotate(180deg); }
+.review-bar button:not(.icon-btn, .agents-seg) { flex: none; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.review-bar button:not(.primary, .ghost, .agents-seg) { background: var(--bg1); }
+.review-bar-compare { display: inline-flex; align-items: center; gap: 6px; }
+.review-bar-compare .icon { width: 14px; height: 14px; }
+.review-bar.compact { padding-inline: 12px; }
+
+/* ---- プレビュー上の「案を表示中」切替スイッチ（agents-inline.tsx）およびシーン一覧の提案変更バッジ（panes/toc.tsx） ---- */
+.draft-preview-chip { height: calc(22px * var(--zoom)); padding: 0 8px; }
+.draft-preview-switch { margin-right: 4px; }
+.toc-pill { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font: 400 var(--fs-s) / 20px var(--body); white-space: nowrap; background: var(--bg3); color: var(--ink2); }
+.toc-pill.is-add { margin-left: auto; background: var(--ok-wash); color: var(--ok); }
+.toc-pill.is-del { background: var(--mark-wash); color: var(--mark); }
+.toc-pill.is-add + .toc-pill.is-del, .toc-pill + .toc-file-count { margin-left: 0; }
+.toc-pill.is-draft { background: var(--ac-soft); color: var(--ac); }
+/* 提案変更バッジが表示されているファイル行では名前切れを防ぐためシーン数表示を省略する */
+.toc-pill ~ .toc-file-count { display: none; }
+
+/* ---- 狭いウィンドウ幅（1000px 以下、非モバイル版）のレスポンシブ配分（app/desk.tsx の NARROW と一致） ---- */
+@media (max-width: 1000px) {
+  html:not(.is-mobile) .topbar .proj-title, html:not(.is-mobile) .topbar .proj-gear, html:not(.is-mobile) .topbar .topbar-search, html:not(.is-mobile) .topbar .topbar-export, html:not(.is-mobile) .topbar .topbar-theme, html:not(.is-mobile) .topbar .topbar-video, html:not(.is-mobile) .topbar .topbar-vr, html:not(.is-mobile) .topbar .topbar-play-text { display: none; }
+  html:not(.is-mobile) .topbar .topbar-play { padding: 0 12px; }
+  /* 閉じたシーン一覧のレール幅を 0 にし、エディタヘッダーのボタンから開閉できるようにする */
+  html:not(.is-mobile) .desk:not(.ai-wide).toc-closed { --toc-col: 0px; }
+  html:not(.is-mobile) .desk:not(.ai-wide).toc-closed > .panel-rail[data-panel="toc"] { display: none; }
+  html:not(.is-mobile) .desk:not(.ai-wide).toc-closed .script-tools .panel-toggles { display: inline-flex; }
+  html:not(.is-mobile) .desk:not(.ai-wide).toc-closed .script-tools .panel-toggles > :not(:first-child, .ai-dock-toggle) { display: none; }
+  html:not(.is-mobile) .desk:not(.ai-wide) { --right-w: clamp(320px, 42vw, 380px); }
+  /* 狭いウィンドウ幅での「AI」タブは一覧列と右列を細めて3カラムを収める */
+  html:not(.is-mobile) .desk.ai-wide { --agents-list: 200px; --ai-side: clamp(320px, 38vw, 380px); }
+  /* AI 有効時の右ペインでは見出しと上下スプリッタを隠し、プレビュー・詳細・AI を単一タブバーで切り替える */
+  html:not(.is-mobile) .desk:not(.ai-wide) > .right:has(> .right-tabs) > .panel-head, html:not(.is-mobile) .desk:not(.ai-wide) > .right > .right-split { display: none; }
+  html:not(.is-mobile) .desk:not(.ai-wide) > .right:has(> .right-tabs) { padding-top: 10px; }
+  html:not(.is-mobile) .desk:not(.ai-wide) > .right > .right-tabs { order: -1; margin: 0; }
+  html:not(.is-mobile) .desk:not(.ai-wide) .right-tabs .segmented .right-tab-stage { display: inline-flex; }
+  html:not(.is-mobile) .desk:not(.ai-wide) .right-tabs .right-tabs-close { display: inline-grid; }
+  html:not(.is-mobile) .desk:not(.ai-wide) .right-tabs .right-ai-search, html:not(.is-mobile) .desk:not(.ai-wide) .right-tabs .right-ai-settings { display: none; }
+  html:not(.is-mobile) .desk:not(.ai-wide) .right-tabs .segmented .seg { padding-inline: 8px; }
+  /* 選択中のタブ（ステージ / 詳細 / AI）のみを表示する（ステージ非表示中も iframe は破棄せず維持） */
+  html:not(.is-mobile) .desk:not(.ai-wide) > .right:has(> .right-tabs):not([data-tab="stage"]) > .stage { display: none; }
+  html:not(.is-mobile) .desk:not(.ai-wide) > .right:has(> .right-tabs)[data-tab="stage"] > :not(.stage):not(.right-tabs):not(.stage-mark-card) { display: none; }
+}
+
+/* 素材・キャラクター・画面パーツ対象チップのサムネイル表示調整 */
+.agents-chip-thing { min-width: 0; }
+.agents-chip-thing .agents-tgt-thumb { width: 28px; height: 16px; margin-left: -4px; }
+.agents-chip-thing .face { flex: none; width: 16px; height: 16px; margin-left: -4px; }
+.agents-chip-thing-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* 確認カードのファイル行（右端に「キャラクターで表示」等の導線、反映対象外ファイルは減光表示） */
+.agent-file-head { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.agent-file-head > .agents-frow { flex: 1; min-width: 0; width: auto; }
+.agent-file-open { flex: none; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+/* 反映対象外のコードファイル行でも理由を示す「反映対象外」ピル自体は減光させず可読性を保つ */
+.agent-file.is-code > .agent-file-head > .agents-frow > :not(.agents-pill) { opacity: 0.6; }
+/* 失敗した提案カード（赤枠で囲み、エラー理由テキストの下に再実行・接続確認・削除ボタンを配置） */
+.agent-card.is-failed { border-color: var(--mark-line); }
+.agent-card.is-failed .agent-error { color: var(--ink); }
+.agent-stopped-note { margin: 0; }
+.agent-card.is-failed > .agent-card-foot > button { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+/* 構文チェック結果バッジと CSS 変更の影響画面数サマリー行 */
+.agent-gate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.agent-gate-row:empty { display: none; }
+.agent-gate-row > .agent-gate { display: contents; }
+.rehearsal-setup { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow: auto; }
+.rehearsal-setup fieldset { min-width: 0; margin: 0; border: var(--line) solid var(--ln); border-radius: var(--r-m); }
+.rehearsal-setup legend, .rehearsal-setup label { font-size: var(--fs-m); }
+.rehearsal-cast { display: grid; gap: 6px; max-height: 150px; overflow: auto; margin-top: 8px; }
+.rehearsal-cast label { min-height: 28px; }
+.rehearsal-setup textarea, .rehearsal-follow textarea { width: 100%; min-width: 0; border: var(--line) solid var(--ln2); border-radius: var(--r-m); padding: 8px; color: var(--ink); background: var(--bg0); font: inherit; resize: vertical; }
+.rehearsal-follow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.rehearsal-response { width: 100%; }
+.rehearsal-line { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; }
+.rehearsal-line + .rehearsal-line { border-top: var(--line) solid var(--ln); }
+.rehearsal-speech { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-m); }
+.rehearsal-speech b { font-size: var(--fs-s); color: var(--ink2); }

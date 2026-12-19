@@ -1,0 +1,132 @@
+---
+import MigratePage from "../../components/MigratePage.astro";
+---
+<MigratePage path="/migrate/tyrano/" description="TyranoScript と TyranoBuilder のプロジェクトを lim import で Liminalia にインポートする手順、よく使うタグと .lim の書き方の対照表、未対応タグの代替手段、.ks への書き戻し。">
+  <p>TyranoScript と TyranoBuilder のプロジェクトは、<code>lim import</code> でまとめてインポートできます。<code>data/scenario</code> の <code>.ks</code> がファイルごとに <code>.lim</code> になり、キャラクター定義は <code>cast.json</code> に、マクロは 1 つのファイルの <code>@define</code> にまとまります。</p>
+
+  <h2 id="steps">インポートの手順</h2>
+  <ol>
+    <li>Studio の起動画面で「新規プロジェクト」をクリックし、「ほかの制作ツールのプロジェクトから」を選んで、形式を「TyranoScript／TyranoBuilder」にします。</li>
+    <li>元のプロジェクトフォルダ（<code>data/scenario</code> が入っているフォルダ）を選び、「作成」をクリックします。</li>
+    <li>Studio がシナリオを変換し、素材のコピーと「はじめから」の設定まで実行します。完了後にインポートレポートを開いて結果を確認します。</li>
+  </ol>
+  <p>「プロジェクトを開く」から元のフォルダを選んでも、新規プロジェクトへのインポートを始められます。</p>
+  <p>コマンドラインからインポートする場合：</p>
+  <pre><code>{`lim new my-game --from-tyrano ../my_tyrano_project`}</code></pre>
+  <ul>
+    <li>タイトルと画面サイズは、TyranoScript プロジェクトの <code>data/system/Config.tjs</code> から読み込みます。</li>
+    <li><code>first.ks</code> と <code>title_screen.ks</code> はインポートしません。起動とタイトル画面は Liminalia のものを使い、「はじめから」はタイトル画面の <code>*start</code> のジャンプ先（無ければ <code>first.ks</code> のジャンプ先）になります。<code>title_screen.ks</code> への <code>[jump]</code> は <code>@title-screen</code> になります。</li>
+    <li>素材は <code>data</code> の各フォルダからプロジェクトの <code>assets</code> 内の対応フォルダへコピーします（<code>bgimage</code> → <code>backgrounds</code>、<code>fgimage</code> → <code>characters</code>、<code>image</code> → <code>images</code>、<code>sound</code> → <code>se</code>、および <code>bgm</code>・<code>voice</code>・<code>video</code>・<code>others</code>。TyranoScript プラグインの <code>others/plugin</code> はコピーしません）。</li>
+    <li>これは一度限りのインポートです。以降は生成された <code>.lim</code> を直接編集します。</li>
+  </ul>
+
+  <h3 id="keep-tyrano">TyranoScript で書き続けるとき</h3>
+  <p>TyranoScript を編集元にしたい場合は、以下の手順で再インポートできます。<strong><code>.lim</code> 側に加えた変更は再インポートで上書きされます。</strong></p>
+  <ol>
+    <li>インポート先の Liminalia プロジェクトを作成します（<code>lim new my-game --blank</code> か、Studio の新規作成）。</li>
+    <li>インポート元のフォルダを指定します。Studio では左上のプロジェクト名をクリックし、「詳細設定」→「インポート元（TyranoScript のプロジェクト）」で指定します。<code>liminalia.json</code> を直接編集する場合は、次のように記述します。
+      <pre><code>{`"import": { "tyrano": { "source": "../my_tyrano_project" } }`}</code></pre>
+    </li>
+    <li>Studio ではシナリオ上部にある「再インポート」をクリックします（素材はコピーしません）。コマンドラインではプロジェクトフォルダで <code>lim import</code> を実行します。<code>--assets</code> を付けると素材もコピーしますが、<code>assets</code> にある既存の素材は上書きしません。</li>
+  </ol>
+  <p>変換結果はプロジェクト直下の <code>import-report.md</code> に出力されます。冒頭の「本文の一致」が、元の <code>.ks</code> と同じ本文になったファイルの数です。</p>
+  <pre><code>{`# 取り込みの報告（3 ファイル）
+| mapped  | 63 | 94.03% |
+| dropped |  3 |  4.48% |
+| generic |  0 |  0.00% |
+| manual  |  1 |  1.49% |
+- 本文の一致: 3 / 3 ファイル（11 ページ）`}</code></pre>
+
+  <h2 id="table">書き方の対照表</h2>
+  <p>実際に <code>lim import</code> で変換した結果です。<code>.lim</code> では、パラメータが Liminalia の既定値と同じなら書きません。</p>
+  <table>
+    <thead><tr><th>TyranoScript</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>#アカリ</code> の次の行に <code>「おかえり」[p]</code></td><td><code>アカリ「おかえり」</code></td></tr>
+      <tr><td><code>窓の外は雨だった。[p]</code></td><td><code>窓の外は雨だった。</code>（一行が一クリック）</td></tr>
+      <tr><td><code>一行目[l]続き[r]二行目[p]</code></td><td><code>{"一行目{click}続き{br}二行目"}</code></td></tr>
+      <tr><td><code>[cm]</code>、<code>[er]</code>、<code>[ct]</code></td><td><code>@clear</code></td></tr>
+      <tr><td><code>[ruby text="かさ"]傘</code></td><td><code>{"{r 傘|かさ}"}</code></td></tr>
+      <tr><td><code>[font color="0xff0000"]赤[resetfont]</code></td><td><code>{"{c #ff0000 赤}"}</code></td></tr>
+      <tr><td><code>[emb exp="f.trust"]</code></td><td><code>{"{= game.trust}"}</code></td></tr>
+      <tr><td><code>[bg storage="room.jpg" time="1000"]</code></td><td><code>@bg room.jpg time=1s</code></td></tr>
+      <tr><td><code>[playbgm storage="main.ogg"]</code></td><td><code>@bgm main.ogg</code></td></tr>
+      <tr><td><code>[fadeoutbgm time="1000"]</code></td><td><code>@stop-bgm time=1s</code></td></tr>
+      <tr><td><code>[playse storage="door.ogg"]</code>、<code>[stopse]</code></td><td><code>@se door.ogg</code>、<code>@stop-se</code></td></tr>
+      <tr><td><code>[chara_new]</code>、<code>[chara_face]</code></td><td><code>cast.json</code> のキャラクターと差分</td></tr>
+      <tr><td><code>[chara_show name="akari" time="500"]</code></td><td><code>@chara akari default at=auto time=500ms wait=true if-hidden=true</code></td></tr>
+      <tr><td><code>[chara_mod name="akari" face="smile"]</code></td><td><code>@chara akari smile time=600ms wait=true</code></td></tr>
+      <tr><td><code>[chara_hide name="akari"]</code></td><td><code>@chara-hide akari time=1s wait=true</code></td></tr>
+      <tr><td><code>[mask time="500"]</code>、<code>[mask_off time="500"]</code></td><td><code>@mask time=500ms</code>、<code>@mask-off time=500ms</code></td></tr>
+      <tr><td><code>[wait time="500"]</code></td><td><code>@wait 500ms</code></td></tr>
+      <tr><td><code>[eval exp="f.trust = 1"]</code></td><td><code>@set game.trust = 1</code></td></tr>
+      <tr><td><code>f.</code>、<code>sf.</code>、<code>tf.</code> の変数</td><td><code>game.</code>、<code>system.</code>、<code>temp.</code></td></tr>
+      <tr><td><code>[if exp="…"]</code>、<code>[elsif]</code>、<code>[else]</code>、<code>[endif]</code></td><td><code>@if …</code>、<code>@elif</code>、<code>@else</code>、<code>@end</code></td></tr>
+      <tr><td><code>*go</code></td><td><code># go</code></td></tr>
+      <tr><td><code>[jump target="*end"]</code></td><td><code>@jump #end</code></td></tr>
+      <tr><td><code>[call storage="sub.ks" target="*memo"]</code>、<code>[return]</code></td><td><code>@call sub#memo</code>、<code>@return</code></td></tr>
+      <tr><td><code>[macro name="greet"]</code> 〜 <code>[endmacro]</code></td><td><code>macros.lim</code> の <code>@define greet(…)</code> 〜 <code>@end</code></td></tr>
+    </tbody>
+  </table>
+  <p>選択肢は、<code>[glink]</code> と <code>[s]</code> の並びが <code>@choice</code> ブロックに変換されます。<code>cond=</code> は、その選択肢の行の <code>if=</code> になります。</p>
+  <div class="pair">
+    <figure>
+      <figcaption>TyranoScript</figcaption>
+      <pre><code>{`[glink text="出かける" target="*go" cond="f.trust >= 1"]
+[glink text="家にいる" target="*stay"]
+[s]`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`@choice
+  - 出かける -> #go if=(game.trust >= 1)
+  - 家にいる -> #stay
+@end`}</code></pre>
+    </figure>
+  </div>
+  <p>タグごとの扱いは、技術資料の<a href="/docs/import/#tyrano-import">TyranoScript のインポート</a>に一覧があります。</p>
+
+  <h2 id="unsupported">インポートできないタグと代替手段</h2>
+  <p>次のタグは変換せず、レポートの「手作業が必要な箇所」または「このエンジンでは扱わないタグ」に件数と理由が出力されます。</p>
+  <table>
+    <thead><tr><th>TyranoScript</th><th>Liminalia での代替手段</th></tr></thead>
+    <tbody>
+      <tr><td><code>[iscript]</code> 〜 <code>[endscript]</code></td><td><code>@script</code> 〜 <code>@end</code> として残ります。<code>@script</code> の中身は実行されないため（<code>liminalia.json</code> に <code>"allowScript": true</code> を指定したプロジェクトでのみ記述可能）、プラグインのコマンドに書き直します</td></tr>
+      <tr><td><code>[loadjs]</code>、<code>[loadcss]</code>、プラグインの JavaScript</td><td>プラグインでコマンドと描画を実装します（<a href="/howto/plugin-command/">はじめてのコマンドを作る</a>）</td></tr>
+      <tr><td>JavaScript を含む <code>[html]</code></td><td>表示だけなら、JavaScript を除いて <code>@html</code> で記述します</td></tr>
+      <tr><td><code>[button fix=true]</code>、<code>[button role=…]</code></td><td>常時表示ボタンとシステムボタンは、システム画面で作成します</td></tr>
+      <tr><td><code>[position]</code>、<code>[message_config]</code>、<code>[deffont]</code></td><td>メッセージウィンドウと文字の見た目は、Studio の「ゲーム設定」か <code>liminalia.json</code> の <code>ui</code> で設定します。<code>[position vertical=true]</code> は <code>@vertical on</code> になります</td></tr>
+      <tr><td><code>[glyph]</code>、<code>[glink_config]</code>、<code>[cursor]</code></td><td>クリック待ちアイコン、選択肢ボタン、カーソルの見た目は、「ゲーム設定」か CSS で設定します</td></tr>
+      <tr><td><code>[erasemacro]</code></td><td>マクロは削除できません。使わないマクロは呼ばないようにします</td></tr>
+      <tr><td><code>[graph]</code></td><td>本文の中には画像を置けません。<code>@image</code> などで画面に出します</td></tr>
+      <tr><td><code>[wb]</code>、<code>[wait_cancel]</code></td><td>イベントを待つ仕組みはありません。演出の終わりを待つなら、そのコマンドの <code>wait=true</code> を使います</td></tr>
+      <tr><td><code>[speak_on]</code>、<code>[speak_off]</code></td><td>テキスト読み上げは、プレイヤーがコンフィグの「画面」タブで切り替えます</td></tr>
+      <tr><td><code>[tb_replay_image_button]</code>、<code>[tb_cg_image_button]</code></td><td>CG と回想の鑑賞画面は、標準のおまけ画面を使います（<a href="/howto/extra-gallery/">おまけ（CG、回想、音楽室）を作る</a>）</td></tr>
+    </tbody>
+  </table>
+  <p>演出のスキップ挙動にも違いがあります。<code>@wait</code> と演出は、プレイヤーがクリックすると即座に完了状態へ進みます（TyranoScript の <code>[wait]</code> はクリックしても待ち続けます）。挙動を合わせたいときは、<code>liminalia.json</code> の <code>ui.input.skipEffects</code> を <code>false</code> にするか、そのコマンドに <code>skip=false</code> を書きます。</p>
+
+  <h2 id="after">インポートしたあとに確認すること</h2>
+  <ul>
+    <li>レポートの「手作業が必要な箇所」を、上の表を参考に修正します。</li>
+    <li>台詞は、話者の行（<code>#アカリ</code>）の次の行が <code>「」</code> などの括弧で始まるときだけ台詞になります。括弧で始まらない行は地の文になり、レポートの「診断の内訳」に <code>speaker-without-bracket</code> として出力されます。</li>
+    <li>Studio の「チェック」画面か <code>lim check</code> で、不足している素材や未登録のキャラクターを確認します。</li>
+    <li>全ルートテストで未到達のシーンがないかを確認し、テストプレイで演出時間を確認します。</li>
+  </ul>
+
+  <h2 id="source">どちらを正本にするか</h2>
+  <p><code>liminalia.json</code> に <code>import.tyrano</code> があるあいだは、<code>.ks</code> が正本です。Studio ではインポートで作った <code>.lim</code> が読み取り専用になり、再インポートと書き出しのたびに <code>.ks</code> から作り直されます。TyranoScript で書き続けながら、Liminalia で動作を確認するときの使い方です。</p>
+  <p>Liminalia で書き進めるときは、<code>.lim</code> を正本にします。先に書き戻し用の基準を作成してから、<code>liminalia.json</code> の <code>import</code> を削除します。</p>
+
+  <h2 id="backport">.ks に書き戻す</h2>
+  <p><code>.lim</code> を正本にしたあとで TyranoScript に戻したいときは、<code>lim backport</code> で <code>.lim</code> に加えた変更を <code>.ks</code> に書き戻せます。</p>
+  <pre><code>{`# 1. .lim を正本にする時点で、一度だけ基準を作る
+lim backport --make-base backport-base --tyrano ../my_tyrano_project
+
+# 2. 書き戻した .ks を .liminalia/backport/scenario に作り、報告を確認する
+lim backport --base backport-base
+
+# 3. 問題がなければ、インポート元の data/scenario に書く
+lim backport --base backport-base --write`}</code></pre>
+  <p>書き戻した <code>.ks</code> は再度インポートし、現在の <code>.lim</code> と比較して確認します。<code>@while</code> や新規追加したマクロなど TyranoScript に無い構文は書き戻せず、レポートに出力されます。詳しくは<a href="/docs/import/#tyrano-backport">TyranoScript への書き戻し</a>をご覧ください。</p>
+</MigratePage>

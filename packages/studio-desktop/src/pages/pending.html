@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'" />
+    <title data-en="Could not open">開けませんでした</title>
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body>
+    <main class="status" id="studio-pending">
+      <div>
+        <h1 data-lang="ja">「<span data-param="title"></span>」の Studio を開けませんでした</h1>
+        <h1 data-lang="en" hidden>Couldn't open Studio for "<span data-param="title"></span>"</h1>
+        <p class="error status-reason" data-param="reason" id="reason"></p>
+        <p data-lang="ja">まず「開き直す」をお試しください。解決しないときは、メニューの「ヘルプ → 問題を報告…」から報告するか、「ヘルプ → ログを開く」で詳細を確認できます。メニューの「プロジェクト → テストプレイ」や、ほかのエディタでのシナリオ（<code>scenario</code> フォルダの <code>.lim</code>）編集も引き続き行えます。</p>
+        <p data-lang="en" hidden>First try Reopen. If it still doesn't open, use Help → Report a Problem… or check Help → Open Log. You can still play via Project → Test Play or edit scripts (<code>.lim</code> in <code>scenario</code>) in another editor.</p>
+        <p class="status-actions"><a class="button primary" id="restart" data-param-href="restart" data-en="Reopen">開き直す</a></p>
+      </div>
+    </main>
+    <script src="status.js"></script>
+  </body>
+</html>

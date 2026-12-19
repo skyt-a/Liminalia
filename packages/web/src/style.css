@@ -1,0 +1,1863 @@
+/*
+ * エンジン標準 CSS はカスケードレイヤー `liminalia` 内に定義する。レイヤー外のプロジェクト側 CSS は詳細度を競わずに上書きできる。
+ */
+@layer liminalia {
+:root {
+  --stage-w: 1280px;
+  --stage-h: 720px;
+  --message-bg: rgba(12, 16, 28, 0.8);
+  --message-fg: #f3f2ee;
+  --name-fg: #f0e4c8;
+  --font-fallback: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --font: var(--font-fallback);
+  /*
+   * 以下の CSS 変数は `liminalia.json` の `ui` 設定から `ui-style.ts` がステージ要素へ出力する（未設定時は各セレクタのフォールバック値を使用）:
+   * --text-size --text-line --text-shadow --read-fg --message-border --message-radius --message-image --message-padding
+   * --name-size --name-bg --name-border --name-image --glyph-fg
+   * --choice-width --choice-size --choice-gap --choice-fg --choice-bg --choice-hover-bg --choice-border --choice-image --choice-hover-image
+   */
+}
+
+/*
+ * CJK 以外の言語で表示中（`<html lang>` が `ja` / `zh` / `ko` 以外）は欧文セリフフォントを優先する。
+ * 和文明朝の従属欧文は字形や字間が欧文本文に向かないため、欧文フォントを先頭に置き CJK 文字のみ後続の明朝へフォールバックさせる。
+ * 従来どおり和文明朝を優先する場合は `ui.text.font` またはプロジェクト CSS の `:root { --font-fallback: ... }` で指定する。
+ */
+:root:not(:lang(ja), :lang(zh), :lang(ko)) {
+  --font-fallback: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  /* モバイル向け: ピンチ拡大、ダブルタップ拡大、オーバースクロールバウンス、長押しコールアウトを抑止する（一覧画面用の縦スクロールのみ許可） */
+  touch-action: pan-y;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  /* 長押しによるテキスト・画面要素の意図しない選択を防ぐ（iOS Safari 向けに `-webkit-user-select` も併記） */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* テキスト入力欄のみ範囲選択を許可する */
+input,
+textarea,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+}
+
+/* プロジェクトの基準解像度（既定 1280×720、異なる場合は `dom-host.ts` が `--stage-w` / `--stage-h` を設定）のステージをビューポート内に収まる倍率でスケーリングする */
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  overflow: hidden;
+  background: #000;
+  transform-origin: center center;
+  /* プレイヤーが設定画面で選択したフォント（`--player-font`）をプロジェクト規定フォントより優先する */
+  font-family: var(--player-font, var(--font));
+  color: var(--message-fg);
+  user-select: none;
+  /*
+   * 禁則処理レベル（`ui.text.lineBreak`）。ステージ要素に設定し、本文、名前欄、選択肢、バックログ、システム画面、標準コマンド画面（図鑑、調査パート、マップ、
+   * チャット、常駐 HUD 等）の全テキストへ継承させて折り返し位置の一貫性を保つ。
+   */
+  line-break: var(--line-break, auto);
+}
+
+/* Studio の立ち絵位置調整オーバーレイ: 背景レイヤーを透過し、ゲーム UI のみをエディタ側の立ち絵プレビュー上に重ねる */
+html.lm-cast-overlay, html.lm-cast-overlay body, html.lm-cast-overlay .stage { background: transparent !important; }
+html.lm-cast-overlay .stage > .layer:first-child { visibility: hidden; }
+
+/* `lineBreak` 未指定時、日本語・中国語（`<html lang>`）では促音や長音記号の行頭禁則（`strict`）を既定にする（`:where` で詳細度を上げない） */
+.stage:where(:lang(ja), :lang(zh)) {
+  line-break: var(--line-break, strict);
+}
+
+/*
+ * タッチ端末および縦画面プロジェクト（ステージの `.lm-touch`、`dom-host.ts` で付与）では、ステージ縮小表示時にも標準コマンド画面（図鑑、調査、マップ選択）の
+ * 文字サイズやタップ領域が小さくなりすぎないよう、拡大係数 `--lm-touch`（実画面上の px に近づける `1`〜`2.5` の倍率）と
+ * 最小タップサイズ `--lm-touch-target`（実画面 44px 相当）を算出する。`--lm-ui-fit` はステージ 1px あたりの実画面 px 倍率（`dom-host.ts`）。
+ * 非タッチの横画面プロジェクトでは適用しない。
+ */
+.stage.lm-touch {
+  --lm-touch: clamp(1, calc(1 / var(--lm-ui-fit, 1)), 2.5);
+  --lm-touch-target: calc(44px * var(--lm-touch));
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+
+.background img,
+.background .fill,
+.background .lm-bg-color,
+.images > img.plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 被写界深度（`@dof`）のぼかし対象レイヤー。`@filter` と合成して適用する（`std` の `composeFilter` でも `--dof-layer` を連結） */
+.layer.background,
+.layer.sprites,
+.layer.images {
+  filter: var(--dof-layer,);
+  transition: filter var(--dof-time, 0ms) ease;
+}
+
+/* 空気感プリセット（`ui.atmosphere` / `@atmosphere`）: 環境光の拡散ベール（`::before`）と光学的な周辺減光（`::after`）を重ねて背景と立ち絵をなじませる */
+.lm-atmosphere {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lm-atmosphere-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lm-atmosphere-veil::before,
+.lm-atmosphere-veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lm-atmosphere-veil::before {
+  background: var(--atmo-bloom-bg, none);
+  opacity: var(--atmo-bloom, 0);
+  mix-blend-mode: screen;
+}
+
+.lm-atmosphere-veil::after {
+  background: var(--atmo-vignette-bg, none);
+  opacity: var(--atmo-vignette, 0);
+}
+
+.stage.lm-high-contrast .lm-atmosphere {
+  display: none;
+}
+
+/* 立ち絵同士の重なり順（`@chara` の `z`）をこのレイヤーのスタッキングコンテキスト内に閉じ込める */
+.layer.sprites {
+  isolation: isolate;
+}
+
+.sprite {
+  position: absolute;
+  /* 色調補正（`@tone`）、非発話キャラの暗転・ぼかし（`@chara-config focus`）、被写界深度（`--dof-sprite`）を合成する（未指定時は空になりフィルタなし） */
+  filter: var(--tone-filter,) var(--focus-filter,) var(--dof-sprite,);
+  /* 非発話キャラの沈み込み演出（`@chara-config focus=lower`）。`top` 座標や入退場アニメーションと干渉しないよう `margin-top` でオフセットする */
+  margin-top: var(--focus-lower, 0px);
+  transition:
+    filter var(--sprite-filter-time, 200ms) ease,
+    margin-top var(--sprite-filter-time, 200ms) ease;
+}
+
+/* モデル描画パーツ（`coversImage`）使用時は、レイアウト基準用のベース静止画を非表示にする */
+.sprite.sprite-covered > img {
+  visibility: hidden;
+}
+
+.sprite img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mask {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.message {
+  position: absolute;
+  /* メッセージウィンドウの座標とサイズ（`ui.message` から CSS 変数で渡され、プロジェクト CSS から変数またはプロパティ直接指定で上書き可能） */
+  left: var(--message-left, 60px);
+  right: var(--message-right, 60px);
+  top: var(--message-top, auto);
+  bottom: var(--message-bottom, 38px);
+  width: var(--message-width, auto);
+  height: var(--message-height, auto);
+  min-height: var(--message-min-height, 150px);
+  padding: var(--message-padding, 26px 42px 30px);
+  box-sizing: border-box;
+  /* 設定画面の「ウィンドウ不透明度」（`--window-opacity`）を背景色・ガラスぼかし・枠線・影へ連動させ、本文テキストの不透明度は下げない */
+  background-color: color-mix(in srgb, var(--message-bg) calc(var(--window-opacity, 1) * 100%), transparent);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, rgba(255, 255, 255, 0.06) calc(var(--window-opacity, 1) * 100%), transparent) 0%,
+    transparent 46%
+  );
+  border: var(--message-border-width, 1px) solid
+    color-mix(in srgb, var(--message-border, rgba(206, 220, 255, 0.2)) calc(var(--window-opacity, 1) * 100%), transparent);
+  border-radius: var(--message-radius, 16px);
+  -webkit-backdrop-filter: blur(calc(16px * var(--window-opacity, 1))) saturate(calc(100% + 35% * var(--window-opacity, 1)));
+  backdrop-filter: blur(calc(16px * var(--window-opacity, 1))) saturate(calc(100% + 35% * var(--window-opacity, 1)));
+  box-shadow:
+    0 22px 52px -14px color-mix(in srgb, rgba(0, 0, 0, 0.68) calc(var(--window-opacity, 1) * 100%), transparent),
+    0 4px 16px -4px color-mix(in srgb, rgba(0, 0, 0, 0.4) calc(var(--window-opacity, 1) * 100%), transparent),
+    inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.14) calc(var(--window-opacity, 1) * 100%), transparent);
+  font-size: calc(var(--text-size, 26px) * var(--text-scale, 1));
+  /* プレイヤー設定の行間倍率（`--player-line-spacing`）と文字縁取り／影（`--player-text-shadow`）をプロジェクト設定値へ適用する */
+  line-height: calc(var(--text-line, 1.75) * var(--player-line-spacing, 1));
+  letter-spacing: var(--text-letter-spacing, 0.04em);
+  text-shadow: var(--player-text-shadow, var(--text-shadow, var(--text-default-shadow, 0 1px 3px rgba(0, 0, 0, 0.42))));
+  opacity: 0;
+  transition: opacity 200ms;
+  /* 独立したスタッキングコンテキストを作成し、内部の `z-index`（名前欄やフレーム画像）を枠内に閉じ込め、上位レイヤー（`@flash`, `@movie`, 暗転, overlay 画像）が名前欄ごと覆えるようにする */
+  isolation: isolate;
+}
+
+/* ウィンドウフレーム画像専用要素（`--window-opacity` が本文テキストに影響しないよう分離） */
+.message-frame {
+  display: none;
+}
+
+.message.has-frame-image,
+.message.is-borderless {
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.message.has-frame-image:not(.nvl, .balloon) > .message-frame {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--message-image, none);
+  background-size: 100% 100%;
+  /* 9-slice フレーム画像（`ui.message.imageSlice`）。本文レイアウトをずらさないよう透明ボーダー上に `border-image` で描画する */
+  border: var(--message-frame-border, 0) solid transparent;
+  border-image: var(--message-border-image, none);
+  border-radius: inherit;
+  clip-path: inset(0 round var(--message-radius, 0px));
+  opacity: var(--window-opacity, 1);
+  pointer-events: none;
+}
+
+/* メッセージ枠背面のグラデーション下地（`ui.message.backdrop`）。枠の左右・下部余白を越えてステージ下端いっぱいに広がり、`--window-opacity` に連動する */
+.message.has-backdrop:not(.nvl, .balloon)::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--message-left, 60px));
+  right: calc(-1 * var(--message-right, 60px));
+  bottom: calc(-1 * var(--message-bottom, 38px));
+  height: var(--message-backdrop-height, calc(100% + var(--message-bottom, 38px) + 56px));
+  z-index: -1;
+  background: var(--message-backdrop);
+  opacity: var(--window-opacity, 1);
+  pointer-events: none;
+}
+
+.message.has-backdrop .text {
+  position: relative;
+}
+
+.message.visible {
+  opacity: 1;
+}
+
+/* 背景切り替え中の一時非表示状態（`@bg` の `hide-window`）。次ページの本文表示時に解除される */
+.message.visible.bg-hidden {
+  opacity: 0;
+}
+
+/* カスタム演出によるメッセージ枠の一時非表示状態（`RenderContext.window`）。`@window` の論理状態自体は変更しない */
+.message.visible.lm-window-held {
+  opacity: 0;
+}
+
+/* 吹き出しモード（`@balloon on`）。座標としっぽ位置（`--balloon-tail`）は話者の立ち絵座標から算出される */
+.message.balloon {
+  padding: 18px 28px 20px;
+  border-radius: 18px;
+  background-color: var(--balloon-bg, rgba(250, 248, 242, 0.96));
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--balloon-border, rgba(0, 0, 0, 0.2));
+  color: var(--balloon-fg, #26231e);
+  text-shadow: none;
+  font-size: calc(var(--text-size, 26px) * var(--text-scale, 1) * 0.9);
+}
+
+.message.balloon::after {
+  content: "";
+  position: absolute;
+  bottom: -16px;
+  left: var(--balloon-tail, 50%);
+  transform: translateX(-50%);
+  border: 16px solid transparent;
+  border-top-color: var(--balloon-bg, rgba(250, 248, 242, 0.96));
+  border-bottom: 0;
+}
+
+/* しっぽ非表示の吹き出し（`@balloon tail=none`） */
+.message.balloon.balloon-no-tail::after {
+  display: none;
+}
+
+/* 立ち絵の下側に配置された吹き出し（頭上に余白がない場合）。しっぽを上向きに反転する */
+.message.balloon-below::after {
+  bottom: auto;
+  top: -16px;
+  border: 16px solid transparent;
+  border-bottom-color: var(--balloon-bg, rgba(250, 248, 242, 0.96));
+  border-top: 0;
+}
+
+.message.balloon .name {
+  top: -16px;
+  left: 18px;
+  font-size: calc(var(--name-size, 22px) * 0.8 * var(--lm-text-scale, 1));
+}
+
+/* フェイスウィンドウ（`ui.face`）。話者の顔グラフィックを枠端に表示し、本文と名前欄をその幅だけオフセットする */
+.message .face {
+  position: absolute;
+  bottom: 0;
+  left: 16px;
+  width: var(--face-width, 180px);
+  height: var(--face-height, 180px);
+  object-fit: contain;
+  object-position: bottom;
+  pointer-events: none;
+  display: none;
+}
+
+/* `ui.face` で `x` / `y` 座標が明示指定された場合。自動パディングを無効化し本文位置をずらさない */
+.message.face-placed .face {
+  left: var(--face-x, 0);
+  top: var(--face-y, 0);
+  bottom: auto;
+}
+
+.message.face-right .face {
+  left: auto;
+  right: 16px;
+}
+
+.message.has-face .face {
+  display: block;
+}
+
+.message.has-face:not(.face-right, .face-placed) {
+  padding-left: calc(var(--face-width, 180px) + 40px);
+}
+
+.message.has-face.face-right:not(.face-placed) {
+  padding-right: calc(var(--face-width, 180px) + 40px);
+}
+
+.message.has-face:not(.face-right, .face-placed) .name {
+  left: calc(var(--face-width, 180px) + 28px);
+}
+
+/* 本文の行揃え（`ui.text.align`）。未表示文字も最初からレイアウト領域を確保するため、中央揃えでも文字送り中に行位置がぶれない */
+.message .text {
+  text-align: var(--text-align, left);
+  /* 句読点の行末ぶら下げ（`ui.text.hangingPunctuation`、Safari 対応）と 1 行最大字数（`ui.text.lineChars`）。禁則設定は `.stage` から継承する */
+  hanging-punctuation: var(--hanging, none);
+  max-inline-size: calc(var(--line-chars, 10000) * (1em + var(--text-letter-spacing, 0.04em)) + 0.5em);
+  padding-top: var(--text-top-gap, 0);
+  font-weight: var(--text-weight, inherit);
+  -webkit-text-stroke: var(--player-text-stroke, var(--text-stroke, 0 transparent));
+}
+
+/* 枠内に収まらない長文のスクロール表示（`ui.message.scroll`）。文字送りの進行に合わせてレンダラ側で自動スクロールする */
+.message.scroll .text {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+/* アニメーションカーソル（`ui.cursor.animated`）有効時は OS カーソルを非表示にし、最前面レイヤーにカスタム画像を描画する */
+.lm-cursor-hidden,
+.lm-cursor-hidden * {
+  cursor: none !important;
+}
+
+.lm-soft-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10000;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* クリック／タップ位置のエフェクト（`ui.tap`） */
+.lm-tap {
+  position: absolute;
+  z-index: 9999;
+  pointer-events: none;
+  user-select: none;
+  transform: translate(-50%, -50%);
+}
+
+/* キャラクター別の台詞スタイル（`cast.json` の `text`、レンダラが `--lm-speaker-*` を設定）。フォントはプレイヤー選択値を優先する */
+[data-speaker-look] {
+  color: var(--lm-speaker-fg, inherit);
+  font-family: var(--player-font, var(--lm-speaker-font, inherit));
+  font-style: var(--lm-speaker-style, inherit);
+}
+
+/* 既読ページの本文色（`ui.text.readColor`）。キャラクター別テキスト色より優先する */
+.message.is-read .text,
+.message.is-read .text [data-speaker-look] {
+  color: var(--read-fg, var(--lm-speaker-fg, inherit));
+}
+
+/* プレイヤー設定の「既読テキストの色分け」切り替え（有効時はプロジェクト指定色または標準既読色、無効時は未読と同色） */
+.stage.lm-read-on .message.is-read .text,
+.stage.lm-read-on .message.is-read .text [data-speaker-look] {
+  color: var(--read-fg, color-mix(in srgb, var(--message-fg, #fff) 62%, #6f86a8));
+}
+
+.stage.lm-read-off .message.is-read .text,
+.stage.lm-read-off .message.is-read .text [data-speaker-look] {
+  color: var(--lm-speaker-fg, inherit);
+}
+
+.message .name {
+  position: absolute;
+  top: -21px;
+  left: 32px;
+  padding: var(--name-padding, 4px 20px);
+  background-color: var(--name-bg, rgba(18, 23, 38, 0.92));
+  background-image: var(--name-image, var(--name-sheen, linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 60%)));
+  background-size: 100% 100%;
+  border: var(--name-border-width, 1px) solid var(--name-border, rgba(206, 220, 255, 0.26));
+  border-image: var(--name-border-image, none);
+  border-radius: clamp(0px, calc(var(--message-radius, 16px) * 0.625), 999px);
+  -webkit-backdrop-filter: var(--name-blur, blur(12px) saturate(130%));
+  backdrop-filter: var(--name-blur, blur(12px) saturate(130%));
+  box-shadow: var(--name-box-shadow, 0 8px 20px -6px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.14));
+  color: var(--name-fg);
+  font-family: var(--name-font, inherit);
+  /* テキスト拡大率（`--lm-text-scale`）に応じて上方向へマージン補正し、名前欄の下端位置を固定する */
+  font-size: calc(var(--name-size, 21px) * var(--lm-text-scale, 1));
+  margin-top: calc(var(--name-size, 21px) * var(--name-line, 1.4) * (1 - var(--lm-text-scale, 1)));
+  font-weight: var(--name-weight, 500);
+  letter-spacing: var(--name-letter-spacing, 0.06em);
+  text-shadow: var(--name-shadow, 0 1px 2px rgba(0, 0, 0, 0.35));
+  line-height: var(--name-line, 1.4);
+  z-index: 1;
+}
+
+/* 話者名左側のアクセント縦線（`ui.name.rule`） */
+.message .name.has-rule::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: -3px;
+  width: 2px;
+  height: 34px;
+  background: var(--name-rule);
+}
+
+.message .name:empty {
+  display: none;
+}
+
+/* カスタム名前欄（`WebPlugin.screens.name`）。標準の背景・枠線・余白を外し、話者なし（地の文）ページでは非表示にする */
+.message .name.is-borderless {
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.message .name.lm-name-custom {
+  padding: 0;
+  background: none;
+  border: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.message .name.lm-name-custom.is-empty {
+  display: none;
+}
+
+/*
+ * NVL モード: 画面全体に段落を積み重ねる（`@nvl on`）。収まりきらない古い段落は上方向へスクロールして隠れる。
+ * スタイルは `ui.nvl`（ステージの `--nvl-*`）および `@nvl on style=` の名前付きスタイル（`ui.nvlStyles`、`ui-style.ts` の `nvlVars`）で制御する。
+ */
+.message.nvl {
+  /* 通常メッセージ枠の座標変数（`ui.message`）を上書きしてステージ全面に広げる */
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: var(--nvl-padding, 72px 150px 96px);
+  border: 0;
+  border-radius: 0;
+  background: var(--nvl-image, none) center / cover no-repeat, var(--nvl-bg, var(--nvl-default-bg, rgba(8, 11, 20, 0.78)));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: var(--nvl-justify, flex-end);
+  overflow: hidden;
+  font-size: calc(var(--nvl-size, var(--text-size, 26px)) * var(--text-scale, 1));
+  line-height: calc(var(--nvl-line, var(--text-line, 1.75)) * var(--player-line-spacing, 1));
+}
+
+/* ライト系テーマ（`ui.system.theme: "light"`）では `ui.nvl.background` 未指定時も濃色文字が読める明色ベールへ自動切替する */
+.stage.lm-theme-light {
+  --nvl-default-bg: rgba(246, 248, 252, 0.88);
+  --text-default-shadow: none;
+}
+
+.message.nvl .name {
+  display: none;
+}
+
+.message.nvl .text {
+  display: flex;
+  flex-direction: column;
+  justify-content: var(--nvl-justify, flex-end);
+  min-height: 0;
+  color: var(--nvl-fg, var(--lm-speaker-fg, inherit));
+  font-family: var(--player-font, var(--nvl-font, var(--lm-speaker-font, inherit)));
+  text-align: var(--nvl-align, var(--text-align, left));
+}
+
+.message.nvl .nvl-page {
+  margin: 0;
+  margin-block-end: var(--paragraph-gap, 0.5em);
+  text-indent: 0;
+  /* 段落表示時のフェードイン演出（`ui.nvl` の `fade`、既定は 0ms で無効） */
+  animation: lim-nvl-page var(--nvl-fade, 0ms) ease-out both;
+}
+
+@keyframes lim-nvl-page {
+  from {
+    opacity: 0;
+  }
+}
+
+.message.nvl .nvl-name {
+  display: var(--nvl-names, inline);
+  margin-inline-end: 0.2em;
+  color: var(--name-fg);
+}
+
+/*
+ * 縦書きモード（`@vertical on` / `ui.message.vertical`）。行は右から左へ進み、ルビは親文字の右側に配置する。
+ * 枠の座標・サイズ未指定時は画面右側に縦長配置し、指定時は `ui-style.ts` の値で上書きする（吹き出しモードは横書きのまま）。
+ */
+.message.vertical:not(.balloon):not(.nvl) {
+  left: var(--message-left, auto);
+  right: var(--message-right, 60px);
+  top: var(--message-top, 28px);
+  bottom: var(--message-bottom, 28px);
+  width: var(--message-width, var(--vertical-width, 420px));
+  min-height: var(--message-min-height, 0);
+  padding: var(--message-padding, 48px 36px 36px);
+}
+
+.message.vertical:not(.balloon) .text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  height: 100%;
+}
+
+/*
+ * NVL 縦書きモード: 段落を右から左へ積み重ね、溢れた分は左へスクロールさせる（古い段落は右へ隠れる）。
+ * クリップを左右方向のみに効かせるため、列下端（行末側）に内側パディングと負の外側マージンを対で与え、
+ * 列長を変えずに行末ぶら下げ句読点の見切れを防ぐ。
+ */
+.message.nvl.vertical .text {
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.message.nvl.vertical .text,
+.message.scroll.vertical .text {
+  padding-bottom: 1em;
+  margin-bottom: -1em;
+}
+
+/* 縦書き中の半角数字・感嘆符疑問符: 2 文字までは縦中横（`.tcy`）、3 文字以上は縦向き 1 文字ずつ配置する（`dom-host.ts` で分割） */
+.message.vertical:not(.balloon) .text .tcy {
+  text-combine-upright: all;
+}
+
+.message.vertical:not(.balloon) .text .upright {
+  text-orientation: upright;
+}
+
+/*
+ * 縦書き時のルビは親文字ボックス（`.ruby`、1 字幅）の右端基準で配置する
+ * （`inline` のままだと WebKit と Chromium で縦書きボックス内の `left` 基準が異なり、ルビ長でも位置がずれるため）。
+ * 親文字との間隔 `ui.text.rubyGap`（親文字 em 単位）はルビの `font-size` 比で換算する。
+ */
+.message.vertical:not(.balloon) .text .ruby .rt {
+  left: calc(100% + var(--ruby-gap, 0) / var(--ruby-size, 0.45) * 1em);
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+
+/* 縦書き＋枠内スクロール（`ui.message.scroll`）時は行進行方向の横スクロールを有効にする */
+.message.scroll.vertical .text {
+  overflow-y: hidden;
+  overflow-x: auto;
+}
+
+/*
+ * ルビは行高（`line-height`）に含めず行間余白上に絶対配置し、ルビ有無で行送りや表示位置が変動しないようにする。
+ * 親文字より長いルビは中央基準で左右にはみ出し、親文字途中での改行は禁止する。
+ * WebKit で `<rt>` への `position: absolute` が効かない制約を避けるため `<span>` 構造で組む（`dom-host.ts` の `appendText`）。
+ * また、上下メトリクス余白の大きいフォント（Zen Kaku Gothic New 等）でルビが字面から浮かないよう、親文字を `line-height: 1` の `inline-block` にして上端基準を揃える。
+ */
+.message .text .ruby {
+  display: inline-block;
+  position: relative;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.message .text .ruby .rt {
+  position: absolute;
+  left: 50%;
+  /* 親文字との間隔（親文字 em 単位の `ui.text.rubyGap` をルビの em 単位へ換算） */
+  bottom: calc(100% + var(--ruby-gap, 0) / var(--ruby-size, 0.45) * 1em);
+  transform: translateX(-50%);
+  font-size: calc(var(--ruby-size, 0.45) * 1em);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/*
+ * 本文の 1 文字単位要素（`.ch`。ルビ付き語やインライン画像 `{img}` はそれで 1 単位）。プラグイン向け公開仕様（`docs/plugins.md`）:
+ * - 表示開始タイミングは各要素の `animation-delay`（文字インデックス × 文字速度）で制御し、全文表示確定時に `.shown` が付与される
+ * - 出現アニメーションは `--lm-reveal-animation`（`lim-reveal`: フェード、`lim-reveal-rise`: 浮き上がり）、`--lm-reveal-time`、`--lm-reveal-easing` で制御し、
+ *   `liminalia.json` の `ui.text.reveal` / `revealTime` またはプロジェクト CSS からカスタマイズできる
+ */
+.ch {
+  position: relative;
+  opacity: 0;
+  animation: var(--lm-reveal-animation, lim-reveal) var(--lm-reveal-time, var(--lm-default-reveal-time, 120ms)) var(--lm-reveal-easing, ease-out) forwards;
+}
+
+/* 先頭文字は字下げ等で `animation-delay` があっても初期状態から視認できるようにする */
+.ch.lm-text-start {
+  opacity: 1;
+}
+
+.ch.shown {
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes lim-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+/* 浮き上がり出現アニメーション（`ui.text.reveal: "rise"`）。行レイアウトに影響しないよう `top` でオフセットする */
+@keyframes lim-reveal-rise {
+  from {
+    opacity: 0;
+    top: var(--lm-reveal-rise, 0.35em);
+  }
+  to {
+    opacity: 1;
+    top: 0;
+  }
+}
+
+/* インライン文字エフェクト（`{fx ...}`）。`--i` は文字番号、`--reveal` は出現時刻、`--fx-strength` は振幅倍率、`--fx-speed` は速度倍率 */
+.tfx {
+  display: inline-block;
+  --fx-k: var(--fx-strength, 1);
+  --fx-v: var(--fx-speed, 1);
+}
+
+.tfx-shake {
+  animation: lim-fx-shake calc(120ms / var(--fx-v)) steps(2, end) infinite;
+  animation-delay: calc(var(--i) * -37ms / var(--fx-v));
+}
+
+/* 設定画面の「画面の揺れ: 控えめ」（`DomHost` の `shakeReduced`）。表示途中で切り替えた場合も振動文字アニメーションを停止する */
+.stage.lm-reduce-shake .tfx-shake {
+  animation: none;
+}
+
+.tfx-wave {
+  animation: lim-fx-wave calc(1.4s / var(--fx-v)) ease-in-out infinite;
+  animation-delay: calc(var(--i) * -90ms / var(--fx-v));
+}
+
+.tfx-glow {
+  animation: lim-fx-glow calc(1.8s / var(--fx-v)) ease-in-out infinite;
+}
+
+.tfx-pop {
+  animation: lim-fx-pop calc(320ms / var(--fx-v)) cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: var(--reveal, 0ms);
+}
+
+.tfx-fade {
+  animation: lim-fx-fade calc(900ms / var(--fx-v)) ease-out both;
+  animation-delay: var(--reveal, 0ms);
+}
+
+@keyframes lim-fx-shake {
+  0% {
+    transform: translate(calc(0.03em * var(--fx-k)), calc(-0.03em * var(--fx-k)));
+  }
+  50% {
+    transform: translate(calc(-0.03em * var(--fx-k)), calc(0.04em * var(--fx-k)));
+  }
+  100% {
+    transform: translate(calc(0.02em * var(--fx-k)), calc(0.02em * var(--fx-k)));
+  }
+}
+
+@keyframes lim-fx-wave {
+  0%,
+  100% {
+    transform: translateY(calc(0.08em * var(--fx-k)));
+  }
+  50% {
+    transform: translateY(calc(-0.12em * var(--fx-k)));
+  }
+}
+
+@keyframes lim-fx-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 calc(0.1em * var(--fx-k)) currentColor;
+  }
+  50% {
+    text-shadow: 0 0 calc(0.5em * var(--fx-k)) currentColor, 0 0 calc(1em * var(--fx-k)) currentColor;
+  }
+}
+
+@keyframes lim-fx-pop {
+  from {
+    transform: scale(calc(1 + 0.8 * var(--fx-k)));
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes lim-fx-fade {
+  from {
+    opacity: 0;
+    filter: blur(calc(0.08em * var(--fx-k)));
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.glyph {
+  display: inline-block;
+  /* 本文末尾とクリック待ちグリフの間隔（`ui.glyph.gap`）およびサイズ（`ui.glyph.size`） */
+  margin-inline-start: var(--glyph-gap, 0.3em);
+  font-size: var(--glyph-size, 0.7em);
+  color: var(--glyph-fg, var(--name-fg));
+  animation: lim-glyph 1100ms ease-in-out infinite;
+}
+
+/* 既定のクリック待ちインジケータ（DOM 上の `▼` テキストとボックス寸法は維持したまま、洗練されたプリズム型ベクターグリフを描画する） */
+.stage:not(.lm-high-contrast) .glyph[data-default-glyph] {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+.stage:not(.lm-high-contrast) .glyph[data-default-glyph]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.92em;
+  height: 0.92em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.8 L13.4 7.2 L8 14.2 L2.6 7.2 Z' fill='none' stroke='black' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8 5.3 L10.2 7.5 L8 10.6 L5.8 7.5 Z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.8 L13.4 7.2 L8 14.2 L2.6 7.2 Z' fill='none' stroke='black' stroke-width='1.55' stroke-linejoin='round'/%3E%3Cpath d='M8 5.3 L10.2 7.5 L8 10.6 L5.8 7.5 Z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--glyph-fg, var(--name-fg)) 52%, transparent));
+}
+
+/* 図形描画グリフ（`ui.glyph.shape`）。`--glyph-size` を 1 辺のサイズとする */
+.glyph-shape {
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  margin-block-end: 0.6667em;
+}
+
+.glyph-shape-diamond {
+  border: 0.1667em solid var(--glyph-fg, var(--name-fg));
+  transform: rotate(45deg);
+}
+
+.glyph-shape-diamond.glyph-breathe {
+  animation-name: lim-glyph-breathe-diamond;
+}
+
+.glyph-shape-triangle {
+  width: 0;
+  height: 0;
+  border-inline: 0.5em solid transparent;
+  border-block-start: 0.8em solid var(--glyph-fg, var(--name-fg));
+}
+
+.glyph-shape-dot {
+  border-radius: 50%;
+  background: var(--glyph-fg, var(--name-fg));
+}
+
+.glyph-shape-bar {
+  height: 0.2em;
+  width: 1.4em;
+  background: var(--glyph-fg, var(--name-fg));
+}
+
+.glyph-breathe {
+  animation: lim-glyph-breathe 1.9s ease-in-out infinite;
+}
+
+@keyframes lim-glyph-breathe {
+  50% {
+    transform: scale(0.62);
+    opacity: 0.45;
+  }
+}
+
+@keyframes lim-glyph-breathe-diamond {
+  0%,
+  100% {
+    transform: rotate(45deg) scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: rotate(45deg) scale(0.62);
+    opacity: 0.45;
+  }
+}
+
+.glyph img {
+  height: 1.4em;
+  vertical-align: middle;
+}
+
+.glyph-blink {
+  animation: lim-glyph-blink 1000ms steps(2, jump-none) infinite;
+}
+
+.glyph-none {
+  animation: none;
+}
+
+/* 埋め込みプレビューの既定の ▼ だけ段階的に動かす。周期と振幅は変えない。 */
+.glyph[data-studio-default] {
+  animation-timing-function: steps(6, end);
+}
+
+/* 背面にある Studio の埋め込みプレビューのみ。ゲームの進行や演出には触れない。 */
+.studio-idle .glyph {
+  animation-play-state: paused;
+}
+
+@keyframes lim-glyph-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes lim-glyph {
+  50% {
+    transform: translateY(4px);
+    opacity: 0.5;
+  }
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--choice-gap, 18px);
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* カスタム選択肢 UI（`WebPlugin.screens.choice`）使用時は `.lm-choices-custom` が付与される。子要素のポインタ操作を有効化し、標準ボタンスタイルは適用しない */
+.choices.lm-choices-custom > * {
+  pointer-events: auto;
+}
+
+/* 選択肢表示時の背面オーバーレイ（`ui.choice.backdrop`）。立ち絵より前面・メッセージ枠より背面（`.fx`）に描画して質問文を読めるようにする */
+.stage.lm-choice-backdrop:has(> .choices > button) > .fx {
+  background: var(--choice-backdrop) 0 0 / 100% 100% no-repeat;
+}
+
+.lm-choice-top .choices {
+  justify-content: flex-start;
+  padding-top: var(--choice-y, 0);
+  box-sizing: border-box;
+}
+
+.choices > button {
+  pointer-events: auto;
+  position: relative;
+  width: var(--choice-fixed-width, auto);
+  min-width: var(--choice-fixed-width, var(--choice-width, 560px));
+  height: var(--choice-height, auto);
+  min-height: var(--choice-min-height, 0);
+  margin: var(--choice-margin, 0);
+  padding: var(--choice-padding, 15px 36px);
+  font: var(--choice-weight, 400) calc(var(--choice-size, 24px) * var(--text-scale, 1)) / var(--choice-line, 1.45) var(--player-font, var(--choice-font, var(--font)));
+  letter-spacing: var(--choice-letter-spacing, 0.04em);
+  text-align: var(--choice-align, center);
+  overflow-wrap: anywhere;
+  color: var(--choice-fg, var(--message-fg));
+  background-color: var(--choice-bg, rgba(14, 19, 34, 0.78));
+  background-image: var(--choice-image, var(--choice-gradient, linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0) 56%)));
+  background-size: 100% 100%;
+  border: var(--choice-border-width, 1px) solid var(--choice-border, rgba(206, 220, 255, 0.24));
+  border-image: var(--choice-border-image, none);
+  border-radius: var(--choice-radius, 12px);
+  -webkit-backdrop-filter: var(--choice-blur, blur(14px) saturate(135%));
+  backdrop-filter: var(--choice-blur, blur(14px) saturate(135%));
+  box-shadow: var(--choice-box-shadow, 0 14px 34px -10px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14));
+  text-shadow: var(--choice-shadow, var(--text-shadow, 0 1px 2px rgba(0, 0, 0, 0.36)));
+  cursor: var(--choice-cursor, pointer);
+  transition: var(
+    --choice-transition,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    color 180ms ease
+  );
+}
+
+/* 選択肢の装飾ブラケット（`ui.choice.ornament`）。ホバー時に左右へ少し開く（インライン選択肢 `.choice-inline` には適用しない） */
+.lm-choice-brackets .choices:not(.choice-inline) > button::before,
+.lm-choice-brackets .choices:not(.choice-inline) > button::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 10px;
+  border: 1px solid var(--choice-ornament-color, var(--choice-border, currentColor));
+  pointer-events: none;
+  transition: width 0.25s ease;
+}
+
+.lm-choice-brackets .choices:not(.choice-inline) > button::before {
+  left: -1px;
+  border-right: 0;
+}
+
+.lm-choice-brackets .choices:not(.choice-inline) > button::after {
+  right: -1px;
+  border-left: 0;
+}
+
+.lm-choice-brackets .choices:not(.choice-inline) > button:hover::before,
+.lm-choice-brackets .choices:not(.choice-inline) > button:hover::after,
+.lm-choice-brackets .choices:not(.choice-inline) > button:focus-visible::before,
+.lm-choice-brackets .choices:not(.choice-inline) > button:focus-visible::after {
+  width: 14px;
+}
+
+.lm-choice-underline .choices:not(.choice-inline) > button::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 6px;
+  height: 1px;
+  background: var(--choice-ornament-color, currentColor);
+  pointer-events: none;
+}
+
+/* 9-slice 画像枠の選択肢でも `ui.choice.radius` の角丸変更が効くようクリップする */
+.lm-choice-sliced .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  clip-path: inset(0 round var(--choice-radius, 0px));
+}
+
+/* 選択肢表示中にメッセージ枠を非表示にする設定（`ui.choice.hideMessage`） */
+.lm-choice-hide-message:has(> .choices > button) .message {
+  display: none;
+}
+
+.choices > button:hover,
+.choices > button:focus-visible {
+  background-color: var(--choice-hover-bg, rgba(36, 48, 84, 0.88));
+  background-image: var(
+    --choice-hover-image,
+    var(--choice-image, var(--choice-hover-gradient, var(--choice-gradient, linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.01) 60%))))
+  );
+  border-color: var(--choice-hover-border, rgba(168, 196, 255, 0.62));
+  border-image: var(--choice-hover-border-image, var(--choice-border-image, none));
+  box-shadow: var(
+    --choice-hover-shadow,
+    0 18px 40px -10px rgba(6, 10, 24, 0.76),
+    0 0 22px rgba(136, 170, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24)
+  );
+  color: var(--choice-hover-fg, var(--choice-fg, #ffffff));
+  transform: translateY(-1.5px);
+  outline: none;
+}
+
+.choices > button:active {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choices > button,
+  .choices > button:hover,
+  .choices > button:focus-visible {
+    transform: none;
+  }
+}
+
+/* 分岐先が既読の選択肢スタイル（`ui.choice.readColor`、未指定時は不透明度を下げる） */
+.choices > button.is-read {
+  color: var(--choice-read-fg, var(--choice-fg, var(--message-fg)));
+  opacity: var(--choice-read-opacity, 0.7);
+}
+
+/* ロールバック時に前回選択した項目以外をロックした状態の選択肢（`ui.rollback.fixChoices`） */
+.choices > button.is-locked {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+/*
+ * 本文インライン選択肢（`ui.choice.position: "inline"`、サウンドノベル形式）。
+ * メッセージ枠の本文末尾に直接挿入し、行頭マーカーでフォーカス行を示す。選択確定後は通常のテキスト行（`.is-done`）として本文中に残る。
+ */
+.message .choice-inline {
+  display: block;
+  gap: 0;
+  margin: 0;
+  margin-block-end: var(--paragraph-gap, 0.5em);
+  pointer-events: none;
+}
+
+.message .choice-inline > button,
+.message .choice-inline > span {
+  display: block;
+  position: relative;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 1.6em;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  transform: none;
+  text-shadow: inherit;
+}
+
+.message .choice-inline > button {
+  pointer-events: auto;
+  cursor: var(--choice-cursor, pointer);
+}
+
+.message .choice-inline > button::before,
+.message .choice-inline > span::before {
+  content: "▶";
+  display: inline-block;
+  inline-size: 1.6em;
+  margin-inline-start: -1.6em;
+  color: transparent;
+  pointer-events: none;
+}
+
+.message .choice-inline > button:hover,
+.message .choice-inline > button:focus-visible,
+.message .choice-inline > button[data-lm-focus] {
+  color: var(--choice-hover-fg, inherit);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  outline: none;
+}
+
+.message .choice-inline > button:hover::before,
+.message .choice-inline > button:focus-visible::before,
+.message .choice-inline > button[data-lm-focus]::before {
+  color: inherit;
+}
+
+/* インライン選択肢における既読分岐スタイル（`ui.choice.readColor`） */
+.message .choice-inline > button.is-read {
+  color: var(--choice-read-fg, inherit);
+  opacity: var(--choice-read-opacity, 0.7);
+}
+
+.message .choice-inline > button.is-locked {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* 選択確定後のインライン選択肢（`.is-done`）では選択行のマーカーのみ本文色で残す */
+.message .choice-inline.is-done > .is-picked::before {
+  color: inherit;
+}
+
+.start {
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #ccc;
+  font-size: 22px;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+
+.status {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font: 12px ui-monospace, monospace;
+  color: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+  white-space: pre;
+  text-align: right;
+}
+
+.dev-link {
+  position: absolute;
+  top: 42px;
+  right: 12px;
+  /* システム画面レイヤー（`.lm-sys` の `z-index: 10`）より背面に置き、システム画面右上の閉じるボタンと重ならないようにする */
+  z-index: 9;
+  font: 12px ui-monospace, monospace;
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+}
+
+.dev-link:hover {
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: underline;
+}
+
+.fx,
+.images {
+  pointer-events: none;
+}
+
+.overlay,
+.hud {
+  pointer-events: none;
+}
+
+.overlay > *,
+.hud > * {
+  pointer-events: auto;
+}
+
+/* 常駐 HUD・持続カットイン用レイヤー（メッセージ枠より前面・暗転幕より背面）。完全暗転中や章扉・全画面動画の表示中は非表示にする */
+.stage.lm-masked > .hud,
+.stage.lm-ui-covered > .hud {
+  visibility: hidden;
+}
+
+/* 画像選択肢およびクリッカブルエリア選択肢（`@choice` の `image=` / `width=` `height=`） */
+.choices > button.choice-image,
+.choices > button.choice-area {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.choices > button.choice-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.choices > button.choice-area:hover,
+.choices > button.choice-area:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* クリッカブルエリア等のツールチップ（選択肢の `tip=`）。ホバー／フォーカス時のみ領域上部に表示する */
+.choices > button.has-tip {
+  position: relative;
+  overflow: visible;
+}
+
+.choices > button.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  white-space: nowrap;
+  font-size: 18px;
+  line-height: 1.4;
+  color: #fff;
+  background: rgba(10, 12, 18, 0.85);
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.choices > button.has-tip:hover::after,
+.choices > button.has-tip:focus-visible::after {
+  opacity: 1;
+}
+
+/* アセット読み込み待機スピナー（0.5 秒以上かかった場合のみ `dom-host.ts` が表示） */
+.lm-busy {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 0.5px solid rgba(236, 235, 230, 0.8);
+  border-top-color: transparent;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: lm-busy 900ms linear infinite;
+}
+
+.lm-busy[hidden] {
+  display: none;
+}
+
+@keyframes lm-busy {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lm-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* インゲーム確認・テキスト入力ダイアログ（`@dialog` / `@text-input`）。枠線とボタン色は `ui.system`（`--lm-dialog-*`）に連動し、未指定時はダーク配色にフォールバックする */
+.lm-panel-box {
+  min-width: 480px;
+  max-width: 820px;
+  padding: 28px 36px;
+  background: var(--message-bg);
+  border: 1px solid var(--lm-dialog-border, rgba(232, 217, 176, 0.4));
+  font-size: 24px;
+  line-height: 1.6;
+}
+
+.lm-panel-box p {
+  margin: 0 0 18px;
+  white-space: pre-wrap;
+}
+
+.lm-panel-box input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  font: 24px var(--font);
+}
+
+.lm-panel-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.lm-panel-buttons button {
+  padding: 8px 28px;
+  font: 22px var(--font);
+  color: var(--lm-dialog-button-fg, var(--message-fg));
+  background: var(--lm-dialog-button-bg, rgba(10, 12, 18, 0.85));
+  border: 1px solid var(--lm-dialog-border, rgba(232, 217, 176, 0.4));
+  cursor: pointer;
+}
+
+/* 必須入力欄が空のときの確定ボタン無効化スタイル（`@text-input required=true`） */
+.lm-panel-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 入力パターン不一致時のエラー枠表示（`@text-input pattern=`） */
+.lm-panel-box input[aria-invalid] {
+  outline: 0.5px solid #d98c8c;
+}
+
+/* タッチ端末ではソフトウェアキーボードを除いた可視領域（`play.ts` が設定する `--lm-visible-top` / `--lm-visible-height`）の上寄りに配置する */
+.lm-panel.lm-panel-touch {
+  align-items: start;
+}
+
+.lm-panel.lm-panel-touch .lm-panel-box {
+  margin-top: calc(var(--lm-visible-top, 0px) + 24px);
+  max-height: calc(var(--lm-visible-height, 100%) - 48px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* ゲームパッド操作用のオンスクリーンキーボード（`@text-input`） */
+.lm-keyboard {
+  margin-top: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.lm-keyboard-keys {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+  gap: 4px 16px;
+}
+
+.lm-keyboard-row {
+  display: flex;
+  gap: 4px;
+}
+
+.lm-keyboard button {
+  min-width: 40px;
+  padding: 4px 8px;
+  font: 20px var(--font);
+  color: var(--lm-dialog-button-fg, var(--message-fg));
+  background: var(--lm-dialog-button-bg, rgba(10, 12, 18, 0.85));
+  border: 0.5px solid var(--lm-dialog-border, rgba(232, 217, 176, 0.4));
+  cursor: pointer;
+}
+
+.lm-keyboard button[aria-pressed="true"],
+.lm-keyboard button:focus-visible {
+  border-color: rgba(232, 217, 176, 0.95);
+}
+
+.lm-keyboard-tools {
+  display: flex;
+  gap: 8px;
+}
+
+/*
+ * スタック型トースト通知（`@notify` / `RenderContext.notify`）。右上から下方向へ積み重ねる。
+ * 位置や外観は `.lm-notices` / `.lm-notice`、種別ごとの装飾は `.lm-notice--<種類>`（`data-kind`）、開閉アニメーションは `data-lm-state`（`enter` / `in` / `out`）でカスタマイズできる。
+ */
+.lm-notices {
+  position: absolute;
+  top: var(--lm-notice-top, 24px);
+  right: var(--lm-notice-right, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--lm-notice-gap, 10px);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.lm-notice {
+  max-width: var(--lm-notice-width, 420px);
+  padding: 10px 18px;
+  font: calc(18px * var(--lm-text-scale, 1)) / 1.6 var(--font);
+  /* 背景・文字・アクセント色は `ui.system`（`screenBg`, `fg`, `accent`）に連動し、未指定時はダーク配色にフォールバックする */
+  color: var(--lm-notice-fg, var(--message-fg));
+  background: var(--lm-notice-bg, rgba(10, 12, 18, 0.86));
+  border-left: 3px solid var(--lm-notice-accent, var(--lm-notice-theme-accent, #e8d9b0));
+  transition:
+    opacity 320ms,
+    translate 320ms ease;
+}
+
+.lm-notice[data-lm-state="enter"] {
+  opacity: 0;
+  translate: 24px 0;
+}
+
+.lm-notice[data-lm-state="out"] {
+  opacity: 0;
+}
+
+.lm-notice--success {
+  --lm-notice-accent: #8fd19e;
+}
+
+.lm-notice--warning {
+  --lm-notice-accent: #f0c36d;
+}
+
+.lm-notice--error {
+  --lm-notice-accent: #f08a8a;
+}
+
+.lm-notice-title {
+  font-size: 0.8em;
+  opacity: 0.75;
+}
+
+/* タッチ端末および縦画面プロジェクト（`.stage.lm-touch`）では標準コマンド画面と同じ `--lm-touch` 倍率で拡大する */
+.stage.lm-touch .lm-notices {
+  top: calc(var(--lm-notice-top, 24px) * var(--lm-touch));
+  right: calc(var(--lm-notice-right, 24px) * var(--lm-touch));
+}
+
+.stage.lm-touch .lm-notice {
+  max-width: calc(var(--lm-notice-width, 420px) * var(--lm-touch));
+  padding: calc(10px * var(--lm-touch)) calc(18px * var(--lm-touch));
+  font-size: calc(18px * var(--lm-text-scale, 1) * var(--lm-touch));
+}
+
+.stage.lm-touch .lm-notice-title {
+  font-size: 0.85em;
+}
+
+/* `RenderContext.toast`（カスタムシステム画面使用時は `.layer.overlay` 直下に表示） */
+.layer.overlay > .lm-toast {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 24px;
+  font-size: 16px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.78);
+  pointer-events: none;
+  transition: opacity 400ms;
+}
+}
+
+/* 用語集リンク付きテキスト（クリック／タップで解説ポップアップを表示） */
+.ch.lm-term {
+  color: var(--term-fg, inherit);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+/* 変数ウォッチパネル（開発サーバー専用、`F9` キーで開閉） */
+.lm-var-watch {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 380px;
+  max-height: 60%;
+  padding: 10px;
+  box-sizing: border-box;
+  font: 12px/1.4 ui-monospace, Menlo, monospace;
+  color: #e8e8e8;
+  background: rgba(10, 12, 16, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+}
+
+.lm-var-watch input {
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+
+.lm-var-list {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lm-var-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.lm-var-pin {
+  padding: 0;
+  color: #f0c060;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.lm-var-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lm-var-value.is-bad {
+  border-color: #e05050;
+}
+
+/* スクリーンリーダー読み上げ専用の視覚非表示要素 */
+.lm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 高コントラストモード（設定画面）。背景を不透明な黒・文字を白に固定し、選択肢やボタンの輪郭線を強調する */
+.lm-high-contrast .message > .message-frame {
+  display: none;
+}
+
+.lm-high-contrast .message {
+  background-color: #000;
+  background-image: none;
+  border: 2px solid #fff;
+  color: #fff;
+  text-shadow: none;
+}
+
+.lm-high-contrast .message .text .ch {
+  color: #fff;
+}
+
+.lm-high-contrast .message,
+.lm-high-contrast .message .name {
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.lm-high-contrast .choices > button {
+  color: #fff;
+  background-color: #000;
+  background-image: none;
+  border: 2px solid #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.lm-high-contrast .choices > button:hover,
+.lm-high-contrast .choices > button:focus-visible {
+  color: #000;
+  background-color: #ffeb3b;
+}
+
+.lm-high-contrast .ch.lm-term {
+  color: #ffeb3b;
+}
+
+.lm-var-watch[hidden] {
+  display: none;
+}
+
+/* 傍点装飾（`{dot ...}`）。形状は `ui.text.emphasis`（`--text-emphasis`）で指定 */
+.lm-emphasis {
+  -webkit-text-emphasis: var(--text-emphasis, filled sesame);
+  text-emphasis: var(--text-emphasis, filled sesame);
+  -webkit-text-emphasis-position: over right;
+  text-emphasis-position: over right;
+}
+
+/* インライン画像（`{img ...}`）。既定の高さは文字サイズ（`1em`）に合わせる */
+.lm-inline-image {
+  height: 1em;
+  width: auto;
+  vertical-align: -0.12em;
+}
+
+/* 時間制限付き選択肢（`@choice timeout=`）の残り時間ゲージ */
+.choices .choice-timer {
+  width: var(--choice-width, 560px);
+  max-width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--choice-fg, var(--message-fg));
+  transform-origin: left center;
+  animation: choice-timer var(--choice-time) linear forwards;
+}
+
+/* システム画面を開いている間は選択肢タイマーのアニメーションも一時停止する（`dom-host.ts` の `pauseTimers`） */
+.stage.lm-timers-paused .choices .choice-timer {
+  animation-play-state: paused;
+}
+
+@keyframes choice-timer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* ---- 組み込みテーマプリセット別の造形ディテール（`:where` により詳細度を上げず、`ui.*` や作品 CSS の上書きを常に優先させる） ---- */
+
+/* night: 枠を持たない映画字幕・ノベル調（下部全面グラデーションベール＋星彩の水平ライン話者名＋両端フェードの選択肢リボン） */
+:where(.stage[data-lm-preset="night"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon):has(> .name:not(:empty)) {
+  padding-top: 44px;
+}
+:where(.stage[data-lm-preset="night"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom) {
+  top: 4px;
+  left: 42px;
+  padding: 0 0 6px;
+  border-radius: 0;
+}
+:where(.stage[data-lm-preset="night"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 1px;
+  width: min(440px, 62vw);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(236, 216, 158, 0.78) 0%, rgba(164, 190, 255, 0.32) 58%, transparent 100%);
+  pointer-events: none;
+}
+:where(.stage[data-lm-preset="night"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  border-inline-width: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+
+/* washi: 古典和風の二重内枠（半透明の光沢と内罫線にし、`ui.message.background` や `borderColor` の変更がそのまま反映されるようにする） */
+:where(.stage[data-lm-preset="washi"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon, .has-frame-image) {
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 252, 244, 0.18) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.05) 100%);
+  box-shadow:
+    0 18px 42px -12px rgba(26, 18, 10, 0.58),
+    inset 0 0 0 5px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 6px color-mix(in srgb, var(--message-border, rgba(138, 96, 52, 0.6)) 65%, transparent);
+}
+:where(.stage[data-lm-preset="washi"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom) {
+  box-shadow:
+    0 8px 18px -6px rgba(42, 18, 12, 0.5),
+    inset 0 0 0 3px var(--name-bg, #a83824),
+    inset 0 0 0 4px rgba(246, 224, 184, 0.58);
+}
+:where(.stage[data-lm-preset="washi"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  border-left: 4px solid var(--choice-hover-border, #a83824);
+  border-right: 4px solid color-mix(in srgb, var(--choice-hover-border, #a83824) 45%, transparent);
+  box-shadow:
+    0 12px 28px -10px rgba(26, 18, 10, 0.48),
+    inset 0 0 0 3px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 4px color-mix(in srgb, var(--choice-border, rgba(138, 96, 52, 0.5)) 55%, transparent);
+}
+:where(.stage[data-lm-preset="washi"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area):is(:hover, :focus-visible) {
+  border-right-color: #a83824;
+}
+
+/* 組み込みテーマ別の NVL 既定ベール色（`ui.nvl.background` 未指定時に各テーマの文字色・世界観と調和させる） */
+:where(.stage[data-lm-preset="night"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(6, 9, 20, 0.8); }
+:where(.stage[data-lm-preset="washi"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(245, 238, 223, 0.9); }
+:where(.stage[data-lm-preset="mansion"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(22, 5, 10, 0.84); }
+:where(.stage[data-lm-preset="future"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(3, 13, 26, 0.84); }
+:where(.stage[data-lm-preset="pastel"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(255, 247, 252, 0.9); }
+:where(.stage[data-lm-preset="school"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(245, 250, 255, 0.9); }
+:where(.stage[data-lm-preset="terminal"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(2, 10, 4, 0.9); }
+:where(.stage[data-lm-preset="chat"]:not(.lm-high-contrast)) { --nvl-default-bg: rgba(245, 240, 232, 0.9); }
+
+/* mansion: 重厚な燭台ドロップシャドウ */
+:where(.stage[data-lm-preset="mansion"]:not(.lm-high-contrast)) .message.has-frame-image:not(.nvl, .balloon) > .message-frame {
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.78));
+}
+:where(.stage[data-lm-preset="mansion"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.65));
+}
+
+/* future: SF ホログラム発光と面取りクリップ（`background` 変更時も面取り形状を維持） */
+:where(.stage[data-lm-preset="future"]:not(.lm-high-contrast)) .message.has-frame-image:not(.nvl, .balloon) {
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+:where(.stage[data-lm-preset="future"]:not(.lm-high-contrast)) .message.has-frame-image:not(.nvl, .balloon) > .message-frame {
+  filter: drop-shadow(0 0 16px rgba(56, 226, 255, 0.22));
+}
+:where(.stage[data-lm-preset="future"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom) {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+}
+:where(.stage[data-lm-preset="future"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+}
+:where(.stage[data-lm-preset="future"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  filter: drop-shadow(0 0 12px rgba(56, 226, 255, 0.18));
+}
+:where(.stage[data-lm-preset="future"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area):is(:hover, :focus-visible) {
+  transform: translateX(6px);
+}
+
+/* pastel: 二重ステッチのキャンディカードとリボンバッジ（`borderColor` 変更に内ステッチ色も追従） */
+:where(.stage[data-lm-preset="pastel"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon, .has-frame-image) {
+  box-shadow:
+    0 16px 38px -10px rgba(186, 92, 136, 0.34),
+    0 0 0 3px rgba(255, 255, 255, 0.9),
+    inset 0 0 0 4px rgba(255, 255, 255, 0.72),
+    inset 0 0 0 5.5px var(--message-border, rgba(240, 156, 190, 0.65));
+}
+:where(.stage[data-lm-preset="pastel"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom) {
+  top: -23px;
+  border-radius: 999px;
+  box-shadow:
+    0 8px 18px -4px rgba(218, 98, 146, 0.45),
+    0 0 0 2.5px #ffffff,
+    inset 0 -2px 0 rgba(186, 68, 118, 0.22);
+}
+:where(.stage[data-lm-preset="pastel"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  box-shadow:
+    0 10px 24px -8px rgba(196, 96, 140, 0.34),
+    0 0 0 2.5px rgba(255, 255, 255, 0.94),
+    inset 0 0 0 3px #ffffff,
+    inset 0 0 0 4.5px rgba(240, 156, 190, 0.45);
+}
+
+/* school: 少し傾けた付箋ネームタグとポップなステッカー浮き上がり */
+:where(.stage[data-lm-preset="school"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom) {
+  top: -24px;
+  left: 28px;
+  transform: rotate(-1.6deg);
+  filter: drop-shadow(0 4px 0 rgba(36, 54, 88, 0.2));
+}
+:where(.stage[data-lm-preset="school"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) {
+  box-shadow: 0 6px 0 rgba(36, 54, 88, 0.24), 0 16px 28px rgba(20, 34, 62, 0.2);
+}
+:where(.stage[data-lm-preset="school"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area) {
+  filter: drop-shadow(0 4px 0 rgba(36, 54, 88, 0.24));
+}
+:where(.stage[data-lm-preset="school"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area):is(:hover, :focus-visible) {
+  transform: translateY(-2.5px);
+  filter: drop-shadow(0 6px 0 rgba(181, 58, 55, 0.34));
+}
+
+/* terminal: CRT 走査線オーバーレイ・ブラケット話者タグ・コマンドプロンプト選択肢 */
+:where(.stage[data-lm-preset="terminal"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) {
+  background-image:
+    repeating-linear-gradient(180deg, rgba(93, 255, 138, 0.035) 0px, rgba(93, 255, 138, 0.035) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, rgba(93, 255, 138, 0.08) 0px, transparent 24px);
+  box-shadow:
+    0 0 24px rgba(64, 255, 120, 0.14),
+    0 18px 42px -12px rgba(0, 0, 0, 0.85),
+    inset 0 0 22px rgba(64, 255, 120, 0.07);
+}
+:where(.stage[data-lm-preset="terminal"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom)::before {
+  content: "[ ";
+  opacity: 0.72;
+}
+:where(.stage[data-lm-preset="terminal"]:not(.lm-high-contrast)) .message:not(.nvl, .balloon) .name:not(.lm-name-custom)::after {
+  content: " ]";
+  opacity: 0.72;
+}
+:where(.stage[data-lm-preset="terminal"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area)::before {
+  content: "> ";
+  opacity: 0.78;
+}
+:where(.stage[data-lm-preset="terminal"]:not(.lm-high-contrast)) .choices:not(.choice-inline) > button:not(.choice-image, .choice-area):is(:hover, :focus-visible) {
+  transform: translateX(4px);
+}
+
+/* SE・BGM 用クローズドキャプション（設定画面の「効果音の字幕」）。画面右上に一定時間表示する */
+.lm-captions {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.lm-caption {
+  padding: 4px 14px;
+  font-size: 22px;
+  line-height: 1.5;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.72);
+  border-radius: 4px;
+  animation: lm-caption 3.5s ease forwards;
+}
+
+@keyframes lm-caption {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

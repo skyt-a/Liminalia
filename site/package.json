@@ -1,0 +1,30 @@
+{
+  "name": "liminalia-site",
+  "type": "module",
+  "private": true,
+  "description": "Liminalia の公式サイト（紹介・ドキュメント・コマンドリファレンス・解説のゲーム）。liminalia.skyta.dev に置く",
+  "license": "MIT",
+  "scripts": {
+    "prepare-site": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && astro dev",
+    "build": "node scripts/prepare.mjs && astro build --force && node scripts/en-404.mjs && node scripts/search-index.mjs && node scripts/structured-data.mjs && node scripts/sitemap.mjs && node scripts/openapi.mjs && node scripts/phrase-breaks.mjs",
+    "preview": "pnpm run build && wrangler dev",
+    "check": "node scripts/check-links.mjs && node scripts/check-meta.mjs && node scripts/translations.mjs",
+    "downloads": "wrangler d1 execute DOWNLOAD_STATS --env production --remote --command \"SELECT * FROM download_daily ORDER BY day_jst DESC, version, lang LIMIT 100\"",
+    "check-ref-demo": "node --import tsx scripts/check-ref-demo.ts",
+    "shots": "node --import tsx scripts/shots-all.ts"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.3.10",
+    "astro": "7.4.13",
+    "github-slugger": "2.0.0"
+  },
+  "devDependencies": {
+    "parse5": "7.3.0",
+    "wrangler": "4.165.0"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

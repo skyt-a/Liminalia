@@ -1,0 +1,146 @@
+---
+/** よくある質問の英語版（日本語版 pages/faq.astro と同じ構成、同じ id、同じ見た目）。 */
+import Base from "../../layouts/Base.astro";
+---
+<Base title="FAQ" lang="en" description="Common questions about Liminalia and Liminalia Studio: how it differs from other engines, price, watermarks and ads, adult games, using AI and selling games made with AI, supported OSes, export targets, languages, where saves are stored, and where to report bugs.">
+  <div class="wrap page">
+    <h1 class="page-title">FAQ</h1>
+    <nav class="faq-nav" aria-label="FAQ topics">
+      <a href="#about-title">About Liminalia</a>
+      <a href="#ai-title">Using AI</a>
+      <a href="#env-title">Supported systems and export</a>
+      <a href="#help-title">Getting help</a>
+    </nav>
+
+    <section class="faq-group" aria-labelledby="about-title">
+      <h2 id="about-title" class="section-title">About Liminalia</h2>
+
+      <div class="qa" id="vs-tyrano">
+        <h3>How is it different from TyranoScript?</h3>
+        <p>The way you write scenarios is different. In Liminalia's <code>.lim</code>, one line is one click, and a line of dialogue carries its own speaker. The only characters with special meaning in the text are <code>{"{"}</code>, <code>{"}"}</code> and <code>\</code>. Parameters have types such as time, number, true/false and color, and mistakes are reported before you play, with the line and a suggested fix.</p>
+        <p>You can import TyranoScript projects, and after that you keep working with <code>.lim</code> as the original. In case you want to go back to TyranoScript right after importing, there's also a tool that writes your changes so far back to <code>.ks</code> (<code>lim backport</code>). But the parts that use commands or effects only Liminalia has can't be written back, so it isn't meant for going back and forth between the two engines as you keep working.</p>
+        <p class="more-link"><a href="/en/migrate/tyrano/">Moving from TyranoScript</a></p>
+      </div>
+
+      <div class="qa" id="vs-renpy">
+        <h3>How is it different from Ren'Py?</h3>
+        <p>Ren'Py lets you write Python inside the scenario. Liminalia scenarios contain no program code; project-specific behavior is added as plugin commands. You can write scenarios while checking the screen in the Studio preview.</p>
+        <p>You can import Ren'Py <code>.rpy</code> files.</p>
+        <p class="more-link"><a href="/en/migrate/renpy/">Moving from Ren'Py</a></p>
+      </div>
+
+      <div class="qa" id="price">
+        <h3>Does it cost anything?</h3>
+        <p>No. Liminalia Studio, the <code>lim</code> command line and the VS Code extension are all free. There are no fees when you sell the games you make.</p>
+        <p>The Liminalia code in the <a href="https://github.com/skyt-a/Liminalia">source repository</a> is available under the MIT License. Keep the notices included in your export. You can keep your game source private. Third-party services may have their own fees.</p>
+        <p class="more-link"><a href="/en/license/">License and terms</a></p>
+      </div>
+
+      <div class="qa" id="watermark">
+        <h3>Do exported games get a watermark or ads?</h3>
+        <p>No. There's no startup screen showing the Liminalia logo either. To show your own logo or notices at startup, write them in <code>ui.splash</code> in <code>liminalia.json</code>.</p>
+        <p class="more-link"><a href="/en/docs/player/#editions-packs">Notices, content options and editions</a></p>
+      </div>
+
+      <div class="qa" id="adult">
+        <h3>Can I make and sell adult games?</h3>
+        <p>Yes. When you sell them, follow the law and the rules of the store you sell on. Steam and DLsite accept adult games, while Google Play and the App Store don't accept apps with sexual content. With editions, you can export an adult version and an all-ages version from one project, and stop the export if the all-ages version contains assets it shouldn't.</p>
+        <p class="more-link"><a href="/en/license/#adult">“Commercial use and adult games” in the license and terms</a></p>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="ai-title">
+      <h2 id="ai-title" class="section-title">Using AI</h2>
+
+      <div class="qa" id="ai-required">
+        <h3>Do I need AI to make games?</h3>
+        <p>No. Studio and <code>lim</code> support editing, test play, and export without AI. Turn off Use AI in Studio settings to hide the AI controls.</p>
+        <p>If you want to work with an AI assistant such as Claude or Codex, <code>lim mcp</code> (an MCP server) lets the AI create and check projects. To send questions or tasks directly from Studio, choose a supported agent installed on your computer.</p>
+        <p class="more-link"><a href="/en/howto/ai-connect/">Connect an AI assistant</a></p>
+      </div>
+
+      <div class="qa" id="ai-sell">
+        <h3>Can I sell games made with AI?</h3>
+        <p>Liminalia's terms treat your game the same whether or not you used AI. Whether you can sell it depends on the terms of the AI services you used and the rules of the store you sell on.</p>
+        <h4>Store disclosure rules</h4>
+        <ul>
+          <li>Steam asks you to disclose AI-generated content in your game in the Steamworks content survey (<a href="https://partner.steamgames.com/doc/gettingstarted/contentsurvey">Content Survey</a>).</li>
+          <li>DLsite asks you to choose “AI生成作品” (AI-generated work) or “AI一部利用” (partly uses AI) when you register a work, and to describe how AI was used in the work's description. AI-generated works are sold in the section for AI-generated works (<a href="https://info.eisys.co.jp/dlsite/4628201220b668fe" hreflang="ja">DLsite announcement, in Japanese</a>).</li>
+          <li>itch.io has a “Generative AI disclosure” section on the project edit page, where you choose whether you used AI and for what (graphics, sound, text, code) (<a href="https://itch.io/t/4309690/generative-ai-disclosure-tagging">itch.io announcement</a>).</li>
+        </ul>
+        <p>Store rules can change, so check each store's latest guidance before you register.</p>
+        <h4>Using sample assets</h4>
+        <p>The template and tutorial art was generated with AI. If you distribute it as is, follow your store's disclosure rules (<a href="/en/license/#samples">Templates and sample assets</a>).</p>
+        <p>To start without AI-generated art, choose "A blank page" in Studio (<code>lim new --blank</code>). While you prepare your own art, use "Make placeholder assets" on the Assets screen for a plain background and placeholder sprites. The <a href="/en/showcase/">Showcase</a> has games made with art and sound created without AI.</p>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="env-title">
+      <h2 id="env-title" class="section-title">Supported systems and export</h2>
+
+      <div class="qa" id="os">
+        <h3>Which OSes does it run on?</h3>
+        <p>Liminalia Studio runs on Mac (Apple silicon and Intel) and Windows. The browser version runs on Chrome and Edge on a computer. <code>lim</code> runs wherever Node.js runs (22.23.4 or later in the 22 line, 24.22.1 or later in the 24 line, and 26.12.1 or later). Exporting for iOS needs a Mac and Xcode.</p>
+        <p class="more-link"><a href="/en/download/">Download</a></p>
+      </div>
+
+      <div class="qa" id="smartphone">
+        <h3>Can I make games on a smartphone?</h3>
+        <p>Yes. Open a project in Liminalia Studio on a Mac, choose Connect with smartphone, then select Start connection. Scan the QR code on a smartphone connected to the same Wi-Fi to edit in your browser. Keep the Mac and Studio running while you edit the Mac's project folder directly. The connection isn't encrypted, so use a trusted network.</p>
+        <p class="more-link"><a href="/en/docs/studio/#browser-mobile">How to connect from a phone</a></p>
+      </div>
+
+      <div class="qa" id="export-targets">
+        <h3>What can I export to?</h3>
+        <p>The browser, Mac, Windows, Linux, Android and iOS. It can also make the files you need to release on Steam, Google Play, the App Store, and itch.io.</p>
+        <p class="more-link"><a href="/en/platforms/">Export targets and stores</a></p>
+      </div>
+
+      <div class="qa" id="languages">
+        <h3>Can I make games in languages other than Japanese?</h3>
+        <p>Yes. You can keep the original scenario as it is and add translations into other languages, and players choose the language in Settings. Text on system screens such as save and load is built in for Japanese and English. For other languages, add the text with a translation file. Studio itself can be used in Japanese or English.</p>
+        <p class="more-link"><a href="/en/howto/translate/">Translate your game into other languages</a></p>
+      </div>
+
+      <div class="qa" id="saves">
+        <h3>Where are saves stored?</h3>
+        <p>Browser games use IndexedDB. Android and iOS games store saves inside the app. Desktop games use the OS's standard folder by default.</p>
+        <p class="more-link"><a href="/en/platforms/#saves">Save folders by OS and portable settings</a></p>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="help-title">
+      <h2 id="help-title" class="section-title">Getting help</h2>
+
+      <div class="qa" id="bug">
+        <h3>Where do I report bugs?</h3>
+        <p>Choose Report a problem from Studio's Help menu, or contact <a href="https://x.com/skyt_a">@skyt_a</a> on X. Include your OS, the Studio version, what happened, and the steps to reproduce it.</p>
+      </div>
+
+      <div class="qa" id="words">
+        <h3>I don't understand a word used on the screen or in the docs</h3>
+        <p>The <a href="/en/glossary/">glossary</a> explains words such as label, scene, variant and edition.</p>
+      </div>
+    </section>
+  </div>
+</Base>
+<style>
+  .faq-nav { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top, 0px)); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; padding: 12px 0; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border-bottom: var(--line) solid var(--hair); }
+  .faq-nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); color: var(--ink); font-size: var(--fs-s); font-weight: 500; text-decoration: none; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .faq-nav a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  @media (pointer: coarse) { .faq-nav a { min-height: 44px; } }
+  @media (prefers-reduced-motion: no-preference) { :global(html:has(.faq-nav)) { scroll-behavior: smooth; } }
+
+  .faq-group { margin-top: 68px; max-width: 860px; scroll-margin-top: calc(var(--head-h) + 76px); }
+  .qa { margin-top: 14px; padding: 22px 26px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); scroll-margin-top: calc(var(--head-h) + 76px); }
+  .faq-group .section-title + .qa { margin-top: 22px; }
+  .qa h3 { font-size: 18px; font-weight: 700; line-height: 1.55; }
+  .qa h4 { margin-top: 16px; font-size: var(--fs-s); font-weight: 700; color: var(--ink); }
+  .qa p, .qa ul { margin-top: 8px; color: var(--sub); line-height: 1.8; }
+  .qa ul { padding-left: 1.4em; }
+  .qa li { margin: 4px 0; }
+  .qa .more-link { margin-top: 12px; }
+  .qa .more-link a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; font-size: var(--fs-s); }
+  @media (max-width: 860px), (pointer: coarse) { .qa .more-link a { min-height: 44px; } }
+  @media (max-width: 640px) { .qa { padding: 18px 20px; } }
+</style>

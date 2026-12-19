@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+# 書き出しの前に作るもの（scripts/prepare.mjs）
+src/data/reference.json
+src/data/functions.json
+public/schemas/
+public/play/
+public/play-tutorial/
+public/play-examples/
+public/downloads/
+guide/dist/
+guide/.liminalia/
+tutorial/dist/
+tutorial/.liminalia/
+scripts/shots/.parts.json
+public/shots/w900/
+public/shots/w640/
+public/search/
+src/data/scenario-guide.md
+public/try/
+ref-demo/
+public/play-ref/
+src/data/ref-demo.json
+public/play-tutorial-ch*/
+operations/

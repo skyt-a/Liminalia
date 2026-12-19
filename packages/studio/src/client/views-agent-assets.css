@@ -1,0 +1,60 @@
+/* 素材画面内の AI 提案素材変更レビュー UI（assets-review.tsx / assets-view.tsx）および会話カードからの導線ボタン（agents-assets.tsx） */
+.agent-assets-entry { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.agent-assets-entry .icon { width: 14px; height: 14px; }
+
+/* 素材一覧上部の提案レビューバー（シナリオ内差分の .review-bar と共通トーン） */
+.assets-review-bar .agents-chip { flex: none; background: var(--bg1); }
+.assets-review-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ac); font-size: var(--fs-s); }
+.assets-review-bar .spacer { flex: 1; }
+.assets-review-note { margin: 0; padding: 6px 16px; border-bottom: var(--line) solid var(--ln); background: var(--bg1); font-size: var(--fs-s); color: var(--ink2); }
+.assets-review-note.is-error { color: var(--mark); }
+.assets-filter-count { margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--bg3); color: var(--ink2); font-size: var(--fs-s); font-weight: 400; font-variant-numeric: tabular-nums; }
+.assets-filter[aria-pressed="true"] .assets-filter-count { background: var(--bg1); color: var(--ac); }
+.assets-keep { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--fs-s); white-space: nowrap; }
+.assets-keep input { margin: 0; accent-color: var(--ac-solid); }
+
+/* カテゴリナビ横の未反映追加・変更件数バッジ */
+.assets-kind-draft { display: inline-flex; align-items: center; gap: 4px; }
+
+/* 提案素材カード（新規追加は緑枠、既存変更は黄枠、反映済みは通常枠） */
+.asset-tile.is-draft.is-added { border-color: var(--ok-solid); }
+.asset-tile.is-draft.is-modified { border-color: var(--warn-solid); }
+.asset-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: 4px; }
+.asset-name-row .asset-name { flex: 1; min-width: 0; }
+.asset-tile.is-draft.on .asset-name { color: var(--ac); }
+
+/* 右ペインの提案素材詳細・比較セクション */
+.assets-draft-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin-bottom: 12px; }
+.assets-draft-head .assets-title { flex-basis: 100%; margin: 0; min-width: 0; word-break: normal; overflow-wrap: anywhere; }
+.assets-draft-folder { min-width: 0; max-width: 100%; overflow-wrap: anywhere; color: var(--ink2); font-size: var(--fs-s); }
+.assets-draft-head .tn { white-space: nowrap; }
+.asset-tile.is-dir .asset-thumb .icon { width: 32px; height: 32px; color: var(--ink2); }
+.assets-draft-head .spacer { flex: 1; }
+.assets-draft { display: flex; flex-direction: column; align-items: stretch; gap: 14px; font-size: var(--fs-m); }
+.assets-draft .tn { font-variant-numeric: tabular-nums; }
+.assets-draft-thumb { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: var(--r-m); background: var(--bg3); overflow: hidden; }
+.assets-draft-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.assets-draft-thumb[data-media="audio"] { aspect-ratio: auto; padding: 8px; }
+.assets-draft-thumb audio { width: 100%; }
+.assets-draft-ba { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.assets-draft-ba > .icon { width: 16px; height: 16px; color: var(--ink2); }
+.assets-draft-ba.is-large { grid-template-columns: minmax(0, 1fr); }
+.assets-draft-ba.is-large > .icon { justify-self: center; transform: rotate(90deg); }
+.assets-draft-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.assets-draft-compare { align-self: flex-start; }
+.assets-draft-note { font-size: var(--fs-s); color: var(--ink2); }
+.assets-draft-note.is-error { color: var(--mark); }
+.assets-draft-choice { display: flex; flex-direction: column; gap: 8px; }
+.assets-draft-choice label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.assets-draft-choice input { margin: 0; accent-color: var(--ac-solid); }
+.assets-draft-choice .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assets-draft-field { display: flex; flex-direction: column; gap: 4px; }
+.assets-draft-field select { align-self: flex-start; min-width: 200px; max-width: 100%; font-size: var(--fs-s); }
+.assets-draft-done { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.assets-draft-uses { display: flex; flex-direction: column; gap: 6px; }
+.assets-draft-use { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 4px 2px 8px; border-radius: var(--r-m); background: var(--bg2); font-size: var(--fs-s); }
+.assets-draft-use .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assets-draft-use .spacer, .assets-draft-acts .spacer { flex: 1; }
+.assets-draft-use button { flex: none; height: calc(26px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+.assets-draft-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+.assets-draft-acts button, .assets-draft-compare, .assets-draft-done button { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }

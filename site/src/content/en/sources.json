@@ -1,0 +1,538 @@
+{
+  "src/content/en/guide/01-screen.md": {
+    "source": "site/src/content/guide/01-screen.md",
+    "hash": "9f4c79f46e522bf9713833307797b0f871e22f58"
+  },
+  "src/content/en/guide/02-edit.md": {
+    "source": "site/src/content/guide/02-edit.md",
+    "hash": "2f970b07183e24d8888b6c4b9b325aafb96c61fe"
+  },
+  "src/content/en/guide/03-preview.md": {
+    "source": "site/src/content/guide/03-preview.md",
+    "hash": "dff632ce70b75f82f51283594a56ea164176d1ff"
+  },
+  "src/content/en/guide/04-flow-check.md": {
+    "source": "site/src/content/guide/04-flow-check.md",
+    "hash": "de87d89f0c415a3e2ad9624e9b60bbb3795373aa"
+  },
+  "src/content/en/guide/05-cast.md": {
+    "source": "site/src/content/guide/05-cast.md",
+    "hash": "7867a0125b0c832def66818d0d59a1b82aaddbde"
+  },
+  "src/content/en/guide/06-assets-vars.md": {
+    "source": "site/src/content/guide/06-assets-vars.md",
+    "hash": "ebb50316d7f565d19408b3bc2adc8226dd01732f"
+  },
+  "src/content/en/guide/07-settings.md": {
+    "source": "site/src/content/guide/07-settings.md",
+    "hash": "2219e1888e3af1c59493b27fd5607dd07d3215c9"
+  },
+  "src/content/en/guide/08-review-plugins.md": {
+    "source": "site/src/content/guide/08-review-plugins.md",
+    "hash": "5979d821e96e8f727b0bde523e8f501d57f6f8d9"
+  },
+  "src/content/en/guide/09-export.md": {
+    "source": "site/src/content/guide/09-export.md",
+    "hash": "6e367647659d224393cfcefa1d68e286c6f43cbc"
+  },
+  "src/content/en/guide/10-scenes.md": {
+    "source": "site/src/content/guide/10-scenes.md",
+    "hash": "68adba5019434f3eb7795075ca80b62f0146e545"
+  },
+  "src/content/en/guide/11-text.md": {
+    "source": "site/src/content/guide/11-text.md",
+    "hash": "872ee65ab4d0e5e0fa83cf04ed643230bb37073c"
+  },
+  "src/content/en/guide/12-history.md": {
+    "source": "site/src/content/guide/12-history.md",
+    "hash": "4bf37fb097f4852fc80d1de2e2d570168e906ad7"
+  },
+  "src/content/en/guide/13-ai.md": {
+    "source": "site/src/content/guide/13-ai.md",
+    "hash": "7964cf8272bd3bc88c4e305b9648c4cf40a15601"
+  },
+  "src/content/en/howto/accessibility.md": {
+    "source": "site/src/content/howto/accessibility.md",
+    "hash": "28774fcbc6689b246a3244629f374e298f740f93"
+  },
+  "src/content/en/howto/achievements.md": {
+    "source": "site/src/content/howto/achievements.md",
+    "hash": "076fb15bd9f6efeea344a384335c00a73fcb7461"
+  },
+  "src/content/en/howto/ai-connect.md": {
+    "source": "site/src/content/howto/ai-connect.md",
+    "hash": "4240ade983d8b0a02fa0284480aa3567be035424"
+  },
+  "src/content/en/howto/ai-flow.md": {
+    "source": "site/src/content/howto/ai-flow.md",
+    "hash": "de730661fa85ee18c33c8b8b49e2c6ff522482f5"
+  },
+  "src/content/en/howto/archive.md": {
+    "source": "site/src/content/howto/archive.md",
+    "hash": "4bc0262f7f7b8687dfe16d2ef028a03359a4e8d2"
+  },
+  "src/content/en/howto/bg-transition.md": {
+    "source": "site/src/content/howto/bg-transition.md",
+    "hash": "96ce686977e9365e79fd2d06c5bf1ff5ed9f3109"
+  },
+  "src/content/en/howto/bgm-control.md": {
+    "source": "site/src/content/howto/bgm-control.md",
+    "hash": "60b09ff6c7cd5dbd4f2627ce7ab8ada21b46b4b3"
+  },
+  "src/content/en/howto/call-define.md": {
+    "source": "site/src/content/howto/call-define.md",
+    "hash": "19dfdeaedeb0e3bc56b6d0ed3e9ac02eb453f27a"
+  },
+  "src/content/en/howto/camera.md": {
+    "source": "site/src/content/howto/camera.md",
+    "hash": "f4447c06a7767b2c25f4249758e904cd6151a6d7"
+  },
+  "src/content/en/howto/chapter.md": {
+    "source": "site/src/content/howto/chapter.md",
+    "hash": "efc7dcd7a5633d3683630b620a44b560781664c6"
+  },
+  "src/content/en/howto/chara-emote.md": {
+    "source": "site/src/content/howto/chara-emote.md",
+    "hash": "4e7677d7750519cb2deae1f8f641b8c815560cd1"
+  },
+  "src/content/en/howto/chara-enter.md": {
+    "source": "site/src/content/howto/chara-enter.md",
+    "hash": "f6b8a96ae33f7877476b6a0606114108be6b2e4f"
+  },
+  "src/content/en/howto/chara-expression.md": {
+    "source": "site/src/content/howto/chara-expression.md",
+    "hash": "7f53cd6a5aa84d41366bf460cb6406fee138d567"
+  },
+  "src/content/en/howto/chara-face.md": {
+    "source": "site/src/content/howto/chara-face.md",
+    "hash": "eec9b37d46a97d493808d15ed5cf93c2c9914246"
+  },
+  "src/content/en/howto/chara-lipsync.md": {
+    "source": "site/src/content/howto/chara-lipsync.md",
+    "hash": "6b08ff31bcadaa1caccba026c5e866d17a6cf21e"
+  },
+  "src/content/en/howto/chara-move.md": {
+    "source": "site/src/content/howto/chara-move.md",
+    "hash": "25c2148432600d4b57366d4d9b0e59fb51e28db5"
+  },
+  "src/content/en/howto/chara-position.md": {
+    "source": "site/src/content/howto/chara-position.md",
+    "hash": "605a27e73b4432595181c7d481b2da57d429af3b"
+  },
+  "src/content/en/howto/chara-tone.md": {
+    "source": "site/src/content/howto/chara-tone.md",
+    "hash": "139e14ff4e3ff2cdf0e0aecec727dff971726d34"
+  },
+  "src/content/en/howto/chara-two.md": {
+    "source": "site/src/content/howto/chara-two.md",
+    "hash": "fc4bdf73494138ff781548b8c015bf21b86951ae"
+  },
+  "src/content/en/howto/chat-dialogue.md": {
+    "source": "site/src/content/howto/chat-dialogue.md",
+    "hash": "19c56c003125a8e7c7c15b8250636111d64b7a6d"
+  },
+  "src/content/en/howto/choice-condition.md": {
+    "source": "site/src/content/howto/choice-condition.md",
+    "hash": "c5f2ebdcc6ba4c195b09825d8268e9718ab11978"
+  },
+  "src/content/en/howto/choice-image.md": {
+    "source": "site/src/content/howto/choice-image.md",
+    "hash": "11f7c318057d968bab1511f8eb9d61af3381c2d9"
+  },
+  "src/content/en/howto/choice-position.md": {
+    "source": "site/src/content/howto/choice-position.md",
+    "hash": "5aff8f55955f2305a5d0dce5aef58f255220af4d"
+  },
+  "src/content/en/howto/choice-timeout.md": {
+    "source": "site/src/content/howto/choice-timeout.md",
+    "hash": "cdefe86696819cd89a6cc8d1c710a54b2a52186e"
+  },
+  "src/content/en/howto/ci.md": {
+    "source": "site/src/content/howto/ci.md",
+    "hash": "88752fcedb41bb3b2fc10f0b21fe05239d891f63"
+  },
+  "src/content/en/howto/command-defaults.md": {
+    "source": "site/src/content/howto/command-defaults.md",
+    "hash": "3e300c1fefa463507edff824562b47f52f94c0b5"
+  },
+  "src/content/en/howto/doctor.md": {
+    "source": "site/src/content/howto/doctor.md",
+    "hash": "360b2d07e588fcac4b5d5be5324dd168586c9511"
+  },
+  "src/content/en/howto/effect.md": {
+    "source": "site/src/content/howto/effect.md",
+    "hash": "38ffe07e4ee2a1dc685f94f073623408cfc5011c"
+  },
+  "src/content/en/howto/encrypt.md": {
+    "source": "site/src/content/howto/encrypt.md",
+    "hash": "c2c155a115f6b39508a69ae7edf3a3de8817fcfd"
+  },
+  "src/content/en/howto/ending-flags.md": {
+    "source": "site/src/content/howto/ending-flags.md",
+    "hash": "1c629a5fd550ae2b36f6890ea90e7dddda826898"
+  },
+  "src/content/en/howto/export-desktop.md": {
+    "source": "site/src/content/howto/export-desktop.md",
+    "hash": "387d1026b7035a18a134bea894b4a794ed45155f"
+  },
+  "src/content/en/howto/export-web.md": {
+    "source": "site/src/content/howto/export-web.md",
+    "hash": "1b5b9029ae9b778ed0ed9975b242becceb5dec63"
+  },
+  "src/content/en/howto/extra-gallery.md": {
+    "source": "site/src/content/howto/extra-gallery.md",
+    "hash": "953437706dce2c931d12ae81c81f846ee78d3243"
+  },
+  "src/content/en/howto/files.md": {
+    "source": "site/src/content/howto/files.md",
+    "hash": "d1f7a0f7cc02be023965d4179224065ba09bbaff"
+  },
+  "src/content/en/howto/font.md": {
+    "source": "site/src/content/howto/font.md",
+    "hash": "d6a2c8d65251991f6e0403c35b1a4f44534915f2"
+  },
+  "src/content/en/howto/functions.md": {
+    "source": "site/src/content/howto/functions.md",
+    "hash": "f0891fee9b5cb4a9349bfabd198104c915bd9843"
+  },
+  "src/content/en/howto/history.md": {
+    "source": "site/src/content/howto/history.md",
+    "hash": "f4807c2fa5a62b9bb75849925cba7299a34a63d3"
+  },
+  "src/content/en/howto/hud.md": {
+    "source": "site/src/content/howto/hud.md",
+    "hash": "5948a27b6adeefeda03eb9e336f8349a882b7043"
+  },
+  "src/content/en/howto/image.md": {
+    "source": "site/src/content/howto/image.md",
+    "hash": "245f58c0b6b874c1c4e43c61ea2caf955aef2e86"
+  },
+  "src/content/en/howto/import-text.md": {
+    "source": "site/src/content/howto/import-text.md",
+    "hash": "4e4b7685cbc33ad496909a6a836e7ffb7c459870"
+  },
+  "src/content/en/howto/investigate.md": {
+    "source": "site/src/content/howto/investigate.md",
+    "hash": "bcbd6ef5bbe4281d2d341f3d36ef404788d1214f"
+  },
+  "src/content/en/howto/items.md": {
+    "source": "site/src/content/howto/items.md",
+    "hash": "86f94c8d7645c4a38d4285411f8206374cede26c"
+  },
+  "src/content/en/howto/line-condition.md": {
+    "source": "site/src/content/howto/line-condition.md",
+    "hash": "64c8c7389d537570b319cb977249819403b43ac9"
+  },
+  "src/content/en/howto/macro-control.md": {
+    "source": "site/src/content/howto/macro-control.md",
+    "hash": "00c90a557fbdb7d25fbcc367c278991160c3d07d"
+  },
+  "src/content/en/howto/mask.md": {
+    "source": "site/src/content/howto/mask.md",
+    "hash": "e11e12f3c8795af8da9adfce1d8ee98f334b5202"
+  },
+  "src/content/en/howto/message-window.md": {
+    "source": "site/src/content/howto/message-window.md",
+    "hash": "02026b01e5327e4e2b3adba2ecb923f5c4f47be3"
+  },
+  "src/content/en/howto/movie.md": {
+    "source": "site/src/content/howto/movie.md",
+    "hash": "7254de0df59e11a408b174dbe7cd1a440f0e01c6"
+  },
+  "src/content/en/howto/name-display.md": {
+    "source": "site/src/content/howto/name-display.md",
+    "hash": "f678fa6bd38578a756c1982e45a1acb0255df82a"
+  },
+  "src/content/en/howto/name-input.md": {
+    "source": "site/src/content/howto/name-input.md",
+    "hash": "e359a8812e6703e06032ee465dd3686ddc9c1cb2"
+  },
+  "src/content/en/howto/noclick.md": {
+    "source": "site/src/content/howto/noclick.md",
+    "hash": "6fe57b79fe58872436c6d2ff6861c04cff256ac2"
+  },
+  "src/content/en/howto/notify.md": {
+    "source": "site/src/content/howto/notify.md",
+    "hash": "e12b921f9c61714f55e5d0b78a6b04b2156e2980"
+  },
+  "src/content/en/howto/nvl.md": {
+    "source": "site/src/content/howto/nvl.md",
+    "hash": "0a42859b6d89468da7024b57e8c714c1f0338a0d"
+  },
+  "src/content/en/howto/oneshot-effects.md": {
+    "source": "site/src/content/howto/oneshot-effects.md",
+    "hash": "40e9f50a6063d64ca55792eed7b9ab43f993baa3"
+  },
+  "src/content/en/howto/particles.md": {
+    "source": "site/src/content/howto/particles.md",
+    "hash": "4958b5239e5a0a2140d8ba5d95c1543bf62e17af"
+  },
+  "src/content/en/howto/patch.md": {
+    "source": "site/src/content/howto/patch.md",
+    "hash": "27902a95fb989595d40a516bd94fec485728d83e"
+  },
+  "src/content/en/howto/play-from.md": {
+    "source": "site/src/content/howto/play-from.md",
+    "hash": "660e546722a1d70862f6b72f9a118c2b9cd4fd31"
+  },
+  "src/content/en/howto/playtest.md": {
+    "source": "site/src/content/howto/playtest.md",
+    "hash": "ae8e180fe43c4ec07195f34d84906d100943ae3b"
+  },
+  "src/content/en/howto/plugin-command.md": {
+    "source": "site/src/content/howto/plugin-command.md",
+    "hash": "7522792923ec5fa669448678c632b0383dd23b92"
+  },
+  "src/content/en/howto/quake.md": {
+    "source": "site/src/content/howto/quake.md",
+    "hash": "cef5a136329d0765e0feac94ce47f83797d5f1fa"
+  },
+  "src/content/en/howto/quick-menu.md": {
+    "source": "site/src/content/howto/quick-menu.md",
+    "hash": "4048d3946bf51724db7385d7d7d65a57824216c3"
+  },
+  "src/content/en/howto/record-video.md": {
+    "source": "site/src/content/howto/record-video.md",
+    "hash": "d5111a86e5adc0b5ebd4344c03e91ab3181e75a4"
+  },
+  "src/content/en/howto/review.md": {
+    "source": "site/src/content/howto/review.md",
+    "hash": "3fdbb06874823621cbb2f88570a13b553367d55d"
+  },
+  "src/content/en/howto/route-test.md": {
+    "source": "site/src/content/howto/route-test.md",
+    "hash": "33066ec185125cb70fd889443bc09173f7840e62"
+  },
+  "src/content/en/howto/save-config.md": {
+    "source": "site/src/content/howto/save-config.md",
+    "hash": "c01307e983f4cf008a0e24ab107bd773b25382fe"
+  },
+  "src/content/en/howto/scene-change.md": {
+    "source": "site/src/content/howto/scene-change.md",
+    "hash": "1e092a413bb4ffd0718c6ba0eb4d0f4789669d5d"
+  },
+  "src/content/en/howto/script-test.md": {
+    "source": "site/src/content/howto/script-test.md",
+    "hash": "c278f729039e9a9eb50dcc7fa5f8965ecd105b91"
+  },
+  "src/content/en/howto/se-control.md": {
+    "source": "site/src/content/howto/se-control.md",
+    "hash": "587b9e4b4eef4b27d557d09065cb37bab4343540"
+  },
+  "src/content/en/howto/size-unused.md": {
+    "source": "site/src/content/howto/size-unused.md",
+    "hash": "065000dc6dab2ea0e66d8e163fb1ac7ccd18021f"
+  },
+  "src/content/en/howto/staff-roll.md": {
+    "source": "site/src/content/howto/staff-roll.md",
+    "hash": "00400e50efdab4ebf8977ff8c6b97c3608b8aa3a"
+  },
+  "src/content/en/howto/steam.md": {
+    "source": "site/src/content/howto/steam.md",
+    "hash": "c7f70f63410917c070ed5f89f31c9a2623e89cef"
+  },
+  "src/content/en/howto/store-mobile.md": {
+    "source": "site/src/content/howto/store-mobile.md",
+    "hash": "013c73e42c20ea5a087c71a93dd129703ed65d2f"
+  },
+  "src/content/en/howto/text-decor.md": {
+    "source": "site/src/content/howto/text-decor.md",
+    "hash": "14318929f4f3a2ccc56d4a85560f1d6aa5336eab"
+  },
+  "src/content/en/howto/text-wait.md": {
+    "source": "site/src/content/howto/text-wait.md",
+    "hash": "8d7871c769575bdc029d2b630742142293f50b7f"
+  },
+  "src/content/en/howto/themes.md": {
+    "source": "site/src/content/howto/themes.md",
+    "hash": "f84e406b97c33ca6738cca0277b825367ffd49f5"
+  },
+  "src/content/en/howto/timeline.md": {
+    "source": "site/src/content/howto/timeline.md",
+    "hash": "9b6cf1491b43641caf236f0fba5cc5706b3fd85b"
+  },
+  "src/content/en/howto/title-custom.md": {
+    "source": "site/src/content/howto/title-custom.md",
+    "hash": "b5988b99323cbe36f546a1c7406f6bfd7337c36d"
+  },
+  "src/content/en/howto/translate.md": {
+    "source": "site/src/content/howto/translate.md",
+    "hash": "283d4128133a478ed347e5975ac0d687ceedd292"
+  },
+  "src/content/en/howto/voice.md": {
+    "source": "site/src/content/howto/voice.md",
+    "hash": "f1a7d327235643ce404802f97e13199daaeeb211"
+  },
+  "src/content/en/tutorial/01-setup.md": {
+    "source": "site/src/content/tutorial/01-setup.md",
+    "hash": "2c8f0f7763552c99ab5fb6cb1bf95eb2268077fe"
+  },
+  "src/content/en/tutorial/02-text.md": {
+    "source": "site/src/content/tutorial/02-text.md",
+    "hash": "654a1e2d90fb7f963d3f04c68bad1586384f6353"
+  },
+  "src/content/en/tutorial/03-background.md": {
+    "source": "site/src/content/tutorial/03-background.md",
+    "hash": "ff37c9e932dc8c10abbcf1e355827249f66200e0"
+  },
+  "src/content/en/tutorial/04-character.md": {
+    "source": "site/src/content/tutorial/04-character.md",
+    "hash": "4e2ee90665709f30e86dd4706ae8c859c9f0606a"
+  },
+  "src/content/en/tutorial/05-sound.md": {
+    "source": "site/src/content/tutorial/05-sound.md",
+    "hash": "3b9eb91488eed7f1c6a95dfc1965f4df208d8604"
+  },
+  "src/content/en/tutorial/06-choice.md": {
+    "source": "site/src/content/tutorial/06-choice.md",
+    "hash": "c310787b035c4504b5ffe67e2b7c5d14c4ffe243"
+  },
+  "src/content/en/tutorial/07-variables.md": {
+    "source": "site/src/content/tutorial/07-variables.md",
+    "hash": "04b827ee69bcc3ff0d1afa2642b2a1541dc53b7e"
+  },
+  "src/content/en/tutorial/08-title.md": {
+    "source": "site/src/content/tutorial/08-title.md",
+    "hash": "160665987a23bde9c8e275f4e3ff5b3c6dfecbc0"
+  },
+  "src/content/en/tutorial/09-release.md": {
+    "source": "site/src/content/tutorial/09-release.md",
+    "hash": "58ba9f32e7eda80959a7cac44404ee3388654941"
+  },
+  "src/content/en/tutorial/10-publish.md": {
+    "source": "site/src/content/tutorial/10-publish.md",
+    "hash": "19294f5788b402afcfd007265a49a57626a45dbe"
+  },
+  "src/pages/en/404.astro": {
+    "source": "site/src/pages/404.astro",
+    "hash": "b8fbbf47b73116f03d3b40fbaa52e02d53baecb5"
+  },
+  "src/pages/en/about.astro": {
+    "source": "site/src/pages/about.astro",
+    "hash": "ba3e1f8bf38f1becc7c72ca2e766ad70e6bc10d5"
+  },
+  "src/pages/en/ai-test-play.astro": {
+    "source": "site/src/pages/ai-test-play.astro",
+    "hash": "45e31a26673974f3a26411334347a4aac6703b2b"
+  },
+  "src/pages/en/contact.astro": {
+    "source": "site/src/pages/contact.astro",
+    "hash": "93aa7fef72abaa43d051aa44ac4aa86629b714aa"
+  },
+  "src/pages/en/docs/index.astro": {
+    "source": "site/src/pages/docs/index.astro",
+    "hash": "2cb7c2257bedb4ec7d5efa8d9fa9237c5990a51b"
+  },
+  "src/pages/en/download.astro": {
+    "source": "site/src/pages/download.astro",
+    "hash": "48825d42485b3f458bc61becf3749b591a004401"
+  },
+  "src/pages/en/faq.astro": {
+    "source": "site/src/pages/faq.astro",
+    "hash": "c49b788f816eb916eac4cee7d897e4f5c1c22a72"
+  },
+  "src/pages/en/features.astro": {
+    "source": "site/src/pages/features.astro",
+    "hash": "f36a2e23a14f1b135f317dae11b44fa9782de270"
+  },
+  "src/pages/en/glossary.astro": {
+    "source": "site/src/pages/glossary.astro",
+    "hash": "fc07adf24d858996139d584cd699d54d9cccdee0"
+  },
+  "src/pages/en/guide/index.astro": {
+    "source": "site/src/pages/guide/index.astro",
+    "hash": "6e4524698446899ff432fb5a80d879f64d2de1a7"
+  },
+  "src/pages/en/howto/index.astro": {
+    "source": "site/src/pages/howto/index.astro",
+    "hash": "c9b35a380868db17b9a8d10440e302c9a62e4833"
+  },
+  "src/pages/en/index.astro": {
+    "source": "site/src/pages/index.astro",
+    "hash": "65f45afa950b1e1622d9d7319207d0cca29c5133"
+  },
+  "src/pages/en/license.astro": {
+    "source": "site/src/pages/license.astro",
+    "hash": "50b8875fbdfe8c8f07c5d13e9d5704e3d1ee8bf7"
+  },
+  "src/pages/en/license/logo.astro": {
+    "source": "site/src/pages/license/logo.astro",
+    "hash": "9a0e0d6d3f6627b535f15bd5d22c442d11cc3e1b"
+  },
+  "src/pages/en/license/third-party.astro": {
+    "source": "site/src/pages/license/third-party.astro",
+    "hash": "4d4196f87a11507075041e83295f47c4973255a3"
+  },
+  "src/pages/en/migrate/index.astro": {
+    "source": "site/src/pages/migrate/index.astro",
+    "hash": "b30538847b465b2524ac207fbdb5f0d7e1118fdf"
+  },
+  "src/pages/en/migrate/ink-yarn.astro": {
+    "source": "site/src/pages/migrate/ink-yarn.astro",
+    "hash": "a6be8321353d1f1203e50b32d28ac28e7eef397b"
+  },
+  "src/pages/en/migrate/renpy.astro": {
+    "source": "site/src/pages/migrate/renpy.astro",
+    "hash": "7c1fb0860c0ae246a9e9befea9a11bcfed212f08"
+  },
+  "src/pages/en/migrate/twine.astro": {
+    "source": "site/src/pages/migrate/twine.astro",
+    "hash": "e31ae588afa091f005442a6b0e0856463e2b4e45"
+  },
+  "src/pages/en/migrate/tyrano.astro": {
+    "source": "site/src/pages/migrate/tyrano.astro",
+    "hash": "5cd747b33e9346836272a937f189e0875238e054"
+  },
+  "src/pages/en/platforms.astro": {
+    "source": "site/src/pages/platforms.astro",
+    "hash": "12807cc01e51f8026fcc75fea4fc73a7d3692966"
+  },
+  "src/pages/en/play-source.astro": {
+    "source": "site/src/pages/play-source.astro",
+    "hash": "622976e597cbe27366ceb3e43079e2dca1fa36c9"
+  },
+  "src/pages/en/plugins.astro": {
+    "source": "site/src/pages/plugins.astro",
+    "hash": "d84b940497362968fbbaf939cdc522a05567b0cc"
+  },
+  "src/pages/en/privacy.astro": {
+    "source": "site/src/pages/privacy.astro",
+    "hash": "b8754372192666b85063b168726b9a67faf442ae"
+  },
+  "src/pages/en/reference/[name].astro": {
+    "source": "site/src/pages/reference/[name].astro",
+    "hash": "4ea4712094637e1f424f866a3121abfe912c9d19"
+  },
+  "src/pages/en/reference/functions.astro": {
+    "source": "site/src/pages/reference/functions.astro",
+    "hash": "688f8ffae1c3d4c807f0c8bc6d924d0b201d6234"
+  },
+  "src/pages/en/reference/index.astro": {
+    "source": "site/src/pages/reference/index.astro",
+    "hash": "301a61b01a893d44de2305922e688ba86cea2389"
+  },
+  "src/pages/en/search.astro": {
+    "source": "site/src/pages/search.astro",
+    "hash": "973569c8d44153bf116b1320aad52acc2e346f0c"
+  },
+  "src/pages/en/showcase.astro": {
+    "source": "site/src/pages/showcase.astro",
+    "hash": "9181537e8f6212c7cd8e0020659b1278dae48d99"
+  },
+  "src/pages/en/start.astro": {
+    "source": "site/src/pages/start.astro",
+    "hash": "54486cb83230c564f208eb9b67b4e32a197fa26f"
+  },
+  "src/pages/en/try.astro": {
+    "source": "site/src/pages/try.astro",
+    "hash": "c8016f0c53dcb36aabe2f4c30e7262aac7568c1c"
+  },
+  "src/pages/en/tutorial/index.astro": {
+    "source": "site/src/pages/tutorial/index.astro",
+    "hash": "90354cadd49416699e5a0d7e4cb714cafb06ce14"
+  },
+  "src/pages/en/vscode.astro": {
+    "source": "site/src/pages/vscode.astro",
+    "hash": "18b76a2419c4f965227c6470492fd9047b5dad5b"
+  }
+}

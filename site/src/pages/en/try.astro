@@ -1,0 +1,138 @@
+---
+/**
+ * 試し書きの英語版（日本語版 pages/try.astro と同じ仕組みと見た目。見た目は styles/try.css を共有する）。
+ * 書く欄とプレイヤーは日本語版と同じもの（public/try/editor.js、public/try/play/）。editor.js は <html lang="en"> を見て文言と診断を英語にし、
+ * 最初の見本は #try-sample（try/sample.en.lim）を使う。キャラクターと話者は、ひな形のものに英語の名前を足したもの（try/aliases.en.json。
+ * scripts/prepare-try.mjs が書く欄とプレイヤーの両方に足す）。
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
+import Base from "../../layouts/Base.astro";
+import "../../styles/try.css";
+
+const kit = resolve(process.cwd(), "../templates/default");
+const sample = readFileSync(resolve(process.cwd(), "try/sample.en.lim"), "utf8");
+const aliases = JSON.parse(readFileSync(resolve(process.cwd(), "try/aliases.en.json"), "utf8")) as { cast: Record<string, string>; speakers: Record<string, string> };
+const cast = JSON.parse(readFileSync(join(kit, "cast.json"), "utf8")) as {
+  speakers: string[];
+  cast: Record<string, { defaultAppearance?: string; appearances: Record<string, { variants: Record<string, { frame?: { positions?: Record<string, unknown> } }> }> }>;
+};
+const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (n.startsWith(".") ? [] : statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
+const files = (folder: string) => walk(join(kit, "assets", folder)).map((f) => relative(join(kit, "assets", folder), f).split(sep).join("/")).sort();
+
+// 英語のページでは、英語の名前のキャラクターと話者を並べる
+const characters = Object.entries(aliases.cast).map(([who, original]) => {
+  const entry = cast.cast[original]!;
+  const appearance = entry.appearances[entry.defaultAppearance ?? "default"] ?? Object.values(entry.appearances)[0]!;
+  return { who, variants: Object.keys(appearance.variants) };
+});
+const positions = [
+  ...new Set(Object.values(cast.cast).flatMap((e) => Object.values(e.appearances).flatMap((a) => Object.values(a.variants).flatMap((v) => Object.keys(v.frame?.positions ?? {}))))),
+];
+const speakers = Object.keys(aliases.speakers);
+const groups: { name: string; command: string; items: string[] }[] = [
+  { name: "Backgrounds", command: "@bg", items: files("backgrounds") },
+  { name: "BGM", command: "@bgm", items: files("bgm") },
+  { name: "Sound effects", command: "@se", items: files("se") },
+];
+// 書く欄に渡す見本（JSON の文字列。</script> を閉じないよう < を逃がす）
+const sampleJson = JSON.stringify(sample).replaceAll("<", "\\u003c");
+---
+<Base title="Try it" current="/en/try/" lang="en" description="Write a Liminalia scenario (.lim) in your browser and test play it on the spot, with the syntax check running as you type. Share links carry the scenario itself; nothing is stored on a server.">
+  <div class="wrap page try-page">
+    <div class="try-head">
+      <div class="try-head-title">
+        <h1 class="page-title">Try it</h1>
+      </div>
+      <p class="try-intro">The syntax check runs as you type, and the result shows up on the right at once. What you write isn't stored on a server. A share link contains the compressed scenario itself.</p>
+    </div>
+    <noscript><p class="try-intro">This page needs JavaScript.</p></noscript>
+
+    <div class="try" data-pagefind-ignore>
+      <section class="try-write" aria-labelledby="try-write-title">
+        <h2 id="try-write-title" class="visually-hidden">Scenario</h2>
+        <div class="try-bar">
+          <span class="try-file">scenario/start.lim</span>
+          <p class="try-summary" id="try-summary" aria-live="polite"></p>
+        </div>
+        <div class="try-editor" id="try-editor"><pre class="try-fallback" data-no-copy>{sample}</pre></div>
+        <script is:inline type="application/json" id="try-sample" set:html={sampleJson} />
+        <section class="try-check" aria-labelledby="try-check-title">
+          <h2 id="try-check-title" class="visually-hidden">Syntax check</h2>
+          <ul class="try-diags" id="try-diags"></ul>
+        </section>
+      </section>
+
+      <section class="try-play" aria-labelledby="try-play-title">
+        <h2 id="try-play-title" class="visually-hidden">Test play</h2>
+        <div class="try-frame"><iframe id="try-player" title="Test play of the scenario you wrote" loading="lazy" allow="autoplay; fullscreen"></iframe></div>
+        <p class="try-actions">
+          <button type="button" class="btn primary" id="try-restart" aria-keyshortcuts="Control+Enter Meta+Enter"><span aria-hidden="true">▶</span>Play from the start</button>
+          <button type="button" class="btn soft" id="try-share">Copy share link</button>
+          <button type="button" class="btn soft" id="try-download">Save as a project</button>
+          <button type="button" class="btn bare" id="try-reset">Reset to the sample</button>
+        </p>
+        <p class="try-note" id="try-note" aria-live="polite"></p>
+        <input class="try-share-url" id="try-share-url" type="text" readonly hidden aria-label="Share link" />
+
+        <section class="try-kit" aria-labelledby="try-kit-title">
+          <h2 id="try-kit-title" class="try-kit-title">Assets and characters you can use<span class="try-kit-sub">Click one to insert it at the cursor</span></h2>
+          <dl class="try-kit-list">
+            {groups.map((g) => (
+              <div>
+                <dt>{g.name}<code>{g.command}</code></dt>
+                <dd>
+                  <ul class="try-chips">
+                    {g.items.map((item) => <li><button type="button" class="try-chip" data-insert={item}>{item}</button></li>)}
+                  </ul>
+                </dd>
+              </div>
+            ))}
+            <div>
+              <dt>Sprites<code>@chara</code></dt>
+              <dd>
+                {characters.map((c) => (
+                  <div class="try-cast">
+                    <span class="try-who">{c.who}</span>
+                    <ul class="try-chips">
+                      {c.variants.map((v) => <li><button type="button" class="try-chip" data-insert={v}>{v}</button></li>)}
+                    </ul>
+                  </div>
+                ))}
+              </dd>
+            </div>
+            <div>
+              <dt>Positions<code>at=</code></dt>
+              <dd>
+                <ul class="try-chips">
+                  {positions.map((p) => <li><button type="button" class="try-chip" data-insert={p}>{p}</button></li>)}
+                </ul>
+              </dd>
+            </div>
+            <div>
+              <dt>Speakers</dt>
+              <dd>
+                <ul class="try-chips">
+                  {speakers.map((s) => <li><button type="button" class="try-chip" data-insert={s}>{s}</button></li>)}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <p class="try-more">The assets come from “Waiting for Stars”, the template story. Click "Save as a project" to save a zip with your scenario and the sample assets as one project, then unzip it and keep working on the folder in Studio or with <code>lim</code>. To learn how to write it, see the <a href="/en/tutorial/">tutorial</a> and the <a href="/en/reference/">command reference</a>.</p>
+      </section>
+    </div>
+
+    <section class="try-studio" aria-labelledby="try-studio-title">
+      <div class="try-studio-text">
+        <h2 id="try-studio-title" class="try-studio-title">Browser version of Studio</h2>
+        <p>Without installing anything, open a project folder in Chrome or Edge on a PC, edit it and export it for browsers. What you write here opens too: unzip the zip from "Save as a project" and open the folder.</p>
+      </div>
+      <p class="try-studio-actions">
+        <a class="btn primary" href="https://liminalia-studio.skyta.dev/app/">Open the browser version of Studio</a>
+        <a class="btn bare" href="/en/docs/studio/#browser-mobile">How to use it</a>
+      </p>
+    </section>
+  </div>
+  <script is:inline type="module" src="/try/editor.js"></script>
+</Base>

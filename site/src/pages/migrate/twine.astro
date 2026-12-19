@@ -1,0 +1,86 @@
+---
+import MigratePage from "../../components/MigratePage.astro";
+---
+<MigratePage path="/migrate/twine/" description="Twine の物語を Twee 3 で書き出し、lim import-twine か Studio の「テキストをインポート」で Liminalia にインポートする手順、Harlowe と SugarCube の書き方と .lim の対照表、インポートできない書き方。">
+  <p>Twine の物語は、Twee 3 の形式（<code>.twee</code>、<code>.tw</code>）で書き出したものをインポートできます。パッセージがラベルに、リンクが選択肢になります。物語の書式は Harlowe と SugarCube の基本の書き方に対応しています。公開した <code>.html</code> は読み込めません。</p>
+
+  <h2 id="steps">インポートの手順</h2>
+  <ol>
+    <li>Twine で物語を Twee 3 の形式で書き出します。</li>
+    <li>インポート先のプロジェクトのフォルダで <code>lim import-twine</code> を実行します。フォルダや複数のファイルを渡すと、一つの物語として一つの <code>.lim</code> にします。
+      <pre><code>{`lim import-twine story.twee`}</code></pre>
+    </li>
+  </ol>
+  <p>変換結果は <code>twine-import-report.md</code> に出力されます。1 つのファイルなら、Studio の「テキストをインポート」で形式に「Twine（Twee 3）」を選んでもインポートできます（<a href="/migrate/#studio">Studio でインポートする</a>）。</p>
+
+  <h2 id="table">書き方の対照表</h2>
+  <p>SugarCube の物語を、実際に <code>lim import-twine</code> で変換した結果です。</p>
+  <div class="pair">
+    <figure>
+      <figcaption>Twee 3（SugarCube）</figcaption>
+      <pre><code>{`:: StoryInit
+<<set $trust to 0>>
+
+:: Start
+窓の外では、雨が上がりかけていた。
+<<set $trust to $trust + 1>>
+<<if $trust > 0>>''少し''安心した。<</if>>
+[[出かける->Go]]
+[[家にいる|Stay]]
+
+:: Go
+二人で外に出た。$trust 回目。`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`@set game.trust = 0
+
+# Start
+窓の外では、雨が上がりかけていた。
+@set game.trust = game.trust + 1
+@if game.trust > 0
+  {b 少し}安心した。
+@end
+@choice
+  - 出かける -> #Go
+  - 家にいる -> #Stay
+@end
+
+# Go
+二人で外に出た。{= game.trust} 回目。
+@title-screen`}</code></pre>
+    </figure>
+  </div>
+  <table>
+    <thead><tr><th>Twine</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>:: 名前</code>（パッセージ）</td><td><code># 名前</code></td></tr>
+      <tr><td><code>[[文]]</code>、<code>[[文-&gt;先]]</code>、<code>[[先&lt;-文]]</code>、<code>[[文|先]]</code></td><td>パッセージの終わりの <code>@choice</code></td></tr>
+      <tr><td><code>$x</code>、<code>_x</code></td><td><code>game.x</code>、<code>temp.x</code></td></tr>
+      <tr><td><code>''太字''</code>、<code>//斜体//</code>、<code>&lt;br&gt;</code></td><td><code>{"{b …}"}</code>、<code>{"{i …}"}</code>、<code>{"{br}"}</code></td></tr>
+      <tr><td>Harlowe の <code>(set: $x to it + 1)</code></td><td><code>@set game.x = game.x + 1</code></td></tr>
+      <tr><td>Harlowe の <code>(if:)[…]</code>、<code>(else-if:)[…]</code>、<code>(else:)[…]</code></td><td><code>@if</code>、<code>@elif</code>、<code>@else</code></td></tr>
+      <tr><td>Harlowe の <code>(print:)</code>、<code>(goto:)</code>、<code>(either:)</code></td><td><code>{"{= …}"}</code>、<code>@jump</code>、<code>pick([…])</code></td></tr>
+      <tr><td>SugarCube の <code>{"<<set>>"}</code>、<code>{"<<if>>"}</code>、<code>{"<<elseif>>"}</code>、<code>{"<<else>>"}</code></td><td><code>@set</code>、<code>@if</code>、<code>@elif</code>、<code>@else</code></td></tr>
+      <tr><td>SugarCube の <code>{"<<print>>"}</code>、<code>{"<<goto>>"}</code>、<code>{`<<link "文" "先">>`}</code></td><td><code>{"{= …}"}</code>、<code>@jump</code>、選択肢</td></tr>
+      <tr><td><code>StoryInit</code>（SugarCube）、<code>startup</code> のタグ（Harlowe）</td><td>始まりのパッセージの前に実行し、<code>set</code> の値を変数の初期値にする</td></tr>
+    </tbody>
+  </table>
+  <p>変換の一覧は技術資料の<a href="/docs/import/#ink-yarn-renpy-twine">Twine（Twee 3）のインポート</a>にあります。</p>
+
+  <h2 id="unsupported">インポートできない書き方</h2>
+  <p>次の構文は変換せず、コメント行として残してレポートに出力します。</p>
+  <ul>
+    <li><code>(display:)</code>、<code>{"<<include>>"}</code>、<code>{"<<widget>>"}</code> などのマクロ。同じ内容を何度も使うときは、Liminalia のマクロ（<code>@define</code>）にします（<a href="/howto/call-define/">同じシーンや演出を使い回す</a>）。</li>
+    <li>式の <code>contains</code>、<code>in</code>。配列の関数で書き直します（<a href="/reference/functions/">関数の一覧</a>）。</li>
+    <li>存在しないパッセージへのリンク。</li>
+  </ul>
+  <p>HTML タグは取り除き、中のテキストだけを残します。<code>script</code>、<code>stylesheet</code>、<code>widget</code> のタグが付いたパッセージと、<code>StoryData</code> などの特別なパッセージは書き出しません。見た目は Studio の「ゲーム設定」で作り直します。</p>
+
+  <h2 id="after">インポートしたあとに確認すること</h2>
+  <ul>
+    <li>Twine はパッセージをまとめて一度に表示しますが、Liminalia では本文の一行が一クリックです。条件分岐内の文も別の行になります。テストプレイでテキストの区切りを確認します。</li>
+    <li>「はじめから」で開始するファイルを、<code>liminalia.json</code> の <code>entry</code> で指定します。</li>
+    <li>Studio の「チェック」画面か <code>lim check</code> でエラーを確認し、全ルートテストで未到達のパッセージがないかを確認します。</li>
+  </ul>
+</MigratePage>

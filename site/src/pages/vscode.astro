@@ -1,0 +1,73 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="VS Code 拡張機能" description="Liminalia のシナリオ（.lim）を VS Code で編集するための拡張機能。シンタックスハイライト、構文チェック、入力補完、定義へ移動、フォーマット、Quick Fix、シーン名の変更、ここからテストプレイに対応しています。">
+  <div class="wrap page">
+    <article class="prose vscode">
+      <h1>VS Code 拡張機能</h1>
+      <p class="lead">シナリオファイル（<code>.lim</code>）を VS Code で執筆するための拡張機能です。Studio と同じ構文チェックと入力補完が普段のエディタでそのまま動作し、Cursor などの VS Code 互換エディタでも使えます。</p>
+      <div class="vscode-cta">
+        <p class="btns">
+          <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=liminalia.liminalia">VS Code Marketplace</a>
+          <a class="btn soft" href="https://open-vsx.org/extension/liminalia/liminalia">Open VSX</a>
+        </p>
+        <p class="status">拡張機能 ID: <code>liminalia.liminalia</code></p>
+      </div>
+
+      <h2 id="features">できること</h2>
+      <table>
+        <thead><tr><th>機能</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>シンタックスハイライト</td><td>ラベル、コマンドとパラメータ、コメント、台詞の話者、ルビなどのインライン記法、選択肢の行を色分けします</td></tr>
+          <tr><td>構文チェック</td><td><code>lim check</code> と同じチェックを編集中にリアルタイムで実行します。開いているファイルは未保存の状態で検証し、<code>cast.json</code>、<code>liminalia.json</code>、翻訳ファイルへの指摘も該当ファイルに表示します</td></tr>
+          <tr><td>入力補完</td><td><code>@</code> の後にコマンド名、パラメータ名と型に合う値（キャラクター、立ち絵セット、差分、立ち位置、素材ファイルなど）、ジャンプ先、行頭に話者名、<code>{"{"}</code> の後にインライン記法を補完します</td></tr>
+          <tr><td>ホバー表示</td><td>コマンド名にカーソルを合わせると、概要、記述例、パラメータ一覧を表示します</td></tr>
+          <tr><td>定義へ移動</td><td>ジャンプ先、<code>@use</code> のファイル、マクロの呼び出しから、その定義へ移動します（F12）</td></tr>
+          <tr><td>アウトライン</td><td>ラベルとマクロを一覧表示します</td></tr>
+          <tr><td>折りたたみ</td><td><code>@if</code>、<code>@choice</code>、<code>@define</code> から <code>@end</code> までを折りたためます</td></tr>
+          <tr><td>フォーマット</td><td>「ドキュメントのフォーマット」（⇧⌥F）で、<code>lim fmt</code> と同じルールでコマンド行をフォーマットします。本文は変更しません</td></tr>
+          <tr><td>Quick Fix</td><td>綴りミスなど修正案のある指摘を ⌘. で修正します。Studio と同じ修正案を適用します</td></tr>
+          <tr><td>シーン名の変更</td><td>ラベルまたはジャンプ先で F2 キーを実行すると、他ファイルの参照や <code>liminalia.json</code> の開始位置もまとめて更新します</td></tr>
+          <tr><td>ここからテストプレイ</td><td>カーソル行の直前の状態からゲームをブラウザで起動します。Studio の「ここからテストプレイ」と同じ動作です（⌘⌥P、Windows と Linux は Ctrl+Alt+P）</td></tr>
+        </tbody>
+      </table>
+      <p>表示言語は VS Code の言語設定に合わせて日本語または英語に切り替わります。</p>
+
+      <h2 id="example">編集中の動作例</h2>
+      <p><code>@chara</code> と入力すると、プロジェクトのキャラクターが候補に表示されます。キャラクターを選ぶと、続けてそのキャラクターの差分が候補に出ます。</p>
+      <pre><code>{`# morning
+@bg hill_morning.webp time=1s
+@chara アカリ smlie at=left
+アカリ「おはよう。今日は早いね」
+@choice
+  - 一緒に出かける -> #walk
+  - まだ寝ている -> #morning
+@end`}</code></pre>
+      <p>この例では差分名を <code>smile</code> ではなく <code>smlie</code> と誤記しているため、該当行に波線が付き、「アカリ の default に差分 smlie はありません」というエラーと「smile のことですか？」という修正案が表示されます。存在しないジャンプ先 <code>#walk</code> についても「ラベル #walk がこのファイルにありません」と通知されます。</p>
+
+      <h2 id="install">インストール方法</h2>
+      <p>VS Code の拡張機能ビューで「Liminalia」を検索してインストールできます（<a href="https://marketplace.visualstudio.com/items?itemName=liminalia.liminalia">VS Code Marketplace</a>）。Cursor や VSCodium などの互換エディタでは <a href="https://open-vsx.org/extension/liminalia/liminalia">Open VSX</a> からインストールできます。</p>
+      <ol>
+        <li>インストール後、<code>liminalia.json</code> のあるプロジェクトフォルダを開いて <code>.lim</code> ファイルを開くと有効になります。</li>
+      </ol>
+      <p><a href="https://github.com/skyt-a/liminalia-releases/releases/latest">GitHub Releases</a> で配布している <code>.vsix</code> ファイルから手動でインストールできます。VS Code のコマンドパレットで「拡張機能: VSIX からのインストール…」を選び、ダウンロードした <code>.vsix</code> を指定してください（更新時も同じ手順で上書きできます）。</p>
+
+      <h2 id="notes">利用時の注意</h2>
+      <ul>
+        <li>プロジェクトのプラグインが追加したコマンドも、構文チェックと補完の対象になります。信頼されていないフォルダやワークスペース外のプロジェクトではプラグインを実行せず、組み込みコマンドと標準コマンドのみでチェックします。</li>
+        <li>「ここからテストプレイ」は、対象プロジェクトを開いている Studio（デスクトップ版または <code>lim studio</code>）を使います。開いていない場合はデスクトップ版で開くか「lim studio を起動」を選ぶと起動後に接続します。マクロ内など指定行から直接開始できない場合は、シーンの先頭から変数を初期値のままカーソル行まで進めます。</li>
+        <li>設定ファイル、<code>cast.json</code>、プラグインを変更すると自動で再読み込みします。反映されない場合は、コマンドパレットから「Liminalia: 言語サーバーを再起動」を実行してください。原因は出力パネルの「Liminalia」で確認できます。</li>
+        <li>シーン名を変更すると、Studio での変更と同様に、翻訳キー、ボイス番号の固定、プレビューのコメントも追従して更新されます。</li>
+      </ul>
+      <p>拡張機能の仕組みと開発方法は、仕様と技術資料の<a href="/docs/vscode/">VS Code の拡張機能</a>を参照してください。</p>
+    </article>
+  </div>
+</Base>
+<style>
+  .vscode { max-width: 840px; }
+  .vscode h1 { margin-bottom: 0; }
+  .vscode-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 24px; padding: 18px 22px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--card-shadow); }
+  .vscode-cta .btns { margin: 0; }
+  .vscode .status { margin: 0; font-size: 14px; color: var(--sub); }
+  .vscode td:first-child { white-space: nowrap; font-weight: 700; }
+</style>

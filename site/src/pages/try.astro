@@ -1,0 +1,130 @@
+---
+/**
+ * 試し書き。ブラウザの中で .lim を書き、構文チェックの結果を見ながら、その場でテストプレイする。
+ * 書く欄と構文チェックは public/try/editor.js、プレイヤーは public/try/play/（どちらも scripts/prepare-try.mjs が作る）。
+ * 使える素材とキャラクターは、ひな形（templates/default）のもの。ここではその一覧を出す。
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
+import Base from "../layouts/Base.astro";
+import "../styles/try.css";
+
+const kit = resolve(process.cwd(), "../templates/default");
+const sample = readFileSync(resolve(process.cwd(), "try/sample.lim"), "utf8");
+const cast = JSON.parse(readFileSync(join(kit, "cast.json"), "utf8")) as {
+  speakers: string[];
+  cast: Record<string, { defaultAppearance?: string; appearances: Record<string, { variants: Record<string, { frame?: { positions?: Record<string, unknown> } }> }> }>;
+};
+const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (n.startsWith(".") ? [] : statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
+const files = (folder: string) => walk(join(kit, "assets", folder)).map((f) => relative(join(kit, "assets", folder), f).split(sep).join("/")).sort();
+
+const characters = Object.entries(cast.cast).map(([who, entry]) => {
+  const appearance = entry.appearances[entry.defaultAppearance ?? "default"] ?? Object.values(entry.appearances)[0]!;
+  return { who, variants: Object.keys(appearance.variants) };
+});
+const positions = [
+  ...new Set(Object.values(cast.cast).flatMap((e) => Object.values(e.appearances).flatMap((a) => Object.values(a.variants).flatMap((v) => Object.keys(v.frame?.positions ?? {}))))),
+];
+const groups: { name: string; command: string; items: string[] }[] = [
+  { name: "背景", command: "@bg", items: files("backgrounds") },
+  { name: "BGM", command: "@bgm", items: files("bgm") },
+  { name: "効果音", command: "@se", items: files("se") },
+];
+---
+<Base title="ブラウザで試す" current="/try/" description="ブラウザ上で Liminalia のシナリオ（.lim）を編集し、リアルタイムの構文チェックとテストプレイを試せます。共有リンクにはシナリオ自体が含まれ、サーバーには保存されません。">
+  <div class="wrap page try-page">
+    <div class="try-head">
+      <div class="try-head-title">
+        <h1 class="page-title">ブラウザで試す</h1>
+      </div>
+      <p class="try-intro">編集するたびに構文チェックが走り、右のプレビューへすぐに反映されます。入力内容はサーバーに送信されず、共有リンクには圧縮したシナリオ自体が含まれます。</p>
+    </div>
+    <noscript><p class="try-intro">このページの利用には JavaScript が必要です。</p></noscript>
+
+    <div class="try" data-pagefind-ignore>
+      <section class="try-write" aria-labelledby="try-write-title">
+        <h2 id="try-write-title" class="visually-hidden">シナリオ</h2>
+        <div class="try-bar">
+          <span class="try-file">scenario/start.lim</span>
+          <p class="try-summary" id="try-summary" aria-live="polite"></p>
+        </div>
+        <div class="try-editor" id="try-editor"><pre class="try-fallback" data-no-copy>{sample}</pre></div>
+        <section class="try-check" aria-labelledby="try-check-title">
+          <h2 id="try-check-title" class="visually-hidden">構文チェック</h2>
+          <ul class="try-diags" id="try-diags"></ul>
+        </section>
+      </section>
+
+      <section class="try-play" aria-labelledby="try-play-title">
+        <h2 id="try-play-title" class="visually-hidden">テストプレイ</h2>
+        <div class="try-frame"><iframe id="try-player" title="書いたシナリオのテストプレイ" loading="lazy" allow="autoplay; fullscreen"></iframe></div>
+        <p class="try-actions">
+          <button type="button" class="btn primary" id="try-restart" aria-keyshortcuts="Control+Enter Meta+Enter"><span aria-hidden="true">▶</span>はじめから</button>
+          <button type="button" class="btn soft" id="try-share">共有リンクをコピー</button>
+          <button type="button" class="btn soft" id="try-download">プロジェクトとして保存</button>
+          <button type="button" class="btn bare" id="try-reset">初期状態に戻す</button>
+        </p>
+        <p class="try-note" id="try-note" aria-live="polite"></p>
+        <input class="try-share-url" id="try-share-url" type="text" readonly hidden aria-label="共有リンク" />
+
+        <section class="try-kit" aria-labelledby="try-kit-title">
+          <h2 id="try-kit-title" class="try-kit-title">使える素材とキャラクター<span class="try-kit-sub">クリックでカーソル位置に挿入</span></h2>
+          <dl class="try-kit-list">
+            {groups.map((g) => (
+              <div>
+                <dt>{g.name}<code>{g.command}</code></dt>
+                <dd>
+                  <ul class="try-chips">
+                    {g.items.map((item) => <li><button type="button" class="try-chip" data-insert={item}>{item}</button></li>)}
+                  </ul>
+                </dd>
+              </div>
+            ))}
+            <div>
+              <dt>立ち絵<code>@chara</code></dt>
+              <dd>
+                {characters.map((c) => (
+                  <div class="try-cast">
+                    <span class="try-who">{c.who}</span>
+                    <ul class="try-chips">
+                      {c.variants.map((v) => <li><button type="button" class="try-chip" data-insert={v}>{v}</button></li>)}
+                    </ul>
+                  </div>
+                ))}
+              </dd>
+            </div>
+            <div>
+              <dt>立ち位置<code>at=</code></dt>
+              <dd>
+                <ul class="try-chips">
+                  {positions.map((p) => <li><button type="button" class="try-chip" data-insert={p}>{p}</button></li>)}
+                </ul>
+              </dd>
+            </div>
+            <div>
+              <dt>話者</dt>
+              <dd>
+                <ul class="try-chips">
+                  {cast.speakers.map((s) => <li><button type="button" class="try-chip" data-insert={s}>{s}</button></li>)}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <p class="try-more">素材はサンプル作品「星を待つ丘」のものです。「プロジェクトとして保存」をクリックすると、編集中のシナリオと素材一式をまとめた zip をダウンロードでき、展開したフォルダを Studio や <code>lim</code> で開いて制作を続けられます。書き方は<a href="/tutorial/">チュートリアル</a>と<a href="/reference/">コマンドリファレンス</a>で確認できます。</p>
+      </section>
+    </div>
+
+    <section class="try-studio" aria-labelledby="try-studio-title">
+      <div class="try-studio-text">
+        <h2 id="try-studio-title" class="try-studio-title">ブラウザ版 Studio</h2>
+        <p>PC 版の Chrome または Edge でローカルのプロジェクトフォルダを直接開いて編集し、ブラウザ向けに書き出せます。ここで書いたシナリオも、「プロジェクトとして保存」した zip を展開すればそのまま開けます。</p>
+      </div>
+      <p class="try-studio-actions">
+        <a class="btn primary" href="https://liminalia-studio.skyta.dev/app/">ブラウザ版 Studio を開く</a>
+        <a class="btn bare" href="/docs/studio/#browser-mobile">詳しい使い方</a>
+      </p>
+    </section>
+  </div>
+  <script is:inline type="module" src="/try/editor.js"></script>
+</Base>

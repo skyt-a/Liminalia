@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "title": {
+    "ja": "training 育成スケジュール画面",
+    "en": "training training schedule screen"
+  },
+  "steps": [
+    {
+      "id": "data",
+      "kind": "file",
+      "path": "data/training.json",
+      "title": {
+        "ja": "スケジュールと行動データの編集",
+        "en": "Edit schedule slots and actions"
+      },
+      "body": {
+        "ja": "プラグインの「データ」欄から時間帯枠、消費体力、上昇値、大成功目標スコアを編集できます",
+        "en": "Edit schedule slots, stamina deltas, stat gains, and the great-success score goal in the Data section"
+      }
+    },
+    {
+      "id": "command",
+      "kind": "command",
+      "code": "@training-play default",
+      "title": {
+        "ja": "シナリオにコマンドを追加",
+        "en": "Add the command to a script"
+      },
+      "body": {
+        "ja": "選択中の行の後ろにスケジュール編成画面を開くコマンドを追加します",
+        "en": "Adds the schedule planner command after the selected line"
+      }
+    }
+  ]
+}

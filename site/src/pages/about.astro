@@ -1,0 +1,32 @@
+---
+import Base from "../layouts/Base.astro";
+import { RELEASES, studioVersion } from "../data/version";
+---
+<Base title="Liminalia について" description="Liminalia は、AI との共同制作にも対応したノベルゲームのエンジンと制作ツールです。開発者 skyta による開発方針、対象ユーザー、配布形態と連絡先をまとめています。">
+  <div class="wrap page">
+    <article class="prose">
+      <h1>Liminalia について</h1>
+      <p>Liminalia は、ノベルゲーム（ビジュアルノベル）向けのエンジンと制作ツールです。シナリオは行単位の <code>.lim</code> テキスト形式で書き、Liminalia Studio で編集とプレビューを並べて確認しながら進められます。完成したゲームはブラウザ、Mac、Windows、Linux、Android、iOS 向けに書き出せます。</p>
+
+      <h2>目指していること</h2>
+      <p>シナリオを書き始めてすぐに動かせて、不具合を早い段階で見つけられる制作環境を目指しています。テストプレイの前に構文チェックや全ルートテストでエラーや警告を検出し、該当行と修正案を表示します。セーブとロード、バックログ、コンフィグなどのシステム画面も最初から入っているため、シナリオを書くだけでゲームとして動きます。</p>
+      <p>AI エージェントと組み合わせて制作できる設計にも力を入れています。Studio 内では手元の Claude Code や Codex に選択した行について相談でき、「AI でテストプレイ」では読者視点の反応や感想を記録できます。外部アシスタントを <code>lim mcp</code> で接続すれば、プロジェクト作成、シナリオ執筆、構文チェック、スクリーンショット確認、書き出しを自動化できます。AI モデルは同梱していないため、AI を使わず手作業だけで完成させることも可能です。</p>
+
+      <h2>対象としている方</h2>
+      <ul>
+        <li>これから初めてノベルゲームを作る方。<a href="/tutorial/">チュートリアル</a>に沿って、空のプロジェクトから短編ゲームを完成させながら基本操作を学べます。</li>
+        <li>TyranoScript、Ren'Py、Ink、Yarn Spinner、Twine などの既存シナリオをインポートして使いたい方。<a href="/migrate/">移行ガイド</a>にインポート手順と構文の対応表をまとめています。</li>
+        <li>AI エージェントを使って執筆やテストプレイを進めたい方。<a href="/download/#ai-setup">AI による自動セットアップ</a>や<a href="/howto/ai-connect/">接続ガイド</a>から始められます。</li>
+      </ul>
+
+      <h2>開発と提供</h2>
+      <p>Liminalia は個人開発者の skyta が開発し、提供しています（法人や団体ではありません）。</p>
+
+      <h2>配布状況と利用条件</h2>
+      <p>Liminalia Studio はバージョン {studioVersion} のベータ版を Mac と Windows 向けに無料で配布しています。<a href="/download/">ダウンロードページ</a>から入手でき、各バージョンの変更履歴は <a href={`${RELEASES}/releases`}>GitHub Releases</a> で確認できます。利用条件は<a href="/license/">ライセンスと利用条件</a>、データの取り扱いは<a href="/privacy/">プライバシーポリシー</a>をご覧ください。</p>
+
+      <h2>お問い合わせと最新情報</h2>
+      <p>リリース情報は X の <a href="https://x.com/skyt_a">@skyt_a</a> でお知らせしています。不具合の報告や質問の窓口は<a href="/contact/">お問い合わせ</a>にまとめています。</p>
+    </article>
+  </div>
+</Base>

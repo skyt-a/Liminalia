@@ -1,0 +1,12 @@
+---
+import PluginDetailPage from "../../components/PluginDetailPage.astro";
+import { OFFICIAL_PLUGINS } from "../../data/official-plugins";
+import { PLUGIN_GUIDES } from "../../data/plugin-guides";
+
+// 詳細ページは、はじめにを写した公式のプラグインだけ（scripts/sync-plugin-guides.ts）
+export function getStaticPaths() {
+  return OFFICIAL_PLUGINS.filter((p) => PLUGIN_GUIDES.has(p.id)).map((p) => ({ params: { id: p.id } }));
+}
+const { id } = Astro.params;
+---
+<PluginDetailPage lang="ja" id={id!} />

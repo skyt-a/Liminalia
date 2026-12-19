@@ -1,0 +1,33 @@
+/*
+ * Studio 同梱フォント定義（デスクトップ版でもオフライン環境で同一のタイポグラフィを維持する）。
+ * UI 本文は Zen Kaku Gothic New、見出し（プロジェクト名・キャラクター名）は Zen Old Mincho、識別子・数値・ファイル名は JetBrains Mono を使用する。
+ * ここで読み込むウェイトを変更した場合は、デスクトップ版のバンドル対象（studio-desktop/scripts/package.ts の FONT_FILES）も揃えること。
+ */
+@import "@fontsource/zen-kaku-gothic-new/400.css";
+@import "@fontsource/zen-kaku-gothic-new/500.css";
+@import "@fontsource/zen-kaku-gothic-new/700.css";
+@import "@fontsource/zen-old-mincho/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+/*
+ * Zen Kaku Gothic New（5.3.1）は OpenType GDEF テーブル上でバッククォート（U+0060）など7つの単独記号が
+ * 誤って結合記号（GlyphClass = 3）に分類されており、直前の文字と重なって送り幅が 0 になる不具合がある。
+ * 該当コードポイントだけを unicode-range で別フォントへフォールバックさせ、本文の font-family 先頭に配置する。
+ */
+@font-face {
+  font-family: "Zen Kaku Spacing";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src:
+    local("Helvetica Neue"),
+    local("Segoe UI"),
+    local("Roboto"),
+    local("Noto Sans"),
+    local("DejaVu Sans"),
+    local("Liberation Sans"),
+    local("Arial"),
+    url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0060, U+00A8, U+00B4, U+00B8, U+02C6, U+02DA, U+02DC;
+}

@@ -1,0 +1,138 @@
+{
+  "id": "remote-connect",
+  "version": "0.1.3",
+  "guide": {
+    "schemaVersion": 1,
+    "steps": [
+      {
+        "id": "open",
+        "kind": "task",
+        "title": {
+          "ja": "「外出先から接続」を開く",
+          "en": "Open Remote connection"
+        },
+        "body": {
+          "ja": "「プラグイン」の左の欄で「外出先から接続」を選びます。Cloudflare の準備を済ませてから、この画面で接続を始めます",
+          "en": "In Plugins, pick Remote connection in the left column. After you set up Cloudflare, you start the connection from this screen"
+        }
+      },
+      {
+        "id": "cloudflare",
+        "kind": "task",
+        "title": {
+          "ja": "Cloudflare を準備する",
+          "en": "Set up Cloudflare"
+        },
+        "body": {
+          "ja": "ローカル管理の Cloudflare Tunnel を作り、接続に使うホスト名を Cloudflare Access で保護して、接続できる人を限定します。Mac には cloudflared をインストールします",
+          "en": "Create a locally managed Cloudflare Tunnel and protect the hostname you'll connect to with Cloudflare Access so only the people you allow can connect. Install cloudflared on your computer"
+        }
+      },
+      {
+        "id": "config",
+        "kind": "task",
+        "title": {
+          "ja": "接続の設定を保存する",
+          "en": "Save the connection settings"
+        },
+        "body": {
+          "ja": "ホームフォルダの .liminalia-studio/remote.json に、hostname（Access で保護したホスト名）、tunnel（トンネルの ID）、credentialsFile（トンネルの認証ファイルのパス）、team（Access のチーム名）、audience（Access のアプリケーションの AUD タグ）を入れて保存します",
+          "en": "Save hostname (the hostname protected by Access), tunnel (the tunnel ID), credentialsFile (the path to the tunnel credentials file), team (your Access team name) and audience (the AUD tag of the Access application) in .liminalia-studio/remote.json in your home folder"
+        }
+      },
+      {
+        "id": "connect",
+        "kind": "task",
+        "title": {
+          "ja": "QR コードで接続する",
+          "en": "Connect with the QR code"
+        },
+        "body": {
+          "ja": "「外出先から接続」の画面で「外出先から接続」をクリックします。表示された QR コードをスマホで読み取り、Cloudflare Access の本人確認を済ませます。QR コードは 5 分間有効で、1 台だけ接続できます",
+          "en": "On the Remote connection screen, click Connect remotely. Scan the QR code with your phone and sign in with Cloudflare Access. The QR code expires in five minutes and pairs one device"
+        }
+      },
+      {
+        "id": "stop",
+        "kind": "task",
+        "title": {
+          "ja": "接続を終了する",
+          "en": "Stop the connection"
+        },
+        "body": {
+          "ja": "接続している間は、Mac と Studio を起動したままにします。使い終わったら「接続を終了」をクリックします。Studio を終了したときもトンネルは停止します",
+          "en": "Keep this computer and Studio running while you're connected. When you're done, click Stop connection. The tunnel also stops when you quit Studio"
+        }
+      }
+    ],
+    "title": {
+      "ja": "外出先から接続",
+      "en": "Remote connection"
+    },
+    "caption": {
+      "ja": "接続用 QR コードをスマホで読み取る",
+      "en": "Scan a QR code to open Studio on your phone"
+    },
+    "notes": [
+      {
+        "title": {
+          "ja": "認証ファイルの置き場所",
+          "en": "Where to keep the credentials file"
+        },
+        "body": {
+          "ja": "トンネルの認証ファイルは、プロジェクトのフォルダに置きません。自分以外が読めない場所に置きます",
+          "en": "Don't put the tunnel credentials file in the project folder. Keep it where only you can read it"
+        }
+      },
+      {
+        "title": {
+          "ja": "費用",
+          "en": "Costs"
+        },
+        "body": {
+          "ja": "Cloudflare のプランと利用状況によっては、費用がかかる場合があります",
+          "en": "Depending on your Cloudflare plan and usage, there may be charges"
+        }
+      }
+    ],
+    "images": [
+      {
+        "src": "/plugins/remote-connect/images-overview.webp",
+        "caption": {
+          "ja": "接続用 QR コードをスマホで読み取る",
+          "en": "Scan a QR code to open Studio on your phone"
+        }
+      },
+      {
+        "src": "/plugins/remote-connect/images-getting-started.webp",
+        "caption": {
+          "ja": "Studio のはじめに",
+          "en": "Getting started in Studio"
+        }
+      }
+    ],
+    "features": [
+      {
+        "title": {
+          "ja": "外出先のスマホで制作を続ける",
+          "en": "Keep working from your phone"
+        },
+        "body": {
+          "ja": "QR コードを読み取ると、スマホでタッチ操作向けの制作画面が開き、Mac のプロジェクトのフォルダを直接編集できます",
+          "en": "Scan the QR code to open the touch version of Studio on your phone and edit the project folder on your computer directly"
+        }
+      },
+      {
+        "title": {
+          "ja": "本人確認をしてから接続",
+          "en": "Sign in before you connect"
+        },
+        "body": {
+          "ja": "Cloudflare 側と Mac 側の両方で Cloudflare Access の認証を求め、さらに一度だけ使える QR コードで端末を登録します",
+          "en": "Cloudflare Access sign-in is checked both on Cloudflare and on your computer, and each device is paired with a single-use QR code"
+        }
+      }
+    ],
+    "commands": []
+  }
+}

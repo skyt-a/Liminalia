@@ -1,0 +1,61 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chapters } from "../../data/chapters";
+const list = await chapters("tutorial");
+---
+<Base title="チュートリアル" current="/tutorial/" description="Liminalia Studio で短いノベルゲームを一本作りながら、使い方を覚えるチュートリアル。">
+  <div class="wrap page">
+    <div class="intro">
+      <div>
+        <h1 class="page-title">チュートリアル</h1>
+        <p class="lead">全 {list.length} 章で、空のプロジェクトから短編ゲーム「図書室の栞」を作ります。まずは完成版を遊んで雰囲気を確認できます。</p>
+        <p class="btns"><a class="btn primary" href={`/tutorial/${list[0]!.slug}/`}>1 章から始める</a><a class="btn" href="/play-tutorial/index.html">完成したゲームを遊ぶ</a></p>
+        <p class="prerelease"><span><a href="/download/">Liminalia Studio のベータ版</a>を使って進めます。</span></p>
+      </div>
+      <img class="intro-shot" src="/shots/g4-smile.webp" srcset="/shots/w900/g4-smile.webp 900w, /shots/g4-smile.webp 1800w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" alt="チュートリアルで制作するゲーム「図書室の栞」の画面" width="1800" height="1013" fetchpriority="high" decoding="async" />
+    </div>
+    <nav class="doc-pillars" aria-label="ガイドと資料の切り替え">
+      <a href="/tutorial/" aria-current="page">チュートリアル</a>
+      <a href="/guide/">Studio ガイド</a>
+      <a href="/reference/">コマンドリファレンス</a>
+      <a href="/docs/">仕様と技術資料</a>
+    </nav>
+    <ol class="toc">
+      {list.map((c) => (
+        <li>
+          <a href={`/tutorial/${c.slug}/`}>
+            <span class="num">{String(c.number).padStart(2, "0")}</span>
+            <span class="text"><b>{c.title}</b><span class="sum">{c.summary}</span></span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>
+<style>
+  .intro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 32px 56px; align-items: center; }
+  .intro .lead { max-width: 32em; }
+  .btns { gap: 10px; margin-top: 24px; }
+  .btns .btn { min-height: 48px; padding: 0 28px; }
+  .prerelease { display: flex; gap: 10px; align-items: baseline; max-width: 32em; margin-top: 20px; font-size: 14px; color: var(--sub); }
+  .prerelease::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); transform: translateY(-1px); }
+  .intro-shot { display: block; width: 100%; height: auto; border-radius: var(--r-big); border: var(--line) solid var(--hair); box-shadow: 0 32px 72px -32px rgba(47, 38, 95, 0.55); }
+
+  .toc { list-style: none; margin: 36px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .toc a { display: grid; grid-template-columns: clamp(56px, 8vw, 108px) minmax(0, 1fr) auto; gap: 0 24px; align-items: center; padding: 20px 24px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); text-decoration: none; transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .toc a:hover { border-color: var(--fill); background: var(--bg2); box-shadow: var(--card-shadow); }
+    .toc a:hover b { color: var(--acc); }
+    .toc a:hover .arrow { transform: translateX(4px); color: var(--acc); }
+  }
+  .toc a:active { border-color: var(--fill); }
+  .num { font: clamp(24px, 3vw, 36px)/1 var(--mono); color: var(--acc); font-variant-numeric: tabular-nums; }
+  .text { min-width: 0; }
+  .toc b { display: block; font-size: clamp(17px, 1.8vw, 21px); font-weight: 900; line-height: 1.45; transition: color 160ms var(--ease-out); }
+  .sum { display: block; margin-top: 3px; color: var(--sub); font-size: 15px; }
+  .arrow { color: var(--sub); font-size: 18px; transition: transform 160ms var(--ease-out), color 160ms var(--ease-out); }
+  @media (max-width: 760px) {
+    .toc a { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0 12px; padding: 16px 18px; }
+  }
+</style>

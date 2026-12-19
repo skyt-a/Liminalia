@@ -1,0 +1,163 @@
+// Liminalia のご案内。案内役の栞が、機能を実際に動かしながら紹介する（サイトのトップに組み込むゲーム）
+
+@bgm quiet_night.wav volume=35 time=2s
+@bg hill_dusk.webp time=1s
+@window show
+@chara 栞 smile at=right time=600ms
+栞「はじめまして。案内役の{r 栞|しおり}です」
+@chara 栞 normal
+栞「いま動いているこの画面も、Liminalia で作った小さなゲームなんです」
+@code hello
+栞「わたしが話していることは、こんなふうにテキストで書いてあります」
+栞「@ で始まる行がコマンドで、名前と「」の行が台詞。一行が、一回のクリックです」
+@code-off
+
+# menu
+@chara 栞 normal at=right time=300ms
+栞「どこから見ていきましょうか」
+@choice
+- シナリオの書き方 -> #writing call=true
+- 立ち絵と表情 -> #chara call=true
+- 演出と音 -> #effects call=true
+- 選択肢と分岐 -> #branch call=true
+- システム画面 -> #system call=true
+- 書き出しと配布 -> #export call=true
+- おしまいにする -> #bye
+@end
+
+// ---- シナリオの書き方 ----
+# writing
+@chara 栞 at=right time=400ms
+@code ruby
+栞「文字の飾りは、本文の中にそのまま書きます」
+栞「名前には{r 栞|しおり}とルビを振って、大事なところには{dot 傍点}を打って」
+栞「{fx wave ゆらゆら揺れる文字}も、{c #ff9592 色の変わる文字}も、{b 太字}も同じ書き方です」
+@code check
+@chara 栞 think
+栞「書いたシナリオは、遊ぶ前にチェックできます」
+@chara 栞 normal
+栞「無いラベルへ飛ぼうとしていたり、無い表情を指していたりすると、行の位置と修正案を教えてくれます」
+@chara 栞 smile
+栞「AI に書いてもらったシナリオも、そのまま確かめられるんですよ」
+@code-off
+@chara 栞 normal
+栞「ほかも見てみますか？」
+@return
+
+// ---- 立ち絵と表情 ----
+# chara
+@chara 栞 at=right time=400ms
+@code chara
+栞「立ち絵は、名前と表情で指すだけです」
+@chara 栞 surprised
+栞「驚いてみたり」
+@chara 栞 trouble
+栞「困ってみたり。表情を替えるのも一行です」
+@chara 栞 normal at=center time=500ms
+栞「立ち位置を変えると、するっと動きます」
+@chara 栞 at=right time=500ms
+@tone night time=1s wait=true
+栞「夜の場面なら、立ち絵の色調も合わせられます」
+@tone none time=800ms
+@dof sprites blur=6 time=800ms wait=true
+栞「背景をぼかして、わたしにピントを合わせることも」
+@dof none time=600ms
+@chara 栞 smile
+栞「目や口を重ねるパーツ合成の立ち絵も、PSD からそのまま作れます」
+@code-off
+@chara 栞 normal
+栞「ほかも見てみますか？」
+@return
+
+// ---- 演出と音 ----
+# effects
+@chara 栞 at=right time=400ms
+@code effects
+栞「演出も、いくつか動かしてみますね」
+@bg library.webp time=1500ms pattern=circle-out
+栞「背景は、ワイプやルール画像で切り替えられます」
+@quake count=4 vertical=12
+栞「画面を揺らしたり」
+@camera zoom=1.35 y=-40 time=900ms
+栞「カメラで寄ったり」
+@reset-camera time=800ms
+@particles snow wind=15
+栞「雪を降らせたり」
+@particles-off time=800ms
+@effect ripple strength=8
+栞「水面のように揺らしたり。この揺れは WebGL のシェーダーで、自分で書いたシェーダーも使えます」
+@effect-off
+@se chime.wav
+栞「音も一行です。BGM は前奏つきのループや、曲どうしのクロスフェードもできます」
+@bg hill_dusk.webp time=1s
+@code-off
+栞「ほかも見てみますか？」
+@return
+
+// ---- 選択肢と分岐 ----
+# branch
+@chara 栞 at=right time=400ms
+@code branch
+栞「選択肢は、行を並べるだけです。ためしに選んでみてください」
+@choice timeout=10s default=2
+- 紅茶にする -> #tea
+- コーヒーにする -> #coffee
+- まだ決められない -> #tea locked=(true)
+@end
+
+# tea
+@set game.drink = "紅茶"
+@jump #drink
+
+# coffee
+@set game.drink = "コーヒー"
+
+# drink
+@chara 栞 smile
+栞「{= game.drink}ですね。選んだものは変数に入るので、あとの場面でも使えます」
+@chara 栞 normal
+栞「さっきの選択肢には、残り時間のバーがありました。時間が切れると、決めておいた方を選びます」
+栞「三つめは選べない選択肢です。条件を満たすまで、隠さずに見せておけます」
+@code-off
+栞「ほかも見てみますか？」
+@return
+
+// ---- システム画面 ----
+# system
+栞「セーブ、ロード、バックログ、コンフィグ。どれもエンジンに最初から入っています」
+栞「右クリックか、下のクイックメニューから開けます。コンフィグを開いてみますね。閉じると続きます」
+@open-screen config
+@chara 栞 smile
+栞「テキスト速度や音量のほかに、色覚の補正や、キーとゲームパッドの割り当てもあります」
+@chara 栞 normal
+栞「セーブにはメモを付けたり、上書きされないように守ったりもできます」
+栞「作品に合わせて、画面ごと差し替えることもできますよ」
+栞「ほかも見てみますか？」
+@return
+
+// ---- 書き出しと配布 ----
+# export
+@chara 栞 at=right time=400ms
+@code export
+栞「できた作品は、ブラウザ、Mac、Windows、Linux、Android、iOS に書き出せます」
+栞「このページのゲームも、ブラウザ向けに書き出したものです」
+@chara 栞 think
+栞「あとで直したところは、前の書き出しとの違いだけをパッチにして配れます」
+@chara 栞 normal
+栞「署名やインストーラー、Steam の実績まで、書き出しのところでまとめて面倒を見ます」
+@code-off
+栞「ほかも見てみますか？」
+@return
+
+// ---- おしまい ----
+# bye
+@chara 栞 smile
+栞「ご案内はここまでです。くわしいことは、このページのドキュメントとコマンドリファレンスにまとめてあります」
+栞「あなたの物語ができあがるのを、楽しみにしていますね」
+@choice
+- はじめから見る -> #restart
+@end
+
+# restart
+@chara-hide 栞 time=400ms
+@jump #menu

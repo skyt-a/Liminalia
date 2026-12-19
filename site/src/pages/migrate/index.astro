@@ -1,0 +1,53 @@
+---
+import MigratePage from "../../components/MigratePage.astro";
+---
+<MigratePage path="/migrate/" description="TyranoScript、Ren'Py、Ink、Yarn Spinner、Twine で書いたシナリオを Liminalia にインポートする方法。Studio の「テキストをインポート」と lim import のコマンド、インポートしたあとに確認すること。">
+  <p>ほかのエンジンで書いたシナリオを、Liminalia の <code>.lim</code> 形式に変換できます。変換できない箇所はコメントとして残り、インポートレポートで確認できます。</p>
+
+  <h2 id="engines">対応するエンジン</h2>
+  <table>
+    <thead><tr><th>元のエンジン</th><th>対象ファイル</th><th>Studio</th><th>コマンド</th></tr></thead>
+    <tbody>
+      <tr><td><a href="/migrate/tyrano/">TyranoScript、TyranoBuilder</a></td><td><code>data/scenario</code> 内の <code>.ks</code></td><td>「プロジェクト設定」で「インポート元（TyranoScript のプロジェクト）」を指定して再インポート</td><td><code>lim import</code></td></tr>
+      <tr><td><a href="/migrate/renpy/">Ren'Py</a></td><td><code>.rpy</code></td><td>テキストをインポート</td><td><code>lim import-renpy</code></td></tr>
+      <tr><td><a href="/migrate/ink-yarn/">Ink</a></td><td><code>.ink</code></td><td>テキストをインポート</td><td><code>lim import-ink</code></td></tr>
+      <tr><td><a href="/migrate/ink-yarn/">Yarn Spinner</a></td><td><code>.yarn</code></td><td>テキストをインポート</td><td><code>lim import-yarn</code></td></tr>
+      <tr><td><a href="/migrate/twine/">Twine</a></td><td>Twee 3 の <code>.twee</code>、<code>.tw</code></td><td>テキストをインポート</td><td><code>lim import-twine</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="studio">Studio でインポートする</h2>
+  <p>1 つのファイルを変換するときは、Studio の「テキストをインポート」から実行できます。</p>
+  <ol>
+    <li>「シナリオ」画面で、挿入したい位置の一つ前の行を選択します。</li>
+    <li>シナリオ上部のファイル名をクリックし、メニューから「テキストをインポート」を選びます。</li>
+    <li>シナリオを貼り付けるか、ファイルをドロップします。「ファイルを選択…」からも読み込めます。自動判定できない場合は「形式」から選びます。</li>
+    <li>右側のプレビューで変換結果と未変換の件数を確認します。「カーソルの行の後ろに挿入」か、ファイル名を入力して「新しいファイルとして作成」を選びます。</li>
+  </ol>
+  <p>スクリーンショット付きの手順は<a href="/howto/import-text/">書いた文章をまとめてインポートする</a>にあります。</p>
+
+  <h2 id="cli">コマンドでインポートする</h2>
+  <p>複数のファイルやフォルダをまとめてインポートするときは、<code>lim</code> コマンドを使います。先にインポート先のプロジェクトを作成し、そのフォルダで実行してください。</p>
+  <pre><code>{`lim new my-game --blank
+cd my-game
+lim import-renpy game/           # Ren'Py のフォルダの .rpy をすべて
+lim import-ink story.ink         # INCLUDE したファイルも読み込む
+lim import-yarn dialogue/        # フォルダの .yarn をすべて
+lim import-twine story.twee`}</code></pre>
+  <ul>
+    <li>変換した <code>.lim</code> はプロジェクトの <code>scenario</code> フォルダに、元のファイル名で書き出します。</li>
+    <li>台詞の話者は <code>cast.json</code> に、変数の初期値は <code>liminalia.json</code> の <code>variables</code> に追加します。すでにある変数の初期値は変えません。</li>
+    <li>同名の <code>.lim</code> がすでにある場合、同じコマンドで生成したファイルだけを上書きします。それ以外のファイルは上書きせず通知します（<code>--force</code> で強制上書き）。</li>
+    <li>変換結果はプロジェクト直下の <code>renpy-import-report.md</code> などのレポートに出力されます。</li>
+  </ul>
+
+  <h2 id="after">インポートしたあとに確認すること</h2>
+  <ol>
+    <li>レポートを確認します。変換できなかった構文は <code>.lim</code> 内に <code>//</code> コメント行として残り、レポートに件数と理由が出力されます。該当箇所を Liminalia の記法に置き換えてください。</li>
+    <li>Studio の「チェック」画面か <code>lim check</code> で、不足している素材、未登録の話者、型が一致しないパラメータを確認します。</li>
+    <li>背景、立ち絵、BGM などの素材を、プロジェクトの <code>assets</code> 内の種類別フォルダに配置します。立ち絵は「キャラクター」画面で差分と立ち位置を設定します。</li>
+    <li>「はじめから」で起動するシナリオファイルを確認します。開始ファイルは <code>liminalia.json</code> の <code>entry</code> で指定します。</li>
+    <li>全ルートテストを実行し、未到達のシーンや途中で停止する箇所がないかを確認します（<a href="/howto/route-test/">全ルートテストで抜けを見つける</a>）。</li>
+    <li>テストプレイを実行します。演出時間やクリック待ちの位置は、元のエンジンと異なる場合があります。</li>
+  </ol>
+</MigratePage>

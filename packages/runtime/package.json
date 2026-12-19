@@ -1,0 +1,15 @@
+{
+  "name": "@liminalia/runtime",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "description": ".lim を実行する。状態は JSON にできる素のデータだけで持ち、描画・音・入力は外から差し込む",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@liminalia/lang": "workspace:*",
+    "@liminalia/sdk": "workspace:*"
+  }
+}

@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Liminalia</title>
+  </head>
+  <body>
+    <!-- テストプレイのセーブデータを消すページ（開発サーバーのときだけ。制作画面が見えない iframe で開く。src/play-data.ts） -->
+    <script type="module">
+      import { runPlayDataPage } from "/src/play-data.ts";
+      void runPlayDataPage();
+    </script>
+  </body>
+</html>

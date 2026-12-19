@@ -1,0 +1,52 @@
+---
+/** Made with Liminalia のロゴの英語版（日本語版 pages/license/logo.astro と同じ構成と見た目。ファイルは同じもの）。 */
+import Base from "../../../layouts/Base.astro";
+
+const files = [
+  { name: "For light backgrounds", svg: "/brand/made-with-liminalia.svg", png: "/brand/made-with-liminalia.png", dark: false },
+  { name: "For dark backgrounds", svg: "/brand/made-with-liminalia-dark.svg", png: "/brand/made-with-liminalia-dark.png", dark: true },
+];
+---
+<Base title="Made with Liminalia logo" lang="en" description="The “Made with Liminalia” logo for the staff roll, manual and store page of games made with Liminalia. Two versions, for light and dark backgrounds, in SVG and PNG, with rules for using it.">
+  <div class="wrap page">
+    <article class="prose">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/en/license/">License and terms</a></nav>
+      <h1>Made with Liminalia logo</h1>
+      <p>A logo you can use in the staff roll, manual, store page or website of a game made with Liminalia. Using it is optional (<a href="/en/license/#credit">Credits</a>).</p>
+
+      <h2>Files</h2>
+      <div class="logos">
+        {files.map((f) => (
+          <figure class:list={["logo-item", f.dark && "on-dark"]}>
+            <img src={f.png} alt="Made with Liminalia logo" width="414" height="136" />
+            <figcaption>
+              {f.name}
+              <span class="dl"><a href={f.svg} download>SVG</a><a href={f.png} download>PNG (828×272)</a></span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+
+      <h2>Rules for using the logo</h2>
+      <ul>
+        <li>Don't change the logo's shape, colors or the arrangement of its text. You can resize it as long as you keep its proportions.</li>
+        <li>Leave space around it of about a quarter of the logo's height.</li>
+        <li>When you place it over a game screen or a screenshot, choose the version that suits the background.</li>
+        <li>Don't use it in a way that makes your game look like an official work of the provider or a work the provider endorses.</li>
+        <li>You may not use the logo as part of a product name, service name or company name, other than to credit your game.</li>
+      </ul>
+      <p>For any other use, ask at the address under <a href="/en/license/#law">contact</a>.</p>
+    </article>
+  </div>
+</Base>
+<style>
+  .logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 16px; }
+  .logo-item { margin: 0; padding: 24px; border: var(--line) solid var(--hair); border-radius: var(--r-box); background: #f8fafd; }
+  .logo-item.on-dark { background: #060913; border-color: rgba(226, 232, 240, 0.16); }
+  .prose .logo-item img { margin: 0; border: 0; border-radius: 0; background: none; filter: none; width: 100%; height: auto; }
+  .logo-item figcaption { margin-top: 16px; color: #475569; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .logo-item.on-dark figcaption { color: #94a3b8; }
+  .dl { display: flex; gap: 16px; }
+  .logo-item a { color: var(--acc); }
+  .logo-item.on-dark a { color: #93c5fd; }
+</style>

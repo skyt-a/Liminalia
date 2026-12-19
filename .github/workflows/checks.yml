@@ -1,0 +1,59 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir site install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run lint
+      - run: pnpm run public:check
+      - run: pnpm test --maxWorkers=4
+      - run: pnpm --dir site run build
+      - run: pnpm --dir site run check
+
+  architecture:
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check Studio boundaries and test bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ael.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/0xff-ai/ael/releases/download/v0.2.0/ael-x86_64-unknown-linux-gnu.tar.gz \
+            -o "$archive"
+          echo "297e39eb608b076fefc2034f05e9b40861d70a663608e2b874427d4cd12f6d29  $archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP" ael
+          "$RUNNER_TEMP/ael" --no-daemon check --strict

@@ -1,0 +1,33 @@
+---
+/** 「Liminalia について」の英語版（訳。日本語版 pages/about.astro が優先する）。 */
+import Base from "../../layouts/Base.astro";
+import { RELEASES, studioVersion } from "../../data/version";
+---
+<Base title="About Liminalia" lang="en" description="Liminalia is a visual novel engine and authoring tool built to be used together with AI assistants. It is made by skyta, an independent developer. What it is, who it is for, and where to get it and get in touch.">
+  <div class="wrap page">
+    <article class="prose">
+      <h1>About Liminalia</h1>
+      <p>Liminalia is an engine and authoring tool for making visual novels. You write scenarios in <code>.lim</code>, a plain-text format where each line has one clear meaning, and build the game in Liminalia Studio with the script editor and live preview side by side. Games export to the browser, Mac, Windows, Linux, Android and iOS.</p>
+
+      <h2>What it aims for</h2>
+      <p>Liminalia aims to let you write scenarios and run them as a visual novel right away. The syntax check catches errors before test play, showing the line position and a suggested fix. Built-in system screens such as save, load, backlog and settings work as soon as you write a scenario.</p>
+      <p>The other pillar is working with AI assistants. Connect Claude, Codex or another assistant through <code>lim mcp</code> and ask it to create projects, read and write scenarios, run checks, take screenshots and export. Scenarios written by AI go through the same syntax check as ones you write yourself. No AI is bundled, and you can finish a game without using AI at all.</p>
+
+      <h2>Who it is for</h2>
+      <ul>
+        <li>People making their first visual novel. The <a href="/en/tutorial/">tutorial</a> walks you through building a short game from an empty project.</li>
+        <li>People moving from TyranoScript, Ren'Py, Ink, Yarn Spinner or Twine. The <a href="/en/migrate/">migration guide</a> covers the import steps and the differences.</li>
+        <li>People who want an AI assistant to help. Start with <a href="/en/howto/ai-connect/">connecting an AI assistant</a>.</li>
+      </ul>
+
+      <h2>Who makes it</h2>
+      <p>Liminalia is developed and provided by skyta, an independent developer. It is not a company or an organization.</p>
+
+      <h2>Status and distribution</h2>
+      <p>Liminalia Studio {studioVersion} is available as a free beta for Mac and Windows from the <a href="/en/download/">download page</a>. Builds and release notes are on the <a href={`${RELEASES}/releases`}>GitHub releases page</a>. See <a href="/en/license/">License and terms</a> for the terms of use and the <a href="/en/privacy/">Privacy policy</a> for the information it handles.</p>
+
+      <h2>Getting in touch</h2>
+      <p>Release news is posted on X at <a href="https://x.com/skyt_a">@skyt_a</a>. Where to send bug reports and questions is on the <a href="/en/contact/">contact page</a>.</p>
+    </article>
+  </div>
+</Base>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liminalia Studio</title>
+  <style>
+    #phone-start { padding: 1.5rem; font: 16px/1.6 system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="studio"><p id="phone-start" role="status">Mac に接続しています…</p></div>
+  <script type="module">
+    // この入口だけは作品や認証情報を含まず、スリープ復帰時に端末の HTTP キャッシュから開ける。
+    const status = document.querySelector("#phone-start");
+    const lang = new URL(location.href).searchParams.get("lang") ?? navigator.language;
+    const en = !lang.startsWith("ja");
+    status.textContent = en ? "Connecting to Mac…" : "Mac に接続しています…";
+    const entry = new URL(location.href);
+    entry.searchParams.set("phone-entry", "1");
+    let busy = false;
+    let timer;
+    let delay = 1000;
+    let authFailures = 0;
+    let failedModule = "";
+    const retryKey = "liminalia.studio.phone.boot-retry";
+    async function start() {
+      if (busy || document.hidden) return;
+      busy = true;
+      clearTimeout(timer);
+      try {
+        const response = await fetch(entry, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+        // 復帰直後の一時的な認証エラーは 1、2、4 秒後に再確認する。
+        if (response.status === 401 || response.status === 403) {
+          if (++authFailures <= 3) {
+            busy = false;
+            status.textContent = en ? "Reconnecting to your Mac…" : "Mac に再接続中…";
+            timer = setTimeout(start, 1000 * 2 ** (authFailures - 1));
+            return;
+          }
+          status.textContent = en ? "Scan a new QR code on your Mac to connect." : "Mac の「スマホと接続」で新しいQRコードを読み取ってください。";
+          busy = false;
+          return;
+        }
+        if (!response.ok) throw new Error(String(response.status));
+        authFailures = 0;
+        const html = new DOMParser().parseFromString(await response.text(), "text/html");
+        const main = html.querySelector('script[type="module"][src*="/phone/assets/"]');
+        if (!main) { location.replace(entry.href); return; } // 開発用プラグインの従来の入口
+        if (failedModule === main.src) {
+          // 同じ Document は失敗したモジュールも覚える。通信復帰後に一度だけ新しい Document で取り直す。
+          let retried = false;
+          try {
+            retried = sessionStorage.getItem(retryKey) === main.src;
+            sessionStorage.setItem(retryKey, main.src);
+          } catch { retried = true; }
+          if (!retried) { location.reload(); return; }
+          status.textContent = en ? "Couldn't load Studio. Reload this tab to try again." : "Studio を読み込めませんでした。このタブを再読み込みしてください。";
+          try { sessionStorage.removeItem(retryKey); } catch { /* Storage can be unavailable in this tab. */ }
+          return;
+        }
+        for (const link of html.head.querySelectorAll('link[rel="stylesheet"], link[rel="modulepreload"]')) document.head.append(link);
+        failedModule = main.src;
+        await import(main.src);
+        try { sessionStorage.removeItem(retryKey); } catch { /* Storage can be unavailable in this tab. */ }
+      } catch {
+        busy = false;
+        status.textContent = en ? "Waiting for your Mac. Reconnecting on the same Wi-Fi…" : "Mac の応答を待っています。同じWi-Fiに戻ると自動で再接続します。";
+        timer = setTimeout(start, delay);
+        delay = Math.min(10000, delay * 2);
+      }
+    }
+    window.addEventListener("online", start);
+    window.addEventListener("pageshow", start);
+    document.addEventListener("visibilitychange", start);
+    start();
+  </script>
+</body>
+</html>

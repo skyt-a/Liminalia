@@ -1,0 +1,86 @@
+{
+  "methods": {
+    "character-picker.tsx": [
+      "renderItem"
+    ],
+    "editor/lint.tsx": [
+      "renderMessage"
+    ]
+  },
+  "renders": {},
+  "roots": {
+    "editor/widget-dom.ts": 3,
+    "ui/lazy-rows.ts": 1
+  },
+  "dom": {
+    "editor/bands.tsx": {
+      "replaceChildren": 1
+    }
+  },
+  "bridges": {
+    "editor/editor.ts": [
+      "ScriptEditor"
+    ],
+    "split-pane.tsx": [
+      "SplitPane"
+    ]
+  },
+  "flushes": {
+    "app/actions.ts": 1,
+    "app/assemble.ts": 3,
+    "app/here-actions.ts": 2,
+    "app/layout-actions.ts": 3,
+    "app/marks-actions.ts": 2,
+    "app/menus.ts": 1,
+    "app/mobile.tsx": 1,
+    "app/overlays-store.ts": 4,
+    "app/script-session.ts": 1,
+    "app/topbar.tsx": 2,
+    "assets-view.tsx": 3,
+    "character-view.tsx": 1,
+    "command-defaults-view.tsx": 3,
+    "config-editor.tsx": 1,
+    "data-form.tsx": 1,
+    "editor/peek.tsx": 1,
+    "file-tabs.tsx": 1,
+    "game-view.tsx": 1,
+    "game-view/theme.tsx": 2,
+    "layout-overlay.tsx": 1,
+    "map-view.tsx": 1,
+    "mobile.tsx": 2,
+    "panes/overlays.tsx": 1,
+    "panes/review.tsx": 1,
+    "panes/toc.tsx": 1,
+    "panes/var-value.tsx": 1,
+    "plugin-panes.tsx": 1,
+    "plugins-view.tsx": 2,
+    "reviews-view.tsx": 1,
+    "screen-parts.tsx": 1,
+    "screens-view.tsx": 1,
+    "split-pane.tsx": 1,
+    "theme-save.tsx": 1,
+    "timeline-view.tsx": 1,
+    "ui/layers.tsx": 2,
+    "variables-view.tsx": 2,
+    "views.tsx": 2
+  },
+  "creates": {
+    "app/details.tsx": 1,
+    "asset-import.ts": 1,
+    "character-view/model-thumbnails.ts": 1,
+    "editor/selection-menu.ts": 3,
+    "head-align.tsx": 1,
+    "import-dialog.tsx": 1,
+    "lazy-list.ts": 1,
+    "loading-screen.ts": 4,
+    "look.tsx": 1,
+    "map-view.tsx": 1,
+    "panes/stage.tsx": 1,
+    "parts-editor.tsx": 2,
+    "placeholder-assets.ts": 1,
+    "play-data.ts": 1,
+    "reviews-view.tsx": 1,
+    "scene-ambient.ts": 1,
+    "thumbs.ts": 1
+  }
+}

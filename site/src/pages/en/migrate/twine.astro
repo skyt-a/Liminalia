@@ -1,0 +1,87 @@
+---
+/** Twine から移るの英語版（日本語版 pages/migrate/twine.astro と同じ構成）。対照表は実際の出力のまま（例の文は英語にして変換し直した）。 */
+import MigratePage from "../../../components/MigratePage.astro";
+---
+<MigratePage lang="en" path="/migrate/twine/" description="How to export a Twine story as Twee 3 and import it into Liminalia with lim import-twine or Import text in Studio, a side-by-side table of Harlowe and SugarCube and .lim, and what can't be imported.">
+  <p>Twine stories can be imported once you've exported them in Twee 3 format (<code>.twee</code>, <code>.tw</code>). Passages become labels, and links become choices. The basic syntax of the Harlowe and SugarCube story formats is supported. Published <code>.html</code> files can't be read.</p>
+
+  <h2 id="steps">How to import</h2>
+  <ol>
+    <li>Export the story from Twine in Twee 3 format.</li>
+    <li>Run <code>lim import-twine</code> in the folder of the project you're importing into. If you pass a folder or several files, they're treated as one story and become one <code>.lim</code> file.
+      <pre><code>{`lim import-twine story.twee`}</code></pre>
+    </li>
+  </ol>
+  <p>The results are written to <code>twine-import-report.md</code> (in Japanese). For a single file, you can also use Import text in Studio and choose Twine (Twee 3) as the format (<a href="/en/migrate/#studio">Import in Studio</a>).</p>
+
+  <h2 id="table">Side-by-side table</h2>
+  <p>This is the real result of converting a SugarCube story with <code>lim import-twine</code>.</p>
+  <div class="pair">
+    <figure>
+      <figcaption>Twee 3 (SugarCube)</figcaption>
+      <pre><code>{`:: StoryInit
+<<set $trust to 0>>
+
+:: Start
+Outside the window, the rain was letting up.
+<<set $trust to $trust + 1>>
+<<if $trust > 0>>I felt ''a little'' relieved.<</if>>
+[[Go out->Go]]
+[[Stay home|Stay]]
+
+:: Go
+We went out together. Visit number $trust.`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`@set game.trust = 0
+
+# Start
+Outside the window, the rain was letting up.
+@set game.trust = game.trust + 1
+@if game.trust > 0
+  I felt {b a little} relieved.
+@end
+@choice
+  - Go out -> #Go
+  - Stay home -> #Stay
+@end
+
+# Go
+We went out together. Visit number {= game.trust}.
+@title-screen`}</code></pre>
+    </figure>
+  </div>
+  <table>
+    <thead><tr><th>Twine</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>:: Name</code> (a passage)</td><td><code># Name</code></td></tr>
+      <tr><td><code>[[Text]]</code>, <code>[[Text-&gt;Target]]</code>, <code>[[Target&lt;-Text]]</code>, <code>[[Text|Target]]</code></td><td>An <code>@choice</code> at the end of the passage</td></tr>
+      <tr><td><code>$x</code>, <code>_x</code></td><td><code>game.x</code>, <code>temp.x</code></td></tr>
+      <tr><td><code>''bold''</code>, <code>//italic//</code>, <code>&lt;br&gt;</code></td><td><code>{"{b …}"}</code>, <code>{"{i …}"}</code>, <code>{"{br}"}</code></td></tr>
+      <tr><td>Harlowe <code>(set: $x to it + 1)</code></td><td><code>@set game.x = game.x + 1</code></td></tr>
+      <tr><td>Harlowe <code>(if:)[…]</code>, <code>(else-if:)[…]</code>, <code>(else:)[…]</code></td><td><code>@if</code>, <code>@elif</code>, <code>@else</code></td></tr>
+      <tr><td>Harlowe <code>(print:)</code>, <code>(goto:)</code>, <code>(either:)</code></td><td><code>{"{= …}"}</code>, <code>@jump</code>, <code>pick([…])</code></td></tr>
+      <tr><td>SugarCube <code>{"<<set>>"}</code>, <code>{"<<if>>"}</code>, <code>{"<<elseif>>"}</code>, <code>{"<<else>>"}</code></td><td><code>@set</code>, <code>@if</code>, <code>@elif</code>, <code>@else</code></td></tr>
+      <tr><td>SugarCube <code>{"<<print>>"}</code>, <code>{"<<goto>>"}</code>, <code>{`<<link "Text" "Target">>`}</code></td><td><code>{"{= …}"}</code>, <code>@jump</code>, a choice</td></tr>
+      <tr><td><code>StoryInit</code> (SugarCube) and the <code>startup</code> tag (Harlowe)</td><td>Run before the starting passage, and their <code>set</code> values become the initial values of the variables</td></tr>
+    </tbody>
+  </table>
+  <p>The full list of conversions is in <a href="/en/docs/import/#ink-yarn-renpy-twine">Twine (Twee 3) import</a> in the technical docs.</p>
+
+  <h2 id="unsupported">What can't be imported</h2>
+  <p>The following aren't converted; they become comment lines and are listed in the report.</p>
+  <ul>
+    <li>Macros such as <code>(display:)</code>, <code>{"<<include>>"}</code> and <code>{"<<widget>>"}</code>. To reuse the same content, make it a Liminalia macro (<code>@define</code>) (<a href="/en/howto/call-define/">Reuse the same scene or effect</a>).</li>
+    <li><code>contains</code> and <code>in</code> in expressions. Rewrite them with array functions (<a href="/en/reference/functions/">list of functions</a>).</li>
+    <li>Links to passages that don't exist.</li>
+  </ul>
+  <p>HTML tags are removed, and only the text inside is kept. Passages tagged <code>script</code>, <code>stylesheet</code> or <code>widget</code>, and special passages such as <code>StoryData</code>, aren't converted. Recreate the look in Game settings in Studio.</p>
+
+  <h2 id="after">What to check after importing</h2>
+  <ul>
+    <li>Twine shows a whole passage at once, but in Liminalia one line of text is one click. Text inside conditional branches also goes on separate lines. Test play to check where the reading breaks fall.</li>
+    <li>Set which file New Game starts from with <code>entry</code> in <code>liminalia.json</code>.</li>
+    <li>Check for errors on the Check screen in Studio or with <code>lim check</code>, and use the all-routes test to check for passages that can't be reached.</li>
+  </ul>
+</MigratePage>

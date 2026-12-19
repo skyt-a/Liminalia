@@ -1,0 +1,378 @@
+/* モバイル版レイアウト（mobile.tsx、html.is-mobile 時のみ適用。DOM 再配置は行わずアクティブペインを1つずつ表示） */
+html.is-mobile, html.is-mobile body { height: 100%; overflow: hidden; overscroll-behavior: none; position: fixed; inset: 0; width: 100%; -webkit-text-size-adjust: 100%; }
+.studio.is-mobile { --mb-nav: calc(56px + env(safe-area-inset-bottom)); height: var(--vvh, 100dvh); padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+
+/* iOS Safari でフォーカス時の自動ズームが発生しないよう入力欄のフォントサイズを 16px 以上に統一する */
+.is-mobile input, .is-mobile textarea, .is-mobile select, .is-mobile .cm-content { font-size: 16px !important; }
+.is-mobile button { touch-action: manipulation; }
+/* タッチターゲット最小サイズを 44×44px 以上に確保する（iOS / Android ガイドライン準拠） */
+.is-mobile .icon-btn { min-width: 44px; min-height: 44px; }
+/* 通知アクション・上部バナー・各種確認ダイアログのボタンもタップしやすい高さを確保する */
+.is-mobile .notice-action, .is-mobile .app-banner button, .is-mobile .confirm-dialog footer button, .is-mobile .dialog.merge button { min-height: 44px; }
+
+/* モバイル上部ヘッダーバー（すりガラス） */
+.mb-head { display: flex; align-items: center; gap: 2px; padding: env(safe-area-inset-top) 6px 0 10px; height: calc(48px + env(safe-area-inset-top)); border-bottom: var(--line) solid var(--ln2); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); min-width: 0; }
+.mb-head > * { flex-shrink: 0; }
+.mb-title { flex-shrink: 1; min-width: 0; height: 44px; border: 0; background: none; padding: 0 2px; font-size: var(--fs-m); font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--body); text-align: left; }
+.mb-scene-btn { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 4px; border: 0; border-radius: var(--r-m); background: none; color: var(--ink); text-align: left; }
+.mb-scene-btn:active { background: var(--el-hover); }
+.mb-scene-btn .icon { flex: none; width: 14px; height: 14px; color: var(--ink2); }
+.mb-scene-text { min-width: 0; display: flex; flex-direction: column; justify-content: center; line-height: 1.2; }
+.mb-scene-file { font-size: var(--fs-m); font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-scene-where { font-size: var(--fs-s); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-mini[aria-pressed="true"] { color: var(--ac-solid); background: var(--el-hover); }
+.mb-play-btn { color: var(--ac-solid); }
+.kb-open .mb-head { height: calc(44px + env(safe-area-inset-top)); }
+
+.mb-close { margin-right: 2px; margin-left: -4px; }
+.mb-close[hidden] { display: none; }
+
+/* サブペイン右上の閉じるボタン（ステージ画像上でも視認できタップしやすいサイズ） */
+.mb-pane-close { display: none; }
+.is-mobile .mb-pane-close { position: absolute; z-index: 6; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: rgb(0 0 0 / 0.55); }
+.is-mobile .mb-pane-close .icon { width: 18px; height: 18px; }
+.is-mobile .mb-stage-close { top: 6px; left: 6px; }
+.is-mobile .blk > .blk-palette > .mb-parts-close { top: 8px; right: 8px; color: var(--ink2); background: var(--el-hover); }
+.is-mobile .blk > .blk-palette { padding-right: 0; }
+.is-mobile .blk > .blk-palette > :first-child { width: calc(100% - 56px); }
+/* クイックオープンモーダル内のモバイル用閉じるボタン（キーボード展開時に外側余白が狭まるため） */
+.quick-close { display: none; }
+html.is-mobile .quick-close { display: grid; place-items: center; position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink2); }
+html.is-mobile .quick { position: relative; }
+html.is-mobile .quick-input { padding-right: 48px; }
+
+/* モバイル下部ナビゲーションバー（AI 無効時 4 列、AI 有効時 5 列） */
+.mb-nav { display: grid; grid-template-columns: repeat(4, 1fr); height: var(--mb-nav); padding-bottom: env(safe-area-inset-bottom); border-top: var(--line) solid var(--ln2); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); }
+.mb-nav.has-ai { grid-template-columns: repeat(5, 1fr); }
+.mb-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: auto; min-height: 44px; border: 0; border-radius: 0; background: none; color: var(--ink2); font-size: var(--fs-s); padding: 0; min-width: 0; position: relative; }
+.mb-tab .icon { width: 20px; height: 20px; }
+.mb-tab.on { color: var(--ac-solid); font-weight: 700; background: none; }
+.mb-tab.on::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 2px; border-radius: 0 0 2px 2px; background: var(--ac-solid); }
+/* 下部ナビタブのバッジ配置とキーボード展開時のバー非表示 */
+.mb-tab-badge { position: absolute; top: 4px; left: calc(50% + 6px); }
+.kb-open .mb-nav { display: none; }
+
+/* 「その他」ボトムシート */
+.mb-sheet-backdrop { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.36); }
+.mb-sheet { width: 100%; max-height: 78dvh; display: flex; flex-direction: column; gap: 12px; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); border-top: var(--line) solid var(--ln2); border-radius: 16px 16px 0 0; background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-pop); overflow: auto; -webkit-overflow-scrolling: touch; }
+.mb-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mb-sheet-project { flex: 1; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: var(--r-m); background: none; color: var(--ink); font-size: var(--fs-m); font-weight: 700; text-align: left; }
+.mb-sheet-project:active { background: var(--el-hover); }
+.mb-sheet-project > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mb-sheet-project .icon { flex: none; width: 18px; height: 18px; color: var(--ink2); }
+.mb-sheet-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mb-sheet-action { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: var(--line) solid var(--ln2); border-radius: var(--r-m); background: var(--bg1); color: var(--ink); font-size: var(--fs-s); font-weight: 600; white-space: nowrap; }
+.mb-sheet-action:active { background: var(--el-hover); }
+.mb-sheet-action .icon { flex: none; width: 16px; height: 16px; color: var(--ac-solid); }
+.mb-sheet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mb-sheet-item { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg1); color: var(--ink); font-size: var(--fs-m); text-align: left; min-width: 0; }
+.mb-sheet-item:active { background: var(--el-hover); }
+.mb-sheet-item.on { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); font-weight: 700; }
+.mb-sheet-item .icon { flex: none; width: 18px; height: 18px; color: var(--ink2); }
+.mb-sheet-item.on .icon { color: var(--ac); }
+.mb-sheet-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ソフトウェアキーボード上部の記号・操作補助バー */
+.mb-keys { display: flex; align-items: stretch; height: 48px; border-top: var(--line) solid var(--ln); background: var(--bg2); }
+.mb-keys[hidden] { display: none; }
+.mb-keys-scroll { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 0 6px; overflow-x: auto; scrollbar-width: none; }
+.mb-keys-scroll::-webkit-scrollbar { display: none; }
+.mb-key { flex: none; min-width: 44px; height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--bg1); color: var(--ink); font-size: var(--fs-m); white-space: nowrap; }
+.mb-key-ai { align-self: center; display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 0 10px; height: 38px; background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); font-weight: 700; border: var(--line) solid var(--ac-line); }
+.mb-key-ai .icon { width: 15px; height: 15px; }
+.mb-key-tag { align-self: center; margin-left: 4px; }
+.mb-key-done { align-self: center; margin: 0 6px; color: var(--ac); font-weight: 700; background: none; }
+
+/* デスク画面: 単一アクティブペイン表示レイアウト */
+.is-mobile .desk { position: relative; display: flex; flex-direction: column; gap: 0; height: 100%; min-height: 0; }
+.is-mobile .desk[hidden] { display: none; }
+.is-mobile .desk > .splitter { display: none; }
+.is-mobile .desk > .filmstrip { display: none; }
+.is-mobile .desk > .toc, .is-mobile .desk > .script, .is-mobile .desk > .right, .is-mobile .desk > .ai-dock { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.is-mobile .desk > .toc, .is-mobile .desk > .script, .is-mobile .desk > .ai-dock { display: none; }
+.is-mobile .desk[data-pane="toc"] > .toc { display: flex; }
+.is-mobile .desk[data-pane="script"] > .script { display: flex; }
+.is-mobile .desk[data-pane="ai"] > .ai-dock { display: flex; flex-direction: column; background: var(--bg0); }
+.is-mobile .ai-dock-head { min-height: 44px; padding: 4px 10px; border-bottom: var(--line) solid var(--ln); }
+.kb-open.is-mobile .ai-dock-head { min-height: 38px; padding: 2px 8px; }
+.is-mobile .ai-dock-head .ai-dock-back { min-height: 36px; padding: 0 10px; font-size: var(--fs-m); }
+.is-mobile .ai-dock-head .ai-dock-expand, .is-mobile .ai-dock-head .ai-dock-close { display: none; }
+/* プレビュー iframe がリロードされないよう非表示時は display: none ではなく画面外座標へ退避する */
+.is-mobile .desk > .right { position: absolute; left: -200vw; top: 0; width: 100vw; height: 100%; }
+.is-mobile .desk[data-pane="right"] > .right { position: static; left: auto; height: auto; }
+.is-mobile .desk[data-pane="right"] > .right > * { max-width: 100%; }
+/* エディタペイン上部のミニプレビュー表示（ソフトウェアキーボード展開中は自動折りたたみ） */
+.studio.is-mobile:not(.kb-open) .desk[data-pane="script"].mb-mini-stage > .right { position: static; order: -1; flex: none; height: auto; padding: 0; gap: 0; overflow: hidden; border-bottom: var(--line) solid var(--ln); }
+.studio.is-mobile:not(.kb-open) .desk[data-pane="script"].mb-mini-stage > .right > :not(.right-stage),
+.studio.is-mobile:not(.kb-open) .desk[data-pane="script"].mb-mini-stage > .right > .right-stage > :not(.stage) { display: none; }
+
+/* プレビューペイン: 操作バーを1行横スクロールにし、モバイル非対応ボタンを隠す */
+.is-mobile .stage-shot, .is-mobile .stage-popout, .is-mobile .stage-large, .is-mobile .stage-device { display: none; }
+.is-mobile .stage-controls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 2px; }
+.is-mobile .stage-controls > * { flex: none; }
+.is-mobile .stage-controls .spacer { flex: 1 0 0; }
+.is-mobile .stage-btn { min-height: 44px; min-width: 44px; }
+.studio.is-mobile .desk.mb-mini-stage[data-pane="script"] .stage-tag { display: none; }
+.studio.is-mobile .desk.mb-mini-stage[data-pane="script"] .stage-controls { padding: 2px 4px; }
+.studio.is-mobile .desk.mb-mini-stage[data-pane="script"] .stage-box { border-radius: 0; }
+
+/* シナリオエディタ上部ツールバーのモバイル調整 */
+.is-mobile .script-tools { height: auto; min-height: 44px; padding: 2px 6px; gap: 4px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.is-mobile .script-tools > * { flex-shrink: 0; }
+.is-mobile .script-tools > .ed-more { display: inline-grid; }
+/* ペイン切替は下部ナビで行うためデスクトップ用のペインヘッダーや折りたたみレールを非表示にする */
+.is-mobile .panel-head:not(.ai-dock-head), .is-mobile .panel-rail, .is-mobile .film-close { display: none !important; }
+.is-mobile .script-tools .panel-toggles { display: inline-flex; }
+.is-mobile .obj-more { opacity: 1; }
+.is-mobile .script-tools .ed-title { display: none; }
+.is-mobile .script-tools .ed-status { margin-left: auto; white-space: nowrap; }
+.is-mobile .mb-consult-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border: var(--line) solid var(--ac-line); border-radius: 999px; background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); font-weight: 700; white-space: nowrap; }
+.is-mobile .mb-consult-btn .icon { width: 15px; height: 15px; }
+.is-mobile .mb-consult-btn.has-selection { background: var(--ac-solid); border-color: var(--ac-solid); color: #fff; }
+.kb-open.is-mobile .script-tools { display: none; }
+/* パーツ挿入パレットを画面下部に配置する */
+.is-mobile .blk { grid-template-columns: minmax(0, 1fr); }
+.is-mobile .blk > * { grid-column: 1; min-width: 0; }
+.is-mobile .blk > .blk-palette { position: absolute; left: 0; right: 0; bottom: 0; max-height: 62%; width: 100%; z-index: 20; overflow: auto; border-top: var(--line) solid var(--ln); background: var(--bg1); }
+.is-mobile .blk.parts-closed > .blk-palette { display: none; }
+.is-mobile .blk-part { min-height: 44px; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+/* 長押しメニュー表示時にメニュー自体のテキストが iOS の範囲選択に巻き込まれないようにする */
+.is-mobile .ctx-menu { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* スクロール中の高さ変動を防ぐためシーン一覧行の高さを固定する */
+.is-mobile .toc-file, .is-mobile .scene-row { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.is-mobile .toc-file { height: 48px; }
+.is-mobile .toc-file-add, .is-mobile .toc-file-fold { width: 44px; height: 44px; }
+.is-mobile .toc-file-name { align-self: stretch; align-items: center; }
+.is-mobile .scene-row { min-height: 48px; }
+/* エディタ縦なぞりでスムーズにスクロールさせ、選択テキストのドラッグ移動を抑止する */
+.is-mobile .script .cm-scroller { touch-action: pan-y pinch-zoom; overscroll-behavior-y: contain; }
+.is-mobile .script .cm-content, .is-mobile .script .cm-content * { -webkit-user-drag: none; }
+/* 縦持ち時は本文表示幅を優先し、持続演出レーンとブレークポイント列は横持ち時のみ表示する */
+.is-mobile .cm-gutters { font-size: var(--fs-s); }
+.studio.is-mobile .cm-editor .cm-lineNumbers .cm-gutterElement { min-width: 22px; padding-left: 2px; padding-right: 4px; }
+@media (orientation: portrait) {
+  .studio.is-mobile .cm-editor .lim-bands, .studio.is-mobile .cm-editor .cm-breakpoint-gutter { display: none; }
+}
+
+/* コンテキストメニューのタップ領域拡大 */
+html.is-mobile .ctx-menu { min-width: 200px; max-width: calc(100vw - 16px); max-height: 70dvh; overflow: auto; }
+html.is-mobile .ctx-item { min-height: 44px; font-size: var(--fs-m); }
+html.is-mobile .ctx-item kbd { display: none; }
+html.is-mobile .lim-peek, html.is-mobile .part-card { display: none; }
+/* 長文の承認通知などが折り返しすぎないよう通知トーストを画面幅いっぱいまで広げる */
+.is-mobile .notice { bottom: calc(var(--mb-nav) + 8px); max-width: calc(100vw - 16px); width: max-content; }
+.kb-open.is-mobile .notice { bottom: 56px; }
+
+/* モーダル・クイックオープン・競合解決・変更履歴ダイアログをモバイル画面いっぱいに広げる */
+html.is-mobile dialog, html.is-mobile .quick-box, html.is-mobile .merge-box, html.is-mobile .history-box { max-width: 100vw; width: 100%; }
+
+/* チェック画面のモバイル1カラム調整 */
+.is-mobile .check-inner { padding: 12px; gap: 16px; }
+.is-mobile .check-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.is-mobile .check-card { padding: 14px 16px; }
+.is-mobile .check-clear { flex-wrap: wrap; }
+.is-mobile .check-clear-text { flex: 1 1 100%; }
+.is-mobile .check-clear-actions { flex-wrap: wrap; }
+.is-mobile .diag { grid-template-columns: 40px minmax(0, 1fr); }
+.is-mobile .diag > :nth-child(n + 3) { grid-column: 2; }
+.is-mobile .profile-field select { min-width: 0; width: 100%; }
+/* ヘッドレス Chromium を要するパフォーマンス計測セクションはモバイル版では非表示にする */
+.is-mobile .profile { display: none; }
+
+/* サブ画面共通のヘッダー折り返しと1カラム縦積みレイアウト */
+.is-mobile .surfaces { min-height: 0; overflow: hidden; }
+.is-mobile .view-surface { overflow: auto; }
+.is-mobile .page-title { white-space: nowrap; flex: 1 0 100%; margin: 0; }
+.is-mobile .chars-bar, .is-mobile .map-bar, .is-mobile .tl-bar, .is-mobile .reviews-bar, .is-mobile .game-bar { height: auto; min-height: 44px; flex-wrap: wrap; padding: 6px 10px; }
+.is-mobile .proj-bar, .is-mobile .vars-bar { flex-wrap: wrap; padding: 12px 12px 8px; }
+.is-mobile .map-search { flex: 1 1 100%; width: auto; }
+.is-mobile .view-surface .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.is-mobile .view-surface .segmented .seg { flex: none; }
+
+.is-mobile .chars-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.is-mobile .chars-list-head { display: none; }
+.is-mobile .chars-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: var(--line) solid var(--ln); padding: 6px; }
+.is-mobile .chars-list > * { flex: none; }
+.is-mobile .chars-item { width: 148px; }
+.is-mobile .chars-add, .is-mobile .chars-list > .chars-add-input { width: 120px; margin-top: 0; }
+.is-mobile .chars-sort { display: none; }
+.is-mobile .chars-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+.is-mobile .chars-stand { height: 240px; }
+.is-mobile .chars-fields.chars-hero-row { grid-template-columns: minmax(0, 1fr); }
+.is-mobile .chars-sections { padding: 16px; }
+
+.is-mobile .plg-view, .is-mobile .game-view, .is-mobile .assets-view { grid-template-columns: minmax(0, 1fr); height: auto; }
+/* 画面パーツとCSS 画面: 画面一覧を上部横スクロールにし、その下にプレビューを並べる */
+.is-mobile .screens-view, .is-mobile .screens-view:has(> .screens-panel:is([data-mode="css"], [data-mode="template"])) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+/* 設定パネルをプレビュー下部に配置し、最大高を 40vh に制限して内部スクロールさせる */
+.is-mobile .screens-panel { max-height: 40vh; border-left: 0; border-top: var(--line) solid var(--ln); padding: 8px 12px 16px; }
+.is-mobile .screens-panel:is([data-mode="css"], [data-mode="template"]) { height: 40vh; }
+.is-mobile .screens-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: var(--line) solid var(--ln); padding: 6px; }
+.is-mobile .screens-item { flex: none; width: auto; max-width: 70vw; min-height: 44px; }
+.is-mobile .screens-right { display: contents; }
+.is-mobile .screens-stage { min-height: 0; padding: 8px; }
+.is-mobile .assets-view { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
+.is-mobile .assets-view > :first-child { display: flex; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: var(--line) solid var(--ln); max-height: 60px; }
+.is-mobile .assets-view > :first-child > * { flex: none; width: auto; }
+.is-mobile .assets-bar { height: auto; flex-wrap: wrap; padding: 6px 10px; }
+.is-mobile .assets-search { order: -1; flex: 1 1 100%; width: auto; }
+.is-mobile .assets-filters { padding: 6px 10px; }
+.is-mobile .assets-filter { height: 44px; }
+.is-mobile .assets-bulk button { height: 44px; }
+.is-mobile .asset-check { width: 24px; height: 24px; }
+.is-mobile .assets-scroll { padding: 10px; }
+/* 素材詳細ペイン（BGM 波形パネルを含む）を一覧下部に配置する */
+.is-mobile .assets-detail, .is-mobile .assets-detail.has-wave { width: auto; max-height: 56vh; padding: 12px; border-left: 0; border-top: var(--line) solid var(--ln); }
+.is-mobile .assets-detail[hidden] { display: none; }
+.is-mobile .assets-detail .mb-pane-close { position: sticky; top: 0; float: right; width: 44px; height: 44px; margin-left: 8px; color: var(--ink2); background: var(--el-hover); }
+.is-mobile .assets-actions { flex-wrap: wrap; }
+.is-mobile .assets-rename { min-width: 0; width: 100%; }
+/* BGM ループポイントハンドルのタッチ領域を 36px 幅に広げる（視覚上の縦線は中央 1px を維持） */
+.is-mobile .bgm-mark { width: 36px; margin-left: -18px; }
+.is-mobile .bgm-mark::before { left: 18px; }
+.is-mobile .bgm-flag { left: 20px; }
+.is-mobile .bgm-mark.is-flip .bgm-flag { left: auto; right: 20px; }
+.is-mobile .bgm-seam { margin-left: 0; }
+.is-mobile .assets-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.is-mobile .proj-field, .is-mobile .proj-section.is-settings .proj-field, .is-mobile .game-field, .is-mobile .vars-detail-row { grid-template-columns: minmax(0, 1fr); }
+.is-mobile .proj-field { gap: 4px; }
+.is-mobile .proj-section > .proj-field + .proj-field { margin-top: 12px; }
+.is-mobile .game-category-body { gap: 12px; }
+.is-mobile .proj-pair, .is-mobile .proj-speakers { grid-template-columns: minmax(0, 1fr); }
+.is-mobile .proj-item.has-thumb { grid-template-columns: 72px minmax(0, 1fr); }
+.is-mobile .vars-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 8px; height: auto; }
+.is-mobile .tl-view { grid-template-rows: auto auto minmax(0, 1fr); }
+.is-mobile .tl-top { grid-template-columns: minmax(0, 1fr); padding: 8px; }
+.is-mobile .tl-stage .stage { width: 100%; height: auto; }
+.is-mobile .tl-stage .stage-box { width: 100%; height: auto; aspect-ratio: var(--work-aspect, 16 / 9); }
+.is-mobile .reviews-scroll { padding: 12px; }
+.is-mobile .reviews-author { width: 100%; }
+.is-mobile .reviews-author-field { flex: 1 1 100%; }
+.is-mobile .parts-body { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+
+/* 全ファイル検索・置換パネルを開くモバイル用ボタン */
+.toc-search-open { display: none; }
+.is-mobile .toc-search-open { display: block; width: 100%; min-height: 44px; margin-top: 6px; }
+.is-mobile .replace-file input, .is-mobile .replace-line input { width: 20px; height: 20px; }
+/* ボイス画面のファイルドロップ案内ヒントをモバイルでは非表示にする */
+.is-mobile .voice-view > .voice-hint { display: none; }
+/* フローチャートのエンディング一覧パネルを全幅オーバーレイにする */
+.is-mobile .map-endings-panel { top: 0; width: 100%; border-left: 0; }
+/* ホバー操作のないタッチ端末ではカスタムテーマ削除ボタンを常時表示する */
+.is-mobile .game-theme-trash { visibility: visible; }
+/* 頭サイズ揃えモーダルをモバイル全画面で表示する */
+html.is-mobile .overlay:has(> .dialog.head) { padding-top: 0; }
+html.is-mobile .dialog.head { width: 100%; height: var(--vvh, 100dvh); padding: calc(12px + env(safe-area-inset-top)) 12px 12px; border: 0; border-radius: 0; }
+html.is-mobile .dialog.head .parts-head { flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+html.is-mobile .dialog.head .parts-head h3 { flex: 1 1 100%; }
+html.is-mobile .dialog.head .parts-head button { min-height: 44px; }
+html.is-mobile .head-grid { grid-template-columns: minmax(0, 1fr); }
+html.is-mobile .head-stage img { height: 18rem; }
+html.is-mobile .head-card figcaption { flex-wrap: wrap; }
+html.is-mobile .head-card figcaption button { min-height: 44px; }
+
+/* 縦長解像度プロジェクトでプレビューが縦に伸びすぎないよう最大高を抑える */
+html.is-mobile.work-portrait { --work-stage-max-h: 60vh; }
+html.is-mobile.work-portrait .desk.mb-mini-stage[data-pane="script"] { --work-stage-max-h: 34vh; }
+html.is-mobile.work-portrait .tl-stage .stage-box:not([data-device^="phone"]) { width: min(100%, calc(40vh * var(--work-ratio))); margin-inline: auto; }
+html.is-mobile.work-aspect .tl-stage .stage { aspect-ratio: auto; }
+
+/* モバイル用フルスクリーンテストプレイオーバーレイ */
+.mb-play { position: fixed; inset: 0; z-index: 1500; background: #000; }
+.mb-play-frame { display: block; width: 100%; height: 100%; border: 0; }
+.mb-play-close { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: calc(env(safe-area-inset-right) + 6px); min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgb(0 0 0 / 0.6); color: #fff; font-size: var(--fs-m); }
+
+/* 横持ち（landscape）時はミニプレビューとエディタを左右並列にし、上下バーをスリム化する */
+@media (orientation: landscape) {
+  .studio.is-mobile:not(.kb-open) .desk[data-pane="script"].mb-mini-stage { flex-direction: row; }
+  .studio.is-mobile:not(.kb-open) .desk[data-pane="script"].mb-mini-stage > .right { flex: 0 0 44%; width: 44%; order: 0; overflow: auto; border-bottom: 0; border-right: var(--line) solid var(--ln); }
+  .studio.is-mobile { --mb-nav: calc(44px + env(safe-area-inset-bottom)); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); box-sizing: border-box; }
+  .mb-tab { flex-direction: row; gap: 6px; }
+  .mb-head { height: calc(44px + env(safe-area-inset-top)); }
+  .is-mobile .desk[data-pane="right"] > .right .stage-fit { max-width: 60vh; margin: 0 auto; }
+  /* キャラクター位置調整（Caster）の表示高を広く確保するため画面タイトルを省く */
+  .is-mobile .chars-bar .page-title { display: none; }
+  .mb-sheet-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ブラウザ単体版を PC で開いた際に開発サーバー必須の機能（スクリーンショット・パフォーマンス計測）を隠す */
+.is-web .stage-shot, .is-web .profile { display: none; }
+
+/* OS ファイラーを開くデスクトップ専用ボタンをモバイル版では非表示にする */
+html.is-mobile .desktop-only { display: none; }
+/* モバイル版の素材詳細ペイン全体をスクロール可能にする */
+.is-mobile .assets-detail { display: block; overflow: auto; }
+.is-mobile .assets-detail-top { padding: 0 0 8px; }
+.is-mobile .assets-detail-body { overflow: visible; padding: 0; }
+
+/* インライン AI 相談・メモ・AI タブのモバイル向け余白・ショートカット表記調整 */
+.is-mobile .agents-kbd { display: none; }
+.is-mobile .blk-ask-row { gap: 6px; }
+.is-mobile .blk-ask-row button:not(.icon-btn) { min-height: 36px; }
+.is-mobile .blk-memo-btn, .is-mobile .blk-sent-btn { min-height: 36px; padding: 0 10px; }
+.is-mobile .memo-bar, .is-mobile .review-bar { padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+.is-mobile .memo-bar button:not(.icon-btn), .is-mobile .review-bar button:not(.icon-btn) { min-height: 36px; }
+.is-mobile .cm-draft-foot { flex-wrap: wrap; gap: 6px; }
+.is-mobile .cm-draft-foot button { min-height: 36px; }
+.is-mobile .ai-col-search { height: auto; min-height: 44px; padding: 6px 10px; }
+.is-mobile .ai-col-search .agents-search-box { height: 38px; }
+.is-mobile .ai-col-filters { padding: 8px 12px 0; }
+.is-mobile .ai-col-filters .agents-chip { min-height: 34px; padding: 0 12px; }
+.is-mobile .ai-col .agents-item { min-height: 48px; padding: 10px 12px; }
+.is-mobile .ai-col .agents-item-row.has-acts .agents-item-acts { display: inline-flex; align-items: center; padding: 0 4px 0 0; }
+.is-mobile .ai-col .agents-item-row.has-acts .agents-item-act-settle { display: none; }
+.is-mobile .ai-col .agents-item-row.has-acts .agents-item-act-more { display: inline-flex; width: 36px; height: 36px; }
+.is-mobile .ai-col .agents-item-row.has-settle:hover > .agents-item, .is-mobile .ai-col .agents-item-row.has-settle:focus-within > .agents-item { padding-right: 12px; }
+.is-mobile .ai-col .agents-item-row.has-settle:hover .agents-item-time, .is-mobile .ai-col .agents-item-row.has-settle:focus-within .agents-item-time { display: block; }
+.is-mobile .ai-col .agents-thread { padding: 10px 12px; }
+.is-mobile .ai-col .agents-cmp-wrap { padding: 0 10px 10px; }
+.is-mobile .ai-col-new { padding: 8px 10px 10px; }
+.is-mobile .agents-send { min-height: 38px; padding: 0 14px; font-size: var(--fs-m); }
+.is-mobile .agents-agent-chip { min-height: 36px; padding: 0 10px; }
+.is-mobile .agents-bar button:not(.icon-btn) { min-height: 36px; }
+.is-mobile .agents-pop { max-width: calc(100vw - 24px); }
+.is-mobile .agents-pop-item, .is-mobile .agent-row { min-height: 44px; }
+.is-mobile .agents-pop-foot button { min-height: 36px; }
+
+/* チェック画面および AI テストプレイ画面のモバイル1カラムレスポンシブ対応 */
+.is-mobile .check-head { height: auto; min-height: 44px; flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+.is-mobile .check-head button { min-height: 38px; }
+.is-mobile .pt-body,
+.is-mobile .pt-body.is-running,
+.is-mobile .pt-body.is-ended {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 0 12px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.is-mobile .pt-body > .splitter { display: none; }
+.is-mobile .pt-list {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  box-shadow: none;
+}
+.is-mobile .pt-list .agents-item { flex: none; max-width: 210px; border: var(--line) solid var(--ln); border-radius: var(--r-m); padding: 6px 10px; }
+.is-mobile .pt-mid { flex: none; overflow: visible; border-radius: 0; border-left: 0; border-right: 0; box-shadow: none; }
+.is-mobile .pt-pg { padding: 14px; gap: 12px; }
+.is-mobile .pt-pg.is-run { padding: 12px 14px; }
+.is-mobile .pt-side { flex: none; overflow: visible; border-radius: 0; border-left: 0; border-right: 0; box-shadow: none; }
+.is-mobile .pt-findings { overflow: visible; padding: 12px 14px; }
+.is-mobile .pt-body .pt-btn.sm { min-height: 38px; padding: 0 12px; }
+.is-mobile .pt-segd { max-width: 100%; overflow-x: auto; }
+.is-mobile .pt-segd button { min-height: 36px; padding: 0 12px; }
+.is-mobile .pt-eval { padding: 12px; }
+.is-mobile .pt-eval-stage { padding: 16px 12px; }
+.is-mobile .pt-eval-axes, .is-mobile .pt-eval-lists { grid-template-columns: minmax(0, 1fr); }
+.is-mobile .pt-chat { min-height: 320px; }
+.is-mobile .pt-chat-log { max-height: 46dvh; }

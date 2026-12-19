@@ -1,0 +1,54 @@
+---
+/** 移行ガイドの英語版（日本語版 pages/migrate/index.astro と同じ構成）。Studio の画面の名前は strings-en.ts の文言。 */
+import MigratePage from "../../../components/MigratePage.astro";
+---
+<MigratePage lang="en" path="/migrate/" description="How to import scenarios written in TyranoScript, Ren'Py, Ink, Yarn Spinner and Twine into Liminalia: Import text in Studio, the lim import commands, and what to check after importing.">
+  <p>Scenarios written for other engines can be converted to <code>.lim</code> and imported. Labels, choices, conditional branches and variables are converted to the Liminalia way of writing them. Anything that can't be converted is kept as a comment line and listed in a report.</p>
+
+  <h2 id="engines">What you can import</h2>
+  <table>
+    <thead><tr><th>Original engine</th><th>Files read</th><th>Studio</th><th>Command</th></tr></thead>
+    <tbody>
+      <tr><td><a href="/en/migrate/tyrano/">TyranoScript, TyranoBuilder</a></td><td>The <code>.ks</code> files in the project's <code>data/scenario</code></td><td>Set “Import source (TyranoScript project)” in Project settings, then Import again</td><td><code>lim import</code></td></tr>
+      <tr><td><a href="/en/migrate/renpy/">Ren'Py</a></td><td><code>.rpy</code></td><td>Import text</td><td><code>lim import-renpy</code></td></tr>
+      <tr><td><a href="/en/migrate/ink-yarn/">Ink</a></td><td><code>.ink</code></td><td>Import text</td><td><code>lim import-ink</code></td></tr>
+      <tr><td><a href="/en/migrate/ink-yarn/">Yarn Spinner</a></td><td><code>.yarn</code></td><td>Import text</td><td><code>lim import-yarn</code></td></tr>
+      <tr><td><a href="/en/migrate/twine/">Twine</a></td><td>Twee 3 <code>.twee</code> and <code>.tw</code></td><td>Import text</td><td><code>lim import-twine</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="studio">Import in Studio</h2>
+  <p>To bring in a single file, Import text in Studio is the easiest way.</p>
+  <ol>
+    <li>On the Script screen, select the line just before where you want to insert it.</li>
+    <li>Click the heading above the scenario (the file name) and choose Import text from the menu.</li>
+    <li>Paste the scenario into the left pane, or choose a file with Choose a file… at the top right. You can also drop a file onto the pane. The format is detected automatically; if it can't be detected, choose it under Format at the top.</li>
+    <li>The converted result and the number of parts that couldn't be converted appear on the right. Press Insert after the cursor line, or enter a file name and press Make a new file.</li>
+  </ol>
+  <p>Steps with screenshots are in <a href="/en/howto/import-text/">Import text you've written all at once</a>.</p>
+
+  <h2 id="cli">Import with commands</h2>
+  <p>To bring in a whole folder or many files at once, use the <code>lim</code> commands. Create the project to import into first, and run the commands in its folder.</p>
+  <pre><code>{`lim new my-game --blank
+cd my-game
+lim import-renpy game/           # every .rpy in the Ren'Py folder
+lim import-ink story.ink         # also reads the files it INCLUDEs
+lim import-yarn dialogue/        # every .yarn in the folder
+lim import-twine story.twee`}</code></pre>
+  <ul>
+    <li>The converted <code>.lim</code> files are written to the project's <code>scenario</code> folder under their original file names.</li>
+    <li>Speakers are added to <code>cast.json</code>, and the initial values of variables to <code>variables</code> in <code>liminalia.json</code>. Initial values of variables that already exist aren't changed.</li>
+    <li>If a <code>.lim</code> with the same name already exists, it's overwritten only if the same command made it before. Other files aren't overwritten, and you're told about them (<code>--force</code> overwrites them).</li>
+    <li>The results are written to a report in the project, such as <code>renpy-import-report.md</code> (the report is in Japanese).</li>
+  </ul>
+
+  <h2 id="after">What to check after importing</h2>
+  <ol>
+    <li>Read the report. Anything that couldn't be converted stays in the <code>.lim</code> as a <code>//</code> comment line, and the report lists how many there are and why. Replace them one by one with the Liminalia way of writing them.</li>
+    <li>On the Check screen in Studio, or with <code>lim check</code>, look for missing assets, speakers that aren't registered and parameters of the wrong type.</li>
+    <li>Put the backgrounds, sprites, BGM and other assets into the folders for each kind under <code>assets</code> in the project. Set up sprite variants and positions on the Characters screen.</li>
+    <li>Check which file New Game starts from. The starting point is set by <code>entry</code> in <code>liminalia.json</code>.</li>
+    <li>Run the all-routes test to check for scenes that can't be reached and places where the game gets stuck (<a href="/en/howto/route-test/">Find gaps with the all-routes test</a>).</li>
+    <li>Test play it. Effect timings and where the game waits for a click can differ from the original engine.</li>
+  </ol>
+</MigratePage>

@@ -1,0 +1,90 @@
+---
+import { CLI, GAME_ELECTRON, GAME_VITE, LICENSES, STUDIO, STUDIO_ELECTRON, STUDIO_LIST_VERSION, VSCODE } from "../../data/third-party";
+import Base from "../../layouts/Base.astro";
+
+// Liminalia Studio（STUDIO_LIST_VERSION。Mac、Apple Silicon）のアプリに入っている npm の部品（エンジンの @liminalia/* を除く）。
+// 版を上げたら node site/scripts/third-party.mjs "<アプリのパス>" で data/third-party.ts を作り直す
+
+
+
+---
+<Base title="オープンソースのライセンス" description="Liminalia Studio、lim、VS Code の拡張機能と、書き出したゲームに含まれるオープンソースのコンポーネントと、そのライセンスの一覧。">
+  <div class="wrap page">
+    <article class="prose">
+      <p class="crumbs"><a href="/license/">ライセンスと利用条件</a></p>
+      <h1>オープンソースのライセンス</h1>
+      <p>Liminalia の配布物と、書き出したゲームに含まれるオープンソースのコンポーネントの一覧です。各コンポーネントは、それぞれのライセンスに従って使用しています。ライセンスの全文は、Liminalia Studio ではアプリ内の <code>THIRD-PARTY-NOTICES.txt</code>（メニューの「ヘルプ」→「オープンソースのライセンス」で開けます）に、ほかは各パッケージのフォルダにある <code>LICENSE</code> ファイルと、下の<a href="#license-texts">ライセンスの種類</a>のリンク先にあります。</p>
+
+      <h2 id="game">書き出したゲームに入るもの</h2>
+      <p>ゲームを配布するときは、次のコンポーネントのライセンス表記も一緒に配布してください。</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>書き出し先</th><th>コンポーネント</th><th>ライセンス</th></tr></thead>
+          <tbody>
+            <tr><td>Mac、Windows、Linux</td><td>Electron {GAME_ELECTRON}</td><td>MIT</td></tr>
+            <tr><td>Mac、Windows、Linux</td><td>Electron に含まれる Chromium と、その内部コンポーネント（FFmpeg など）</td><td>BSD-3-Clause ほか。一覧は <code>LICENSES.chromium.html</code></td></tr>
+            <tr><td>Mac、Windows、Linux</td><td>Electron に含まれる Node.js</td><td>MIT ほか</td></tr>
+            <tr><td>ゲーム内の Steam 連携を使う版</td><td>steamworks.js 0.4.0</td><td>MIT</td></tr>
+            <tr><td>ゲーム内の Steam 連携を使う版</td><td>Steamworks SDK の再配布用のライブラリ</td><td>Valve の Steamworks SDK の利用規約</td></tr>
+            <tr><td>すべて</td><td>Liminalia の実行部分</td><td>MIT</td></tr>
+            <tr><td>すべて</td><td>Vite {GAME_VITE} が書き出しに加える読み込み処理</td><td>MIT</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>どの書き出し先でも、Liminalia の実行部分と Vite の著作権表示と許諾文を <code>THIRD_PARTY_LICENSES.txt</code> に記載して同梱します。ブラウザ版はフォルダ（および zip）の直下にあります。削除せずゲームと一緒に配布してください。</li>
+        <li>デスクトップ版を書き出すと、出力フォルダに Electron の <code>LICENSE</code>、Chromium のコンポーネントのライセンスをまとめた <code>LICENSES.chromium.html</code>、および <code>THIRD_PARTY_LICENSES.txt</code> が生成されます。この 3 つをゲームと一緒に配布してください。Mac 版の zip と dmg、Windows 版と Linux 版の zip と tar.gz にも、この 3 つが入っています。</li>
+        <li>Android 版と iOS 版には、Vite の読み込み処理（アプリ内に <code>THIRD_PARTY_LICENSES.txt</code> も同梱されます）と OS のコンポーネントのほかに、外部ライブラリは入りません。Google Play の課金や Google Play Games の実績のために自分で用意したライブラリ（AAR）を入れたときは、そのライブラリの規約に従います。</li>
+        <li>書き出したゲームに、Liminalia がフォントを入れることはありません。プロジェクトに入れたフォントは、そのフォントのライセンスに従ってください。</li>
+      </ul>
+
+      <h2 id="studio">Liminalia Studio に入るもの</h2>
+      <p>Claude Agent SDK には <a href="https://code.claude.com/docs/en/legal-and-compliance">Anthropic の利用条件</a>が適用されます。Steam のライブラリは別途追加し、ゲーム内連携を有効にした作品にのみ同梱します。</p>
+      <p>Liminalia Studio {STUDIO_LIST_VERSION}（Mac）に含まれるコンポーネントです。Windows 版では、OS と CPU ごとのパッケージ（名前に <code>darwin-arm64</code> が付くもの）が置き換わり、<code>fsevents</code> は含まれません。</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>コンポーネント</th><th>バージョン</th><th>ライセンス</th></tr></thead>
+          <tbody>
+            <tr><td>Electron（Chromium と Node.js を含む）</td><td>{STUDIO_ELECTRON}</td><td>MIT ほか</td></tr>
+            {STUDIO.map(([name, version, license]) => <tr><td><code>{name}</code></td><td>{version}</td><td>{license}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p>画面の文字には、Zen Kaku Gothic New、Zen Old Mincho、JetBrains Mono のフォント（SIL Open Font License 1.1）を使っています。</p>
+
+      <h2 id="vscode">VS Code の拡張機能に入るもの</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>パッケージ</th><th>バージョン</th><th>ライセンス</th></tr></thead>
+          <tbody>
+            {VSCODE.map(([name, version, license]) => <tr><td><code>{name}</code></td><td>{version}</td><td>{license}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="cli">lim が使うもの</h2>
+      <p><code>lim</code> を npm でインストールすると、次のパッケージとその依存パッケージも一緒にインストールされます。</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>パッケージ</th><th>バージョン</th><th>ライセンス</th></tr></thead>
+          <tbody>
+            {CLI.map(([name, version, license]) => <tr><td><code>{name}</code></td><td>{version}</td><td>{license}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="license-texts">ライセンスの種類</h2>
+      <ul class="license-list">
+        {LICENSES.map(([id, url]) => <li><a href={url}>{id}</a></li>)}
+      </ul>
+    </article>
+  </div>
+</Base>
+<style>
+  .crumbs { margin-bottom: 4px; }
+  .prose .table-scroll { margin-top: 12px; overflow-x: auto; }
+  .prose .table-scroll table { display: table; background: none; }
+  .prose td code { overflow-wrap: anywhere; }
+  .license-list { display: flex; flex-wrap: wrap; gap: 0 24px; list-style: none; padding-left: 0 !important; }
+  .license-list a { display: inline-flex; align-items: center; min-height: 44px; }
+</style>

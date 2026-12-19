@@ -1,0 +1,91 @@
+---
+import MigratePage from "../../components/MigratePage.astro";
+---
+<MigratePage path="/migrate/renpy/" description="Ren'Py の .rpy を lim import-renpy か Studio の「テキストをインポート」で Liminalia にインポートする手順、Ren'Py の書き方と .lim の対照表、インポートできない書き方、インポートしたあとに確認すること。">
+  <p>Ren'Py の <code>.rpy</code> は、ラベル、台詞、選択肢、条件分岐、変数、背景と立ち絵の表示、音を <code>.lim</code> に変換してインポートできます。<code>.rpy</code> ごとに一つの <code>.lim</code> になり、ラベルはファイルをまたいで共通です。</p>
+
+  <h2 id="steps">インポートの手順</h2>
+  <p>Ren'Py のプロジェクト全体を新規プロジェクトとしてインポートするときは、Studio の起動画面で「新規プロジェクト」をクリックし、「ほかの制作ツールのプロジェクトから」を選んで形式を「Ren'Py」に指定します。「プロジェクトを開く」から Ren'Py のフォルダを選んでも同じ画面が開きます。</p>
+  <p>タイトル、画面サイズ、原文の言語は元プロジェクトから読み込み、「はじめから」の開始位置は <code>label start</code> になります。コマンドラインでは <code>lim new my-game --from-renpy ../my_renpy_game</code> を実行します。</p>
+  <p>既存のプロジェクトにフォルダごとインポートするときはコマンドを使います。インポート先のプロジェクトのフォルダで実行します。</p>
+  <pre><code>{`lim import-renpy ../my_renpy_game/game/`}</code></pre>
+  <ul>
+    <li><code>define e = Character("名前")</code> の名前は、話者として <code>cast.json</code> に追加します。</li>
+    <li><code>show</code> で出す人物は、キャラクターとして <code>cast.json</code> に追加します。</li>
+    <li>シナリオで使う画像と音を、<code>game/images</code> や <code>game/audio</code> からプロジェクトの <code>assets</code> にコピーします（背景は <code>backgrounds</code>、立ち絵は <code>characters</code>、音楽は <code>bgm</code>、効果音は <code>se</code>）。Ren'Py の名前とコピー先の対応表はレポートに出力されます。コピーしないときは <code>--no-assets</code> を付けます。</li>
+    <li><code>game/tl/</code> の <code>translate</code> の訳は、<code>lang/en.json</code> のような翻訳ファイルになり、<code>liminalia.json</code> の <code>languages</code> に言語が追加されます。</li>
+    <li>変換結果は <code>renpy-import-report.md</code> に出力されます。</li>
+  </ul>
+  <p>1 つのファイルだけなら、Studio の「テキストをインポート」からもインポートできます（<a href="/migrate/#studio">Studio でインポートする</a>）。形式で「Ren'Py」を選ぶか、<code>.rpy</code> をドロップします。Studio では、<code>show</code> で出す人物は自動で追加されないので、右側のパネルに表示される名前を「キャラクター」画面で追加します。</p>
+
+  <h2 id="table">書き方の対照表</h2>
+  <p>実際に <code>lim import-renpy</code> で変換した結果です。</p>
+  <table>
+    <thead><tr><th>Ren'Py</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>label start:</code></td><td><code># start</code></td></tr>
+      <tr><td><code>define a = Character("アカリ")</code> と <code>a "おかえり"</code></td><td><code>アカリ「おかえり」</code></td></tr>
+      <tr><td><code>"窓の外は雨だった。"</code></td><td><code>窓の外は雨だった。</code></td></tr>
+      <tr><td><code>default trust = 0</code></td><td><code>liminalia.json</code> の <code>variables</code> の <code>game.trust</code></td></tr>
+      <tr><td><code>persistent.cleared</code></td><td><code>system.cleared</code></td></tr>
+      <tr><td><code>$ trust += 1</code></td><td><code>@set game.trust += 1</code></td></tr>
+      <tr><td><code>"[trust]回目"</code></td><td><code>{"{= game.trust}回目"}</code></td></tr>
+      <tr><td><code>scene bg room</code> と <code>with fade</code></td><td><code>@chara-hide-all</code> と <code>@bg "bg room.png" time=1s</code></td></tr>
+      <tr><td><code>show akari smile at left</code></td><td><code>@chara akari smile at=auto</code></td></tr>
+      <tr><td><code>hide akari</code></td><td><code>@chara-hide akari</code></td></tr>
+      <tr><td><code>play music "audio/main.ogg" fadein 1.0</code></td><td><code>@bgm main.ogg time=1s</code></td></tr>
+      <tr><td><code>play sound</code>、<code>voice</code>、<code>stop music fadeout 2.0</code></td><td><code>@se</code>、<code>@voice</code>、<code>@stop-bgm time=2s</code></td></tr>
+      <tr><td><code>pause 1.0</code>、<code>pause</code></td><td><code>@wait 1s</code>、<code>@wait-click</code></td></tr>
+      <tr><td><code>jump go</code>、<code>call memo</code></td><td><code>@jump #go</code>、<code>@call #memo</code></td></tr>
+      <tr><td><code>if</code>、<code>elif</code>、<code>else</code></td><td><code>@if</code>、<code>@elif</code>、<code>@else</code>、<code>@end</code></td></tr>
+      <tr><td>本文の <code>{"{b}"}</code>、<code>{"{i}"}</code>、<code>{"{w}"}</code>、<code>{"{nw}"}</code></td><td><code>{"{b …}"}</code>、<code>{"{i …}"}</code>、<code>{"{click}"}</code>、<code>{"{noclick}"}</code></td></tr>
+      <tr><td><code>call</code> されないラベルの <code>return</code></td><td>話の終わり（既定はタイトル画面へ戻る <code>@title-screen</code>）</td></tr>
+    </tbody>
+  </table>
+  <p><code>menu:</code> は <code>@choice</code> になります。問いかけの台詞は、クリックを待たずに選択肢を出す <code>{"{noclick}"}</code> 付きの行になり、選んだあとの中身は新しいラベルに入ります。</p>
+  <div class="pair">
+    <figure>
+      <figcaption>Ren'Py</figcaption>
+      <pre><code>{`menu:
+    a "今日はどうする？"
+    "出かける":
+        jump go
+    "家にいる" if trust > 0:
+        "家で過ごした。"`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`アカリ「今日はどうする？」{noclick}
+@choice
+  - 出かける -> #go
+  - 家にいる -> #start-c2 if=(game.trust > 0)
+@end
+
+# start-c2
+家で過ごした。`}</code></pre>
+    </figure>
+  </div>
+  <p>話の終わりの扱いは <code>--end</code> で変えられます。<code>title</code>（既定）、<code>stop</code>、<code>return</code> から選びます。変換の一覧は技術資料の<a href="/docs/import/#ink-yarn-renpy-twine">Ren'Py のインポート</a>にあります。</p>
+
+  <h2 id="unsupported">インポートできない書き方と代替手段</h2>
+  <p>次の構文は変換せず、<code>.lim</code> 内にコメント行として残し、レポートに出力します。</p>
+  <table>
+    <thead><tr><th>Ren'Py</th><th>Liminalia での代替手段</th></tr></thead>
+    <tbody>
+      <tr><td><code>python:</code> のブロック、代入でない <code>$</code> の行</td><td>プロジェクト固有の処理は、プラグインのコマンドにします（<a href="/howto/plugin-command/">はじめてのコマンドを作る</a>）</td></tr>
+      <tr><td><code>call screen</code>、<code>show screen</code></td><td>選択画面は <code>@choice</code> の画像選択肢か、プラグインで実装します</td></tr>
+      <tr><td><code>jump expression</code></td><td>ジャンプ先ごとに <code>@if</code> で分けて <code>@jump</code> します</td></tr>
+      <tr><td>ラベルの引数</td><td>変数に入れてから <code>@call</code> するか、マクロ（<code>@define</code>）のパラメータにします</td></tr>
+      <tr><td>式の <code>in</code>、<code>//</code>、<code>**</code>、条件式</td><td>Liminalia の式で書き直します（<a href="/reference/functions/">関数の一覧</a>）</td></tr>
+    </tbody>
+  </table>
+  <p><code>define config.…</code> などの設定、<code>image</code> の ATL、<code>screen</code>、<code>transform</code>、<code>style</code>、<code>init python</code> は書き出しません。見た目は Studio の「ゲーム設定」で、演出は Liminalia のコマンドで作り直します。</p>
+
+  <h2 id="after">インポートしたあとに確認すること</h2>
+  <ul>
+    <li>「はじめから」で始まるファイルを決めます。レポートの「情報」に、Ren'Py の <code>label start</code> がどのファイルにあるかが出るので、<code>liminalia.json</code> の <code>entry</code> をそのファイルにします。</li>
+    <li>画像の名前を合わせます。背景は <code>bg room.png</code>、立ち絵は <code>akari smile.png</code> のように Ren'Py の名前のまま指すので、その名前で <code>assets</code> の <code>backgrounds</code> と <code>characters</code> に置くか、ファイル名を変更します。</li>
+    <li>立ち位置を決めます。<code>at left</code> と <code>at right</code> は、表示中の立ち絵を並べる <code>at=auto</code> になります。「キャラクター」画面で立ち位置を決めたら、<code>at=left</code> などに書き直せます。</li>
+    <li>Studio の「チェック」画面か <code>lim check</code> でエラーを確認し、全ルートテストとテストプレイで流れを確認します。</li>
+  </ul>
+</MigratePage>

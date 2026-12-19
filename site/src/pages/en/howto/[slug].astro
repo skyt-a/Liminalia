@@ -1,0 +1,70 @@
+---
+/** やりたいこと別の英語版（日本語版 pages/howto/[slug].astro と同じ構成）。 */
+import { render } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import SideNav from "../../../components/SideNav.astro";
+import PageToc from "../../../components/PageToc.astro";
+import PageActions from "../../../components/PageActions.astro";
+import { byCategoryEn, howtosEn, HOWTO_CATEGORY_EN } from "../../../data/howto-en";
+import { COMMANDS } from "../../../data/commands";
+
+export async function getStaticPaths() {
+  const list = await howtosEn();
+  return list.map((h) => ({ params: { slug: h.slug }, props: { list, slug: h.slug } }));
+}
+const { list, slug } = Astro.props;
+const at = list.findIndex((h) => h.slug === slug);
+const h = list[at]!;
+const { Content, headings } = await render(h.entry);
+const hasToc = headings.filter((x) => x.depth === 2).length >= 3;
+// 本文に出てくるコマンド（`@名前`）を、リファレンスへのリンクにして末尾に並べる
+const known = new Set(COMMANDS.map((c) => c.name));
+const body = h.entry.body ?? "";
+const used = [...new Set([...body.matchAll(/@([a-z][a-z0-9-]*)/g)].map((m) => m[1]!).filter((n) => known.has(n)))];
+const groups = byCategoryEn(list);
+const next = list[at + 1]?.category === h.category ? list[at + 1] : undefined;
+---
+<Base title={`${h.title} | How-to`} current="/en/howto/" description={h.summary} lang="en">
+  <div class:list={["wrap page doc-page", hasToc && "doc-wide"]}>
+  <div class:list={["doc-layout", hasToc && "has-toc"]}>
+    <SideNav label="How-to" current={h.title} href="/en/guide/#howto-title">
+      {groups.map((g) => (
+        <>
+          <p class="side-group">{g.title}</p>
+          <ul>
+            {g.items.map((x) => <li><a href={`/en/howto/${x.slug}/`} aria-current={x.slug === slug ? "page" : undefined}>{x.title}</a></li>)}
+          </ul>
+        </>
+      ))}
+    </SideNav>
+    <article class="prose">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/en/guide/#howto-title">How-to</a> / {HOWTO_CATEGORY_EN[h.category]}</nav>
+      <h1>{h.title}</h1>
+      <PageActions md={`/en/howto/${h.slug}.md`} title={h.title} lang="en" />
+      <PageToc headings={headings} variant="inline" lang="en" />
+      <div class="doc-body"><Content /></div>
+      {used.length > 0 && (
+        <section class="used" aria-labelledby="used-title">
+          <h2 id="used-title">Commands used on this page</h2>
+          <p class="used-list">{used.map((n) => <a href={`/en/reference/${n}/`}><code>@{n}</code></a>)}</p>
+        </section>
+      )}
+      {next && (
+        <nav class="pager" aria-label="Next page">
+          <span />
+          <a class="pager-link next" href={`/en/howto/${next.slug}/`}><span>Next</span>{next.title}</a>
+        </nav>
+      )}
+    </article>
+    <PageToc headings={headings} variant="aside" lang="en" />
+  </div>
+  </div>
+</Base>
+<script>
+  import "../../../scripts/howto-clips";
+</script>
+<style>
+  .crumbs + h1 { margin-top: 8px; }
+  .used-list { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .used-list a { text-decoration: none; }
+</style>

@@ -1,0 +1,26 @@
+---
+import Base from "../../layouts/Base.astro";
+import RefNav from "../../components/RefNav.astro";
+import { FUNCTIONS } from "../../data/commands";
+---
+<Base title="式の関数" current="/reference/" description="Liminalia のシナリオ（.lim）の条件分岐や変数の式、本文の {= …} の中で使える関数の一覧。">
+  <div class="wrap page">
+    <RefNav current="functions" />
+    <h1 class="page-title">式の関数</h1>
+    <p class="lead">条件分岐や変数の式（<code>@set game.x = randint(1, 6)</code> など）と、本文の <code>{"{= …}"}</code> の中で使える関数です。</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>書き方</th><th>説明</th></tr></thead>
+        <tbody>
+          {FUNCTIONS.map((f) => <tr><td>{f.usage.map((u) => <code>{u}</code>)}</td><td>{f.doc}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</Base>
+<style>
+  .table-scroll { margin-top: 32px; overflow-x: auto; }
+  td:first-child { white-space: nowrap; }
+  td code { display: table; margin-bottom: 4px; }
+  td code:last-child { margin-bottom: 0; }
+</style>

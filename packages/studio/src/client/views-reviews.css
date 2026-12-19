@@ -1,0 +1,177 @@
+/* レビューコメント機能（reviews-view.tsx / panes/review.tsx / editor/reviews.tsx）: ガターマーカー・右ペイン・コメント一覧タブ */
+.studio .cm-editor .cm-review-gutter { width: 16px; }
+.studio .cm-editor .cm-review-gutter .cm-gutterElement { width: 16px; display: flex; align-items: center; justify-content: center; }
+.studio .cm-editor .cm-review { display: inline-flex; color: var(--ac-solid); cursor: pointer; }
+.studio .cm-editor .cm-review.is-resolved { color: var(--ln2); }
+.studio .cm-editor .cm-review.is-range { align-self: stretch; width: 0; border-left: 2px solid var(--ac-solid); cursor: pointer; }
+.studio .cm-editor .cm-review.is-range.is-resolved { border-left-color: var(--ln2); }
+
+/* コメントスレッドカード */
+.review-thread { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--glass-surface); box-shadow: var(--shadow-card); }
+.review-thread.is-resolved { background: var(--bg0); }
+.review-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.review-where { height: calc(24px * var(--zoom)); padding: 0 6px; margin-left: -6px; font-size: var(--fs-s); color: var(--ac); }
+.review-status { font-size: var(--fs-s); color: var(--warn); }
+.review-status.is-lost { color: var(--mark); }
+.review-quote { margin: 0; padding: 4px 8px; border-radius: var(--r-s); background: var(--bg2); font-size: var(--fs-s); color: var(--ink2); overflow-wrap: anywhere; }
+.review-comment { display: flex; flex-direction: column; gap: 2px; }
+.review-meta { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-s); }
+.review-meta .spacer { flex: 1; }
+.review-time { color: var(--ink2); }
+.review-del, .review-edit { width: 20px; height: 20px; padding: 0; opacity: 0; align-self: center; }
+.review-comment:hover :is(.review-del, .review-edit), :is(.review-del, .review-edit):focus-visible { opacity: 1; }
+.review-body { margin: 0; font-size: var(--fs-m); white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-via { color: var(--ac); }
+/* テストプレイから添付されたスクリーンショット（クリックで全幅拡大） */
+.review-shot { display: block; width: min(240px, 100%); margin-top: 4px; border: var(--line) solid var(--ln); border-radius: var(--r-s); cursor: zoom-in; }
+.review-shot.is-large { width: 100%; cursor: zoom-out; }
+.review-resolved { margin: 0; font-size: var(--fs-s); color: var(--ink2); }
+.review-resolve { height: calc(24px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+.review-foot { display: flex; justify-content: flex-end; }
+.review-compose { display: flex; flex-direction: column; gap: 6px; }
+.review-input { width: 100%; min-height: 3.2em; resize: vertical; padding: 6px 8px; border: var(--line) solid var(--ln2); border-radius: 8px; background: var(--bg1); font-size: var(--fs-m); line-height: 1.6; }
+.review-compose-row { display: flex; justify-content: flex-end; gap: 6px; }
+.review-compose-row button { height: calc(28px * var(--zoom)); font-size: var(--fs-s); }
+
+/* シナリオ画面右ペインのコメントセクション */
+.review-pane-body { display: flex; flex-direction: column; gap: 8px; }
+.review-new { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: var(--line) solid var(--ac-line); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); }
+.review-new-at { font-size: var(--fs-s); color: var(--ink2); }
+
+/* コメント一覧画面サーフェス */
+.view-surface[data-view="reviews"] { overflow: hidden; }
+.reviews-view { height: 100%; }
+/* コメント一覧と右側 AI サイドパネルのグリッド配分（AI 開時は右 420px 列を追加） */
+.reviews-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pane-gap); height: 100%; min-height: 0; }
+.reviews-layout.has-ai { grid-template-columns: minmax(0, 1fr) min(420px, 46%); }
+.reviews-main { display: flex; flex-direction: column; gap: var(--pane-gap); min-width: 0; min-height: 0; }
+.reviews-bar { display: flex; align-items: center; gap: 8px; height: calc(48px * var(--zoom)); padding: 0 16px; border: var(--line) solid var(--ln2); border-radius: var(--r-xl); background: var(--glass-surface); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); box-shadow: var(--shadow-pane); }
+.reviews-bar .spacer { flex: 1; }
+.reviews-total { color: var(--ink2); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+.reviews-author-field { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); color: var(--ink2); }
+.reviews-author { width: 14rem; }
+.reviews-import { height: calc(28px * var(--zoom)); font-size: var(--fs-s); white-space: nowrap; }
+.reviews-scroll { flex: 1; min-height: 0; overflow: auto; padding: 16px 32px 48px; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); box-shadow: var(--shadow-pane); }
+.reviews-body { display: flex; flex-direction: column; gap: 12px; max-width: 960px; }
+.reviews-file { display: flex; flex-direction: column; gap: 8px; }
+.reviews-file-name { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: var(--fs-m); font-weight: 700; }
+.reviews-file-count { font-size: var(--fs-s); font-weight: 400; color: var(--ink2); }
+.reviews-empty { margin: 0; padding: 32px; text-align: center; color: var(--ink2); }
+
+/* プレビュー画面上へのピン留めコメント追加UI（stage-mark.tsx） */
+.stage-btn.stage-mark { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; }
+.stage-mark-kbd { padding: 0 5px; border: var(--line) solid var(--ln2); border-radius: var(--r-s); font: 400 var(--fs-s) var(--mono); color: var(--ink2); }
+.stage-btn.stage-mark[aria-pressed="true"] .stage-mark-kbd { border-color: var(--ac-line); color: var(--ac); }
+/* プレビュー幅が狭い場合はコメント追加ボタンをアイコンのみにする（panes/stage.tsx が is-wide を制御） */
+.stage:not(.is-wide) :is(.stage-mark-text, .stage-mark-kbd) { display: none; }
+.stage:not(.is-wide) .stage-btn.stage-mark { justify-content: center; width: calc(32px * var(--zoom)); padding: 0; }
+.stage-mark-layer { z-index: 6; touch-action: none; }
+/* フルスクリーン表示中はピン留めコメント追加 UI を非表示にする */
+.stage:fullscreen :is(.stage-mark, .stage-mark-layer, .stage-mark-tools, .stage-mark-svg, .stage-pin, .stage-pin-box, .stage-mark-rect), .stage-pseudo-fs :is(.stage-mark, .stage-mark-layer, .stage-mark-tools, .stage-mark-svg, .stage-pin, .stage-pin-box, .stage-mark-rect) { display: none; }
+.stage:has(.stage-away:not([hidden])) :is(.stage-mark-layer, .stage-mark-tools, .stage-mark-svg, .stage-pin, .stage-pin-box, .stage-mark-rect) { display: none; }
+.stage-mark-tools { position: absolute; top: 8px; right: 8px; z-index: 8; display: inline-flex; gap: 2px; padding: 2px; border: var(--line) solid var(--ln2); border-radius: var(--r-m); background: var(--bg-glass-strong); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-card); }
+.stage-mark-tool { height: calc(24px * var(--zoom)); padding: 0 8px; border: 0; border-radius: var(--r-s); background: transparent; font-size: var(--fs-s); color: var(--ink2); }
+.stage-mark-tool.on { background: var(--ac-solid); color: var(--on-solid); }
+.stage-mark-svg { position: absolute; inset: 0; z-index: 7; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.stage-arrow-halo { stroke: rgba(16, 16, 20, 0.88); stroke-width: 5.5; stroke-linecap: round; }
+.stage-arrow-line { stroke: #ffda60; stroke-width: 2.8; stroke-linecap: round; }
+.stage-arrow-line.is-new { stroke-dasharray: 6 4; }
+/* プレビュー上のコメントピン（左下角が指定座標を指し、ポインタイベントは背面レイヤーで処理） */
+.stage-pin { position: absolute; z-index: 7; display: grid; place-items: center; width: 22px; height: 22px; transform: translateY(-100%); border: var(--line) solid var(--on-solid); border-radius: 50% 50% 50% 2px; background: var(--ac-solid); color: var(--on-solid); font: 700 var(--fs-s) / 1 var(--body); font-variant-numeric: tabular-nums; pointer-events: none; }
+.stage-pin.is-in-box { left: -2px; top: -2px; transform: translate(-25%, -75%); }
+/* プレビュー上のドラッグ選択中および保存済みの矩形範囲枠 */
+.stage-mark-rect { position: absolute; z-index: 7; box-sizing: border-box; border: 2px dashed var(--ac-solid); outline: 1px solid rgba(255, 255, 255, 0.7); background: color-mix(in oklab, var(--ac-solid) 16%, transparent); border-radius: 3px; pointer-events: none; }
+.stage-pin-box { position: absolute; z-index: 7; box-sizing: border-box; border: 2px solid var(--ac-solid); outline: 1px solid rgba(255, 255, 255, 0.7); background: color-mix(in oklab, var(--ac-solid) 10%, transparent); border-radius: 3px; pointer-events: none; }
+.stage-pin-box.is-new { border-style: dashed; }
+.stage-mark-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: var(--line) solid var(--ac-line); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); }
+.stage-mark-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.stage-mark-head .spacer, .stage-mark-acts .spacer, .open-reviews .spacer { flex: 1; }
+.stage-mark-where { display: flex; flex-direction: column; flex: 1 1 180px; min-width: 0; overflow: hidden; }
+.stage-mark-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.stage-mark-where b { flex: none; font-weight: 600; white-space: nowrap; }
+.stage-mark-origin { flex: none; height: calc(22px * var(--zoom)); padding: 0 7px; border: var(--line) solid var(--ac-line); border-radius: var(--r-s); background: var(--ac-soft); font-size: var(--fs-s); color: var(--ac); white-space: nowrap; }
+.stage-mark-sub { font-size: var(--fs-s); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-mark-shot { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.stage-mark-input { width: 100%; min-height: calc(56px * var(--zoom)); resize: vertical; padding: 8px 10px; border: var(--line) solid var(--ln2); border-radius: var(--r-m); background: var(--bg0); font: inherit; font-size: var(--fs-m); line-height: 1.7; color: var(--ink); }
+.stage-mark-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.stage-mark-acts button { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 9px; font-size: var(--fs-s); white-space: nowrap; }
+.stage-mark-acts button .icon { width: 14px; height: 14px; }
+/* 該当行時点のミニステージサムネイルまたは添付スクリーンショット */
+.line-thumb { position: relative; display: inline-block; flex: none; width: 36px; height: 20px; border-radius: 3px; overflow: hidden; background: var(--stage); }
+.line-thumb.lg { width: 64px; height: 36px; border-radius: var(--r-s); }
+.line-thumb-stage { position: absolute; inset: 0; background: center / cover no-repeat; }
+.line-thumb-shot { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* プレビュー直下の未解決コメントチップ列 */
+.open-reviews { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.open-reviews-title { flex: none; font-weight: 600; white-space: nowrap; }
+.open-reviews-count { flex: none; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bg2); color: var(--ink2); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+.open-reviews-chips { flex: 1 1 240px; display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+.open-review { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 96px; height: calc(28px * var(--zoom)); padding: 0 8px 0 4px; border: var(--line) solid var(--ln2); border-radius: var(--r-m); background: transparent; font-size: var(--fs-s); color: var(--ink2); }
+.open-review:hover { border-color: var(--ac-line); color: var(--ink); }
+.open-review-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.open-reviews-fix { flex: none; height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); white-space: nowrap; }
+/* コメント通し番号バッジ（エディタ行・一覧・プレビュー上のピンで共通番号を表示） */
+.review-no { display: inline-grid; place-items: center; flex: none; min-width: 18px; height: 16px; padding: 0 4px; border-radius: var(--r-s); background: var(--ac-solid); color: var(--on-solid); font: 500 var(--fs-s) / 1 var(--body); font-variant-numeric: tabular-nums; }
+.review-no:empty { display: none; }
+
+/* コメント複数選択からの AI 修正依頼リスト（agents-comments.tsx） */
+.agents-comments { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.ai-col-home.is-comments > .agents-comments { flex: 1 1 0; padding: 12px 14px 10px; overflow: hidden; }
+.ai-col-home.is-comments .agents-comments-list { flex: 0 1 auto; min-height: calc(64px * var(--zoom)); overflow: auto; }
+.ai-col-home.is-comments > .agents-pane.list, .ai-col-home.is-comments > .ai-col-setup { display: none; }
+.agents-comments-head, .agents-comments-opts { display: flex; align-items: center; gap: 8px; }
+.agents-comments .spacer { flex: 1; }
+.agents-comments-title { font-weight: 600; }
+.agents-comments-list { margin: 0; padding: 0; list-style: none; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); }
+.agents-comment { display: grid; grid-template-columns: 16px 64px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 8px 10px; border-bottom: var(--line) solid var(--ln); }
+.agents-comment:last-child { border-bottom: 0; }
+.agents-comment > .agents-cb { margin-top: 3px; }
+.agents-comment.off .agents-comment-body, .agents-comment.off .line-thumb { opacity: 0.55; }
+.agents-comment-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.agents-comment-where { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-s); }
+.agents-comment-line { height: auto; padding: 0; font-size: var(--fs-s); color: var(--ink); }
+.agents-comment-line:hover { color: var(--ac); background: transparent; }
+.agents-comment-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agents-comments-opts { font-size: var(--fs-s); color: var(--ink2); }
+.agents-comments-opt { display: inline-flex; align-items: center; gap: 6px; }
+
+/* コメント画面の選択操作バーとフィルタ行（reviews-view.tsx） */
+.reviews-selbar { display: flex; align-items: center; gap: 8px; min-height: calc(40px * var(--zoom)); padding: 6px 12px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg1); box-shadow: var(--shadow-card); }
+.reviews-selbar.on { border-color: var(--ac-line); background: var(--ac-soft); }
+.reviews-selbar .spacer, .reviews-acts .spacer { flex: 1; }
+.reviews-selbar-count { color: var(--ac); font-weight: 600; white-space: nowrap; }
+.reviews-selbar button { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); font-size: var(--fs-s); white-space: nowrap; }
+.reviews-selbar button .icon { width: 14px; height: 14px; }
+.reviews-table { border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); overflow: hidden; }
+.review-thread.reviews-row { display: grid; grid-template-columns: 16px 96px minmax(0, 1fr); gap: 0 12px; align-items: start; padding: 12px 14px; border: 0; border-bottom: var(--line) solid var(--ln); border-radius: 0; background: transparent; }
+.review-thread.reviews-row:last-child { border-bottom: 0; }
+.review-thread.reviews-row.on { background: var(--ac-soft); }
+.review-thread.reviews-row.is-resolved { background: var(--bg0); }
+.reviews-check { display: inline-grid; padding-top: 2px; }
+.reviews-shot { display: block; width: 96px; height: 54px; border-radius: var(--r-s); overflow: hidden; background: var(--bg3); }
+.reviews-shot-button { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: zoom-in; }
+.reviews-shot-button[aria-expanded="true"] { cursor: zoom-out; }
+.reviews-shot-button img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reviews-content { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.reviews-row .review-meta.has-lead { align-items: center; }
+.reviews-row .review-where { flex: none; margin-left: 0; padding: 0; color: var(--ink); }
+.reviews-row .review-where:hover { color: var(--ac); background: transparent; }
+.reviews-quote { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); }
+.reviews-row .review-meta > b, .reviews-row .review-time, .reviews-row .review-via { flex: none; white-space: nowrap; }
+.reviews-row .review-meta > b { font-weight: 400; color: var(--ink2); }
+.reviews-row .review-via { color: var(--ink2); }
+.reviews-row .review-comment + .review-comment { margin-top: 4px; padding-left: 12px; border-left: var(--line) solid var(--ln2); }
+.reviews-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: -8px; }
+.reviews-acts > button { height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+.reviews-acts > .reviews-asking { margin-left: 8px; }
+.reviews-fix { color: var(--ac); }
+.reviews-reply { margin-top: 4px; }
+/* サブ画面右側に並べる AI サイドパネル枠（ai-column.tsx の AiSide） */
+.ai-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); box-shadow: var(--shadow-pane); overflow: hidden; }
+.ai-side-head { display: flex; align-items: center; gap: 8px; flex: none; height: calc(48px * var(--zoom)); padding: 0 12px 0 16px; border-bottom: var(--line) solid var(--ln); }
+.ai-side-head > .icon { width: 16px; height: 16px; color: var(--ac); }
+.ai-side-head .spacer { flex: 1; }
+.ai-side-title { font-weight: 600; }
+.ai-side-head button:not(.icon-btn) { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+.ai-side-head button .icon { width: 14px; height: 14px; }
+.ai-side > .ai-col { flex: 1 1 0; border-top: 0; }

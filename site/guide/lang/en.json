@@ -1,0 +1,291 @@
+{
+  "language": "en",
+  "speakers": {
+    "栞": "Shiori"
+  },
+  "lines": {
+    "start:ld63e2f94": {
+      "source": "「はじめまして。案内役の{r 栞|しおり}です」",
+      "text": "“Nice to meet you. I'm Shiori, and I'll be your guide.”",
+      "speaker": "栞"
+    },
+    "start:l6086b1fd": {
+      "source": "「いま動いているこの画面も、Liminalia で作った小さなゲームなんです」",
+      "text": "“This screen you're looking at is a little game made with Liminalia, too.”",
+      "speaker": "栞"
+    },
+    "start:l70df6941": {
+      "source": "「わたしが話していることは、こんなふうにテキストで書いてあります」",
+      "text": "“Everything I say is written as text, like this.”",
+      "speaker": "栞"
+    },
+    "start:l36b4a35f": {
+      "source": "「@ で始まる行がコマンドで、名前と「」の行が台詞。一行が、一回のクリックです」",
+      "text": "“Lines that start with @ are commands, and a name followed by 「」 is dialogue. One line is one click.”",
+      "speaker": "栞"
+    },
+    "start:lad9d1eb3": {
+      "source": "「どこから見ていきましょうか」",
+      "text": "“Where shall we start?”",
+      "speaker": "栞"
+    },
+    "start:c8bbba458": {
+      "source": "シナリオの書き方",
+      "text": "Writing scenarios",
+      "speaker": "choice"
+    },
+    "start:c112314eb": {
+      "source": "立ち絵と表情",
+      "text": "Sprites and expressions",
+      "speaker": "choice"
+    },
+    "start:cd361896e": {
+      "source": "演出と音",
+      "text": "Effects and sound",
+      "speaker": "choice"
+    },
+    "start:c79dd07d7": {
+      "source": "選択肢と分岐",
+      "text": "Choices and branching",
+      "speaker": "choice"
+    },
+    "start:ce2931f0e": {
+      "source": "システム画面",
+      "text": "System screens",
+      "speaker": "choice"
+    },
+    "start:c6c73ede3": {
+      "source": "書き出しと配布",
+      "text": "Export and distribution",
+      "speaker": "choice"
+    },
+    "start:ccded44ad": {
+      "source": "おしまいにする",
+      "text": "That's all for now",
+      "speaker": "choice"
+    },
+    "start:l462ffa06": {
+      "source": "「文字の飾りは、本文の中にそのまま書きます」",
+      "text": "“Text decoration goes right into the text.”",
+      "speaker": "栞"
+    },
+    "start:l222bb899": {
+      "source": "「名前には{r 栞|しおり}とルビを振って、大事なところには{dot 傍点}を打って」",
+      "text": "“I can put ruby over my name, {r 栞|Shiori}, and emphasis dots over Japanese text, like {dot 傍点}.”",
+      "speaker": "栞"
+    },
+    "start:lc99c169d": {
+      "source": "「{fx wave ゆらゆら揺れる文字}も、{c #ff9592 色の変わる文字}も、{b 太字}も同じ書き方です」",
+      "text": "“{fx wave Wavy text}, {c #ff9592 colored text} and {b bold} are all written the same way.”",
+      "speaker": "栞"
+    },
+    "start:l863845cd": {
+      "source": "「書いたシナリオは、遊ぶ前にチェックできます」",
+      "text": "“You can check what you've written before you play it.”",
+      "speaker": "栞"
+    },
+    "start:l8feb8f4d": {
+      "source": "「無いラベルへ飛ぼうとしていたり、無い表情を指していたりすると、行の位置と修正案を教えてくれます」",
+      "text": "“If a line jumps to a label that doesn't exist or asks for an expression that isn't there, you're told which line it is and how to fix it.”",
+      "speaker": "栞"
+    },
+    "start:l29ca07ec": {
+      "source": "「AI に書いてもらったシナリオも、そのまま確かめられるんですよ」",
+      "text": "“Scenarios an AI wrote for you can be checked the same way.”",
+      "speaker": "栞"
+    },
+    "start:lc710fe25": {
+      "source": "「ほかも見てみますか？」",
+      "text": "“Shall we look at something else?”",
+      "speaker": "栞",
+      "contexts": {
+        "writing": "",
+        "chara": "",
+        "effects": "",
+        "drink": "",
+        "system": "",
+        "export": ""
+      }
+    },
+    "start:la46b270a": {
+      "source": "「立ち絵は、名前と表情で指すだけです」",
+      "text": "“For sprites, you just give a name and an expression.”",
+      "speaker": "栞"
+    },
+    "start:l29ee8cde": {
+      "source": "「驚いてみたり」",
+      "text": "“I can look surprised…”",
+      "speaker": "栞"
+    },
+    "start:ldf213bba": {
+      "source": "「困ってみたり。表情を替えるのも一行です」",
+      "text": "“…or troubled. Changing expressions takes just one line.”",
+      "speaker": "栞"
+    },
+    "start:lb7c50446": {
+      "source": "「立ち位置を変えると、するっと動きます」",
+      "text": "“Change my position, and I glide right over.”",
+      "speaker": "栞"
+    },
+    "start:l3f94b530": {
+      "source": "「夜の場面なら、立ち絵の色調も合わせられます」",
+      "text": "“For a night scene, the sprite's tone can match, too.”",
+      "speaker": "栞"
+    },
+    "start:le755fc51": {
+      "source": "「背景をぼかして、わたしにピントを合わせることも」",
+      "text": "“You can also blur the background and bring me into focus.”",
+      "speaker": "栞"
+    },
+    "start:leeb7f6f4": {
+      "source": "「目や口を重ねるパーツ合成の立ち絵も、PSD からそのまま作れます」",
+      "text": "“Layered sprites, with eyes and mouths stacked on top, can be made straight from a PSD file.”",
+      "speaker": "栞"
+    },
+    "start:lc312b145": {
+      "source": "「演出も、いくつか動かしてみますね」",
+      "text": "“Let me show you a few effects.”",
+      "speaker": "栞"
+    },
+    "start:l403963ea": {
+      "source": "「背景は、ワイプやルール画像で切り替えられます」",
+      "text": "“Backgrounds can change with wipes and rule images.”",
+      "speaker": "栞"
+    },
+    "start:le333021e": {
+      "source": "「画面を揺らしたり」",
+      "text": "“I can shake the screen…”",
+      "speaker": "栞"
+    },
+    "start:lc1835e46": {
+      "source": "「カメラで寄ったり」",
+      "text": "“…zoom in with the camera…”",
+      "speaker": "栞"
+    },
+    "start:l335dc51a": {
+      "source": "「雪を降らせたり」",
+      "text": "“…make it snow…”",
+      "speaker": "栞"
+    },
+    "start:l0308ca43": {
+      "source": "「水面のように揺らしたり。この揺れは WebGL のシェーダーで、自分で書いたシェーダーも使えます」",
+      "text": "“…or make it ripple like water. This ripple is a WebGL shader, and you can use shaders you write yourself.”",
+      "speaker": "栞"
+    },
+    "start:ldb95bb4f": {
+      "source": "「音も一行です。BGM は前奏つきのループや、曲どうしのクロスフェードもできます」",
+      "text": "“Sound takes one line, too. BGM can loop after an intro and crossfade from one track to the next.”",
+      "speaker": "栞"
+    },
+    "start:lfe6c9dc4": {
+      "source": "「選択肢は、行を並べるだけです。ためしに選んでみてください」",
+      "text": "“Choices are just lines in a list. Go ahead and pick one.”",
+      "speaker": "栞"
+    },
+    "start:c38eca427": {
+      "source": "紅茶にする",
+      "text": "Tea, please",
+      "speaker": "choice"
+    },
+    "start:c89ee10cd": {
+      "source": "コーヒーにする",
+      "text": "Coffee, please",
+      "speaker": "choice"
+    },
+    "start:cfd8303e5": {
+      "source": "まだ決められない",
+      "text": "I can't decide yet",
+      "speaker": "choice"
+    },
+    "start:a2ea8f0c2": {
+      "source": "紅茶",
+      "text": "Tea",
+      "note": "@set game.drink"
+    },
+    "start:ae461ee2c": {
+      "source": "コーヒー",
+      "text": "Coffee",
+      "note": "@set game.drink"
+    },
+    "start:l181f1275": {
+      "source": "「{= game.drink}ですね。選んだものは変数に入るので、あとの場面でも使えます」",
+      "text": "“{= game.drink} it is. What you pick goes into a variable, so later scenes can use it too.”",
+      "speaker": "栞"
+    },
+    "start:l5efec63b": {
+      "source": "「さっきの選択肢には、残り時間のバーがありました。時間が切れると、決めておいた方を選びます」",
+      "text": "“Those choices had a bar showing the time left. When time runs out, the one set in advance is picked.”",
+      "speaker": "栞"
+    },
+    "start:l5251894d": {
+      "source": "「三つめは選べない選択肢です。条件を満たすまで、隠さずに見せておけます」",
+      "text": "“The third one couldn't be picked. Until its condition is met, it can stay on screen instead of being hidden.”",
+      "speaker": "栞"
+    },
+    "start:l5873c389": {
+      "source": "「セーブ、ロード、バックログ、コンフィグ。どれもエンジンに最初から入っています」",
+      "text": "“Save, load, the log and settings all come built into the engine.”",
+      "speaker": "栞"
+    },
+    "start:l07af376a": {
+      "source": "「右クリックか、下のクイックメニューから開けます。コンフィグを開いてみますね。閉じると続きます」",
+      "text": "“Open them with a right-click or from the quick menu at the bottom. I'll open Settings now. Close it to continue.”",
+      "speaker": "栞"
+    },
+    "start:l7cee471f": {
+      "source": "「テキスト速度や音量のほかに、色覚の補正や、キーとゲームパッドの割り当てもあります」",
+      "text": "“Besides text speed and volume, there's color vision correction and key and gamepad bindings.”",
+      "speaker": "栞"
+    },
+    "start:l05cdbd57": {
+      "source": "「セーブにはメモを付けたり、上書きされないように守ったりもできます」",
+      "text": "“Saves can have notes, and you can protect them from being overwritten.”",
+      "speaker": "栞"
+    },
+    "start:le1970593": {
+      "source": "「作品に合わせて、画面ごと差し替えることもできますよ」",
+      "text": "“You can even replace whole screens to suit your game.”",
+      "speaker": "栞"
+    },
+    "start:lb743749c": {
+      "source": "「できた作品は、ブラウザ、Mac、Windows、Linux、Android、iOS に書き出せます」",
+      "text": "“Finished games can be exported for the browser, Mac, Windows, Linux, Android and iOS.”",
+      "speaker": "栞"
+    },
+    "start:l15013303": {
+      "source": "「このページのゲームも、ブラウザ向けに書き出したものです」",
+      "text": "“The game on this page was exported for the browser, too.”",
+      "speaker": "栞"
+    },
+    "start:l3cc342c9": {
+      "source": "「あとで直したところは、前の書き出しとの違いだけをパッチにして配れます」",
+      "text": "“When you fix something later, you can ship just the difference from the last export as a patch.”",
+      "speaker": "栞"
+    },
+    "start:l86361a56": {
+      "source": "「署名やインストーラー、Steam の実績まで、書き出しのところでまとめて面倒を見ます」",
+      "text": "“Signing, installers, even Steam achievements: export takes care of them all.”",
+      "speaker": "栞"
+    },
+    "start:l8b0d7d0d": {
+      "source": "「ご案内はここまでです。くわしいことは、このページのドキュメントとコマンドリファレンスにまとめてあります」",
+      "text": "“That's the end of the tour. You'll find the details in the docs and the command reference on this site.”",
+      "speaker": "栞"
+    },
+    "start:l582c5ba1": {
+      "source": "「あなたの物語ができあがるのを、楽しみにしていますね」",
+      "text": "“I'm looking forward to seeing your story come to life.”",
+      "speaker": "栞"
+    },
+    "start:c6611076b": {
+      "source": "はじめから見る",
+      "text": "Start the tour again",
+      "speaker": "choice"
+    },
+    "liminalia.json:t8e02c32a": {
+      "source": "Liminalia のご案内",
+      "text": "A tour of Liminalia",
+      "note": "title"
+    }
+  }
+}

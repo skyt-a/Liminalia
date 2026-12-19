@@ -1,0 +1,75 @@
+---
+/**
+ * トップページで遊べる案内のゲーム（guide/）のシナリオを、ファイルごとに行番号を付けて出す。
+ * /play/ の下に置かないのは、/play/ のゲームの Service Worker がその下のページへの移動を受け、ゲームの index.html として控えてしまうため。
+ */
+import Base from "../layouts/Base.astro";
+
+const files = Object.entries(import.meta.glob<string>("../../guide/scenario/**/*.lim", { query: "?raw", import: "default", eager: true }))
+  .map(([path, text]) => ({ name: path.slice(path.indexOf("scenario/")), lines: text.replace(/\n$/, "").split("\n") }))
+  .sort((a, b) => (a.name === "scenario/start.lim" ? -1 : b.name === "scenario/start.lim" ? 1 : a.name.localeCompare(b.name)));
+
+const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+/** 一行の色分け（コメント、ラベル、コマンド、ジャンプ先、本文の中の書き方）。 */
+function highlight(line: string): string {
+  const html = esc(line);
+  if (/^\s*\/\//.test(line)) return `<span class="cm">${html}</span>`;
+  if (/^# /.test(line)) return `<span class="label">${html}</span>`;
+  return html
+    .replace(/^(\s*)(@[\w-]+)/, (_, sp, m) => `${sp}<span class="kw">${m}</span>`)
+    .replace(/(-&gt; )(#[\w-]+)/, (_, arrow, m) => `${arrow}<span class="label">${m}</span>`)
+    .replace(/(@(?:jump|call)<\/span> )(#[\w-]+)/, (_, cmd, m) => `${cmd}<span class="label">${m}</span>`)
+    .replace(/\{[^{}]*\}/g, (m) => `<span class="inline">${m}</span>`);
+}
+---
+<Base title="案内ゲームのシナリオ" description="トップページで遊べる案内ゲーム「Liminalia のご案内」のシナリオソース。プロジェクト内の .lim ファイルを行番号付きでそのまま掲載しています。">
+  <div class="wrap page">
+    <h1 class="page-title">案内ゲームのシナリオ</h1>
+    <p class="lead">トップページで遊べる「Liminalia のご案内」のシナリオです。プロジェクトの <code>scenario</code> フォルダにある <code>.lim</code> ファイルを行番号付きでそのまま掲載しています。</p>
+    <p class="lead"><code>@code</code> と <code>@code-off</code> はこのゲーム専用のプラグインコマンドで、画面左上のシナリオ見本の表示と非表示を切り替えます。ほかのコマンドは<a href="/reference/">コマンドリファレンス</a>を参照してください。</p>
+    <p class="btns"><a class="btn" href="/#play">トップページで遊ぶ</a><a class="btn" href="/play/index.html">大きい画面で遊ぶ</a></p>
+    {files.map((f) => (
+      <section class="file" aria-labelledby={`file-${f.name}`}>
+        <h2 class="file-name" id={`file-${f.name}`}>{f.name}<span>{f.lines.length} 行</span></h2>
+        <div class="code-wrap" data-no-copy>
+          <pre class="src"><code>{f.lines.map((line) => <span class="row"><span set:html={highlight(line)} /></span>)}</code></pre>
+          <button type="button" class="copy-btn">コピー</button>
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+<script>
+  // コピーは行ごとの中身をつなぐ（行番号は CSS で付けているので入らない。空の行も残す）
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".file .copy-btn")) {
+    button.addEventListener("click", async () => {
+      const rows = button.parentElement!.querySelectorAll(".row");
+      try {
+        await navigator.clipboard.writeText(Array.from(rows, (r) => r.textContent).join("\n"));
+        button.textContent = "コピーしました";
+      } catch {
+        button.textContent = "コピーできませんでした";
+      }
+      setTimeout(() => (button.textContent = "コピー"), 1600);
+    });
+  }
+</script>
+<style>
+  .lead code { font-size: 0.9em; }
+  .btns { margin-top: 32px; }
+  .file { margin-top: 56px; }
+  .file-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; font-family: var(--mono); font-size: var(--fs-m); font-weight: 400; overflow-wrap: anywhere; }
+  .file-name span { font-family: var(--font); font-size: var(--fs-s); color: var(--mauve-11); }
+  /* 長い行は横に流さず折り返し、折り返した続きは本文の位置にそろえる。行番号は CSS で付ける（コピーしたときに入らない） */
+  .src { padding-inline: 16px 24px; overflow-x: visible; counter-reset: line; }
+  .row { display: grid; grid-template-columns: 4ch minmax(0, 1fr); column-gap: 2ch; white-space: pre-wrap; overflow-wrap: anywhere; counter-increment: line; }
+  .row::before { content: counter(line); color: var(--mauve-11); text-align: right; font-variant-numeric: tabular-nums; }
+  .src :global(.cm) { color: var(--mauve-11); }
+  .src :global(.kw) { color: var(--violet-11); }
+  .src :global(.label) { color: var(--teal-11); }
+  .src :global(.inline) { color: var(--blue-11); }
+  @media (max-width: 600px) {
+    .src { padding-inline: 8px 12px; }
+    .row { grid-template-columns: 3ch minmax(0, 1fr); column-gap: 1.5ch; }
+  }
+</style>

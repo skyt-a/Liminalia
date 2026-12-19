@@ -1,0 +1,18 @@
+---
+/** やりたいこと別の英語版の一覧（/en/guide/#howto-title へ統合）。 */
+import Base from "../../../layouts/Base.astro";
+const target = "/en/guide/#howto-title";
+---
+<Base title="How-to guides" current="/en/guide/" lang="en" noindex description="How-to guides have moved to the Guide page.">
+  <div class="wrap page">
+    <h1 class="page-title">Moving to the Guide page</h1>
+    <p class="lead">How-to guides are now listed on the Guide page. If you are not redirected automatically, open the link below.</p>
+    <p class="btns"><a class="btn primary" href={target}>Open Guide (How-to guides)</a></p>
+  </div>
+  <script is:inline define:vars={{ target }}>
+    location.replace(target);
+  </script>
+</Base>
+<style>
+  .btns { margin-top: 24px; }
+</style>

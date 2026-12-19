@@ -1,0 +1,60 @@
+---
+/** 移行ガイドのページの枠（左に移行ガイドの一覧、中に本文）。英語版（lang="en"）は /en/migrate/ の下。 */
+import Base from "../layouts/Base.astro";
+import SideNav from "./SideNav.astro";
+import { localePath, type Lang } from "../i18n/ui";
+
+export const MIGRATE_PAGES = [
+  { path: "/migrate/", title: "移行ガイド", titleEn: "Migration guide" },
+  { path: "/migrate/tyrano/", title: "TyranoScript から移行する", titleEn: "Moving from TyranoScript" },
+  { path: "/migrate/renpy/", title: "Ren'Py から移行する", titleEn: "Moving from Ren'Py" },
+  { path: "/migrate/ink-yarn/", title: "Ink、Yarn Spinner から移行する", titleEn: "Moving from Ink and Yarn Spinner" },
+  { path: "/migrate/twine/", title: "Twine から移行する", titleEn: "Moving from Twine" },
+] as const;
+
+interface Props {
+  /** 日本語版の道筋（英語版でも同じ値を渡す）。 */
+  path: (typeof MIGRATE_PAGES)[number]["path"];
+  description: string;
+  lang?: Lang;
+}
+const { path, description, lang = "ja" } = Astro.props;
+const en = lang === "en";
+const T = en ? { guide: "Migration guide", next: "Next page", nextLabel: "Next page" } : { guide: "移行ガイド", next: "次のページ", nextLabel: "次のページ" };
+const pages = MIGRATE_PAGES.map((p) => ({ path: localePath(lang, p.path), key: p.path, title: en ? p.titleEn : p.title }));
+const page = pages.find((p) => p.key === path)!;
+const at = pages.indexOf(page);
+const next = pages[at + 1];
+const top = localePath(lang, "/migrate/");
+---
+<Base title={path === "/migrate/" ? page.title : `${page.title} | ${T.guide}`} description={description} lang={lang}>
+  <div class="wrap page doc-page">
+    <div class="doc-layout">
+      <SideNav label={T.guide} current={page.title} href={top}>
+        <ul>
+          {pages.map((p) => <li><a href={p.path} aria-current={p.key === path ? "page" : undefined}>{p.title}</a></li>)}
+        </ul>
+      </SideNav>
+      <article class="prose migrate">
+        {path !== "/migrate/" && <p class="crumbs"><a href={top}>{T.guide}</a></p>}
+        <h1>{page.title}</h1>
+        <div class="doc-body"><slot /></div>
+        {next && (
+          <nav class="pager" aria-label={T.nextLabel}>
+            <span />
+            <a class="pager-link next" href={next.path}><span>{T.next}</span>{next.title}</a>
+          </nav>
+        )}
+      </article>
+    </div>
+  </div>
+</Base>
+<style>
+  .crumbs { margin-bottom: 4px !important; }
+  .migrate :global(h2) { scroll-margin-top: 96px; }
+  .migrate :global(.pair) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .migrate :global(.pair figure) { min-width: 0; }
+  .migrate :global(.pair pre) { margin-top: 0; height: 100%; }
+  .migrate :global(.pair figcaption) { margin: 0 0 4px; }
+  @media (max-width: 760px) { .migrate :global(.pair) { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,70 @@
+---
+/**
+ * チュートリアルの一覧の英語版（日本語版 pages/tutorial/index.astro と同じ構成と見た目）。章は src/content/en/tutorial。
+ * 英語の章がまだ無いあいだは、章の一覧を出さずに日本語版へ案内する（章が増えれば自動で出る）。ゲームは lang=en で英語の訳で始める。
+ */
+import Base from "../../../layouts/Base.astro";
+import { chapters } from "../../../data/chapters";
+const list = await chapters("tutorial", "en");
+const first = list[0];
+// チュートリアルで作るゲームの英語の題（英語の章と合わせる）
+const GAME = "Shiori of the Library";
+---
+<Base title="Tutorial" current="/en/tutorial/" lang="en" description="Learn Liminalia Studio by making a short visual novel from start to finish.">
+  <div class="wrap page">
+    <div class="intro">
+      <div>
+        <h1 class="page-title">Tutorial</h1>
+        <p class="lead">Make a short game, “{GAME}”, from an empty project{list.length > 0 && ` in ${list.length} chapters`}. On the right is the game you'll end up with.</p>
+        <p class="btns">{first ? <a class="btn primary" href={`/en/tutorial/${first.slug}/`}>Start with chapter 1</a> : <a class="btn primary" href="/tutorial/" hreflang="ja">Read the tutorial in Japanese</a>}<a class="btn" href="/play-tutorial/index.html?lang=en">Play the finished game</a></p>
+        <p class="prerelease">Liminalia Studio is in beta. You can get it from the <a href="/en/download/">Download</a> page.</p>
+      </div>
+      <img class="intro-shot" src="/shots/en/g4-smile.webp" srcset="/shots/w900/en/g4-smile.webp 900w, /shots/en/g4-smile.webp 1800w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" alt={`A screen from the finished game, “${GAME}”`} width="1800" height="1013" fetchpriority="high" decoding="async" />
+    </div>
+    <nav class="doc-pillars" aria-label="Switch documentation section">
+      <a href="/en/tutorial/" aria-current="page">Tutorial</a>
+      <a href="/en/guide/">Studio guide</a>
+      <a href="/en/reference/">Command reference</a>
+      <a href="/en/docs/">Technical docs</a>
+    </nav>
+    {list.length === 0 && <p class="pending">The chapters are being translated into English. Until they're ready, the <a href="/tutorial/" hreflang="ja">Japanese tutorial</a> has every chapter.</p>}
+    <ol class="toc">
+      {list.map((c) => (
+        <li>
+          <a href={`/en/tutorial/${c.slug}/`}>
+            <span class="num">{String(c.number).padStart(2, "0")}</span>
+            <span class="text"><b>{c.title}</b><span class="sum">{c.summary}</span></span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>
+<style>
+  .intro { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 32px 56px; align-items: center; }
+  .intro .lead { max-width: 32em; }
+  .btns { gap: 10px; margin-top: 24px; }
+  .btns .btn { min-height: 48px; padding: 0 28px; }
+  .prerelease { display: flex; gap: 10px; align-items: baseline; max-width: 32em; margin-top: 20px; font-size: 14px; color: var(--sub); }
+  .prerelease::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); transform: translateY(-1px); }
+  .intro-shot { display: block; width: 100%; height: auto; border-radius: var(--r-big); border: var(--line) solid var(--hair); box-shadow: 0 32px 72px -32px rgba(47, 38, 95, 0.55); }
+
+  .toc { list-style: none; margin: 36px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .toc a { display: grid; grid-template-columns: clamp(56px, 8vw, 108px) minmax(0, 1fr) auto; gap: 0 24px; align-items: center; padding: 20px 24px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); text-decoration: none; transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .toc a:hover { border-color: var(--fill); background: var(--bg2); box-shadow: var(--card-shadow); }
+    .toc a:hover b { color: var(--acc); }
+    .toc a:hover .arrow { transform: translateX(4px); color: var(--acc); }
+  }
+  .toc a:active { border-color: var(--fill); }
+  .num { font: clamp(24px, 3vw, 36px)/1 var(--mono); color: var(--acc); font-variant-numeric: tabular-nums; }
+  .text { min-width: 0; }
+  .toc b { display: block; font-size: clamp(17px, 1.8vw, 21px); font-weight: 900; line-height: 1.45; transition: color 160ms var(--ease-out); }
+  .sum { display: block; margin-top: 3px; color: var(--sub); font-size: 15px; }
+  .arrow { color: var(--sub); font-size: 18px; transition: transform 160ms var(--ease-out), color 160ms var(--ease-out); }
+  .pending { margin-top: 40px; color: var(--sub); }
+  @media (max-width: 760px) {
+    .toc a { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0 12px; padding: 16px 18px; }
+  }
+</style>

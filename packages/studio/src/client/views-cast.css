@@ -1,0 +1,259 @@
+/* キャラクター画面専用スタイル（色・サイズ変数は style.css のトークンを参照） */
+
+/*
+ * キャラクター画面（character-view.tsx）。左にキャラクター一覧、中央にヘッダー行と設定本体（テーマカラーのヒーロー領域＋下部の表情差分群）、
+ * 右に AI サイドパネル（開いている間のみ）を配置する。キャラクター色は cast.json の color（--who / --who-soft、未設定時はグレー）を使う。
+ */
+.chars-view { display: flex; flex-direction: column; height: 100%; }
+.chars-bar { display: flex; align-items: center; gap: 8px; height: calc(48px * var(--zoom)); padding: 0 16px; border-bottom: var(--line) solid var(--ln); background: var(--glass-surface); }
+.chars-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pane-gap); }
+.chars-layout.has-ai { grid-template-columns: minmax(0, 1fr) min(420px, 46%); }
+.chars-main { position: relative; min-width: 0; min-height: 0; --chars-list: clamp(204px, 16vw, 260px); display: grid; grid-template-columns: var(--chars-list) minmax(0, 1fr); gap: var(--pane-gap); }
+.chars-main > .splitter-left { left: var(--chars-list); }
+/* 「位置」モード中は左一覧を隠して Caster 埋め込み画面を全幅表示する（Caster 自身が一覧を持つため） */
+.chars-main.is-position { grid-template-columns: minmax(0, 1fr); }
+.chars-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); box-shadow: var(--shadow-pane); overflow: hidden; }
+.chars-right > .chars-body, .chars-position { flex: 1; min-height: 0; }
+.chars-list[hidden], .chars-body[hidden], .chars-position[hidden] { display: none; }
+.chars-bar .spacer { flex: 1; }
+.chars-bar .page-title { min-width: 0; margin: 0 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ヘッダーの「○○に聞く」および「変更履歴」小型ボタン */
+.chars-bar > button.chars-ask { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); font-weight: 400; }
+.chars-bar > button.chars-ask:hover { border-color: var(--ac-solid); background: var(--ac-soft); }
+.chars-ask .icon { width: 14px; height: 14px; }
+.chars-bar > button.chars-history { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); font-weight: 400; }
+.chars-list-head { flex: none; display: flex; align-items: center; gap: 8px; height: calc(32px * var(--zoom)); margin-bottom: 6px; padding-left: 8px; }
+.chars-list-title { margin-right: auto; font-weight: 700; white-space: nowrap; }
+
+/* 左ペイン一覧（40px 丸型顔アイコンと名前・台詞件数行） */
+.chars-list { overflow: auto; padding: 10px 8px; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); box-shadow: var(--shadow-pane); display: flex; flex-direction: column; gap: 2px; }
+.chars-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center; height: auto; padding: 6px; border: 0; border-radius: var(--r-l); background: transparent; text-align: left; line-height: 1.4; }
+.chars-item:hover { background: var(--bg2); }
+.chars-item.on { background: var(--ac-soft); }
+.chars-item .face { grid-row: span 2; }
+.chars-name { font-size: var(--fs-m); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chars-item.on .chars-name { color: var(--ac); }
+.chars-note { display: flex; flex-wrap: wrap; column-gap: 0.5em; min-width: 0; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); }
+.chars-note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chars-sort { flex: 0 1 auto; min-width: 0; height: calc(28px * var(--zoom)); margin: 0; font-size: var(--fs-s); }
+.chars-add { flex: none; align-self: flex-start; height: calc(28px * var(--zoom)); margin: 12px 4px 0; padding: 0 10px; font-size: var(--fs-s); }
+.chars-list > .chars-add-input { flex: none; width: 100%; height: 52px; margin-top: 8px; border-radius: var(--r-l); }
+.chars-empty { margin: 0; padding: 24px; color: var(--ink2); }
+
+/* 設定パネル本体: 上部ヒーロー領域にのみテーマカラー背景を敷き、下部に表情差分グリッドと各詳細セクションを並べる */
+.chars-body { overflow: auto; background: transparent; container-type: inline-size; }
+/* コンテナ幅 560px 以下（右 AI サイドパネル展開時など）では立ち絵プレビューと入力項目を上下積みにする */
+@container (max-width: 560px) {
+  .chars-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+  .chars-stand { height: 220px; }
+  .chars-sections { padding: 16px; }
+}
+.chars-box { display: flex; flex-direction: column; min-height: 100%; }
+.chars-hero { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; padding: 24px 28px; border-bottom: var(--line) solid var(--ln); background: radial-gradient(ellipse at 14% 20%, color-mix(in oklab, var(--who, var(--ac-solid)) 24%, transparent), transparent 64%), var(--glass-surface); }
+.chars-stand { height: 300px; display: flex; align-items: flex-end; justify-content: center; border: var(--line) solid var(--ln); border-radius: var(--r-l); overflow: hidden; background: linear-gradient(180deg, color-mix(in oklab, var(--who, var(--ink2)) 16%, var(--bg2)), color-mix(in oklab, var(--who, var(--ink2)) 28%, var(--bg1))); box-shadow: var(--shadow-card); }
+.chars-stand img { display: block; max-width: 100%; height: 96%; object-fit: contain; object-position: bottom; }
+.chars-stand-empty { align-self: center; padding: 0 12px; font-size: var(--fs-s); color: var(--ink2); text-align: center; }
+.chars-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.chars-fields.chars-hero-row { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+/* テーマカラー入力はコンパクト幅とし、既定立ち絵セット選択に残りの横幅を割り当てる */
+.chars-fields.chars-hero-row.is-color { display: flex; flex-wrap: wrap; }
+.chars-fields.chars-hero-row.is-color > .chars-field { flex: 1 1 200px; }
+.chars-fields.chars-hero-row.is-color > .chars-field:first-child { flex: 0 1 200px; min-width: 140px; }
+.chars-sections { display: flex; flex-direction: column; gap: 24px; min-width: 0; padding: 20px 28px 32px; }
+.chars-soft { font-size: var(--fs-s); color: var(--ink2); font-weight: 400; }
+
+/* フォーム項目グリッド（上段 12px ラベル、下段 32px 高の入力コントロール） */
+.chars-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.chars-fields-fill { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin-bottom: 12px; }
+.chars-fields-wide { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.chars-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.chars-label { font-size: var(--fs-s); color: var(--ink2); }
+.chars-value { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: calc(32px * var(--zoom)); padding: 0 4px 0 12px; border: var(--line) solid var(--ln2); border-radius: 8px; background: var(--bg1); }
+.chars-value > .chars-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chars-value > select { flex: 1; min-width: 0; height: calc(30px * var(--zoom)); margin-left: -12px; border: 0; background: transparent; }
+.chars-value > .chars-input { flex: 1; width: 100%; height: calc(26px * var(--zoom)); margin-left: -8px; }
+.chars-value > .chars-plain { flex: 1; min-width: 0; height: calc(30px * var(--zoom)); margin-left: -12px; padding: 0 12px; border: 0; background: transparent; }
+.chars-value > .chars-frames { flex: 1; padding: 4px 0; }
+.chars-rename { height: calc(24px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+.chars-input { width: 14rem; }
+.chars-color { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.chars-color .chars-text { flex: 1; min-width: 0; }
+.chars-swatch { flex: none; width: 16px; height: 16px; padding: 0; border: var(--line) solid var(--ln2); border-radius: var(--r-s); background: none; cursor: pointer; }
+.chars-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.chars-swatch::-webkit-color-swatch { border: 0; border-radius: 3px; }
+.chars-color .ghost { height: calc(24px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+
+/* 表情差分セクション（未使用件数・立ち絵セット切替・差分追加ヘッダーと幅 112px の差分カードグリッド） */
+.chars-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.chars-section-head { display: flex; align-items: center; gap: 8px; min-height: calc(28px * var(--zoom)); }
+.chars-section-head .spacer { flex: 1; }
+.chars-section-head > .ghost { flex: none; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.chars-section-head > .chars-ai-import { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ac-line); background: var(--ac-soft); color: var(--ac); font-weight: 400; }
+.chars-section-head > .chars-ai-import:hover { border-color: var(--ac-solid); background: var(--ac-soft); }
+.chars-section-head > .chars-ai-import.is-drop { border-color: var(--ac-solid); box-shadow: 0 0 0 2px var(--ac-soft); }
+.chars-ai-import .icon, .chars-ai-replace .icon { width: 14px; height: 14px; }
+.chars-hero-actions > .chars-ai-replace { display: inline-flex; align-items: center; gap: 6px; border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.chars-hero-actions > .chars-ai-replace:hover, .chars-hero-actions > .chars-ai-replace.is-drop { border-color: var(--ac-solid); background: var(--ac-soft); }
+.chars-heading { margin: 0; flex: 1; font-size: var(--fs-m); font-weight: 700; }
+.chars-expressions .chars-heading { flex: none; }
+.chars-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.chars-set { height: calc(28px * var(--zoom)); padding: 0 8px; border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink2); font-size: var(--fs-s); font-weight: 400; }
+.chars-set:hover { background: var(--bg2); color: var(--ink); }
+.chars-set[aria-selected="true"] { background: var(--ac-soft); color: var(--ac); font-weight: 500; }
+.chars-variants { display: flex; flex-wrap: wrap; gap: 12px; min-height: 40px; border-radius: 8px; }
+.chars-variants.is-drop, .chars-frames.is-drop { outline: 2px dashed var(--ac-line); outline-offset: 2px; }
+.chars-variant { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 112px; height: auto; padding: 6px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--glass-surface); box-shadow: var(--shadow-card); text-align: left; font-weight: 400; line-height: 1.4; transition: transform 150ms var(--ease-out), border-color 140ms var(--ease-out), box-shadow 150ms var(--ease-out); }
+.chars-variant:hover { background: var(--bg-glass-strong); border-color: var(--ac-line); transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+.chars-variant.on { outline: 2px solid var(--ac-solid); outline-offset: -2px; }
+.chars-variant-image { display: block; height: 96px; border-radius: 5px; background: var(--bg3); overflow: hidden; }
+.chars-variant-name { font-size: var(--fs-s); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chars-variant .chars-soft { min-height: 1.4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* シナリオ内で未参照の差分カード（標準差分を除く）を減光し、「未使用」ラベルを警告色にする */
+.chars-variant.is-unused { opacity: 0.55; }
+.chars-variant-use.is-unused, .chars-unused-count { color: var(--warn); }
+.chars-unused-count { white-space: nowrap; }
+/* 差分グリッド下部操作バー（標準差分選択・パーツ合成・頭サイズ揃え・立ち絵セット削除） */
+.chars-sprite-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chars-sprite-row .spacer { flex: 1; }
+.chars-sprite-row > .ghost { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.chars-base { display: flex; align-items: center; gap: 8px; margin-right: 8px; }
+.chars-base select { height: calc(28px * var(--zoom)); font-size: var(--fs-s); }
+.chars-history { margin-left: 0; }
+.chars-memo-field { margin: 0; }
+.chars-memo { width: 100%; min-height: calc(76px * var(--zoom)); padding: 10px 12px; border: var(--line) solid var(--ln2); border-radius: 8px; background: var(--bg1); color: var(--ink); resize: vertical; font: inherit; font-size: var(--fs-m); line-height: 1.8; }
+.chars-memo::placeholder { color: var(--ink2); }
+
+/* アクションボタン群（標準 36px 高、ヒーロー内の立ち絵操作は 28px 高の小型ボタン） */
+.chars-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chars-actions > button { height: calc(36px * var(--zoom)); padding: 0 16px; border-radius: 8px; }
+.chars-actions > button:not(.primary):not(.ghost) { background: var(--bg1); border-color: var(--ln2); }
+.chars-actions.chars-hero-actions { margin-top: 10px; }
+.chars-actions.chars-hero-actions > button { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.chars-danger { padding-top: 16px; border-top: var(--line) solid var(--ln); }
+.chars-secondary { padding-top: 20px; border-top: var(--line) solid var(--ln); }
+
+/* 口パク・まばたき設定および選択差分の詳細フレーム */
+.chars-detail { padding: 16px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); }
+.chars-detail .chars-value { background: var(--bg0); }
+.chars-frames { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-radius: var(--r-m); }
+.chars-frame { position: relative; width: 48px; height: 48px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg2); overflow: hidden; }
+.chars-frame img { width: 100%; height: 100%; object-fit: contain; }
+.chars-frame-del { position: absolute; top: 0; right: 0; width: 20px; height: 20px; padding: 0; display: none; background: var(--bg1); }
+.chars-frame:hover .chars-frame-del { display: grid; place-items: center; }
+.chars-frames > .ghost { height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+
+/* 顔切り出し位置の丸型ドラッグプレビューとズームスライダー */
+.chars-face-row { display: flex; align-items: center; gap: 20px; }
+.chars-face-edit { flex: none; width: 96px; height: 96px; border-radius: 50%; border: var(--line) solid var(--who, var(--ln2)); background-color: var(--who-soft, var(--bg3)); cursor: grab; touch-action: none; }
+.chars-face-edit:active { cursor: grabbing; }
+.chars-face-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.chars-face-tools p { margin: 0; }
+.chars-face-size { display: flex; align-items: center; gap: 12px; }
+.chars-face-game { display: flex; align-items: center; gap: 8px; font-size: var(--fs-m); }
+.chars-face-size input { width: 12rem; accent-color: var(--ac-solid); }
+.chars-face-tools .ghost { height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+
+/* 立ち絵位置調整（Caster）埋め込み iframe */
+.cast-frame { display: block; width: 100%; height: 100%; border: 0; }
+
+/* パーツ合成モーダル（parts-editor.tsx）: 左にレイヤー構成、中央に合成プレビュー、右に差分とレイヤー画像選択を配置 */
+.parts-stack { display: grid; max-width: 100%; max-height: 100%; }
+.parts-stack img { grid-area: 1 / 1; display: block; max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom; }
+.chars-stand .parts-stack { height: 100%; align-items: end; justify-items: center; }
+.chars-stand .parts-stack img { height: 100%; }
+.dialog.parts { width: min(84rem, 96vw); height: min(52rem, 88vh); max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+.parts-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.parts-head h3 { margin: 0; font-family: var(--body); font-size: var(--fs-m); font-weight: 700; }
+.parts-who { font-size: var(--fs-s); color: var(--ink2); }
+.parts-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr) minmax(14rem, 18rem); gap: 16px; }
+.parts-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; overflow: auto; }
+.parts-col h4 { margin: 0; flex: 1; font-size: var(--fs-m); font-weight: 700; }
+.parts-col-head { display: flex; align-items: center; gap: 8px; min-height: calc(32px * var(--zoom)); }
+.parts-empty { margin: 0; padding: 8px 0; font-size: var(--fs-s); color: var(--ink2); }
+.parts-soft { font-size: var(--fs-s); color: var(--ink2); font-weight: 400; }
+.parts-layer-list, .parts-variant-list { display: flex; flex-direction: column; gap: 2px; }
+.parts-layer, .parts-variant { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: calc(32px * var(--zoom)); padding: 0 8px; border: 0; border-radius: var(--r-m); background: transparent; text-align: left; font-weight: 400; font-size: var(--fs-m); }
+.parts-layer:hover, .parts-variant:hover { background: var(--bg2); }
+.parts-layer.on, .parts-variant.on { background: var(--ac-soft); color: var(--ac); }
+.parts-layer { cursor: grab; }
+.parts-layer.drop-above { box-shadow: inset 0 2px 0 var(--ac-solid); }
+.parts-layer.drop-below { box-shadow: inset 0 -2px 0 var(--ac-solid); }
+.parts-layer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parts-layer-detail { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: var(--line) solid var(--ln); }
+.parts-field { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: 8px; }
+.parts-label { font-size: var(--fs-s); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.parts-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; border-radius: 8px; }
+.parts-options.is-drop { outline: 2px dashed var(--ac-line); outline-offset: 2px; }
+.parts-option-box { position: relative; }
+.parts-option { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; height: auto; padding: 4px 4px 6px; border: 0; border-radius: 8px; background: var(--bg1); font-weight: 400; text-align: left; }
+.parts-option:hover { background: var(--bg2); }
+.parts-option:disabled { opacity: 1; }
+.parts-option.on { outline: 2px solid var(--ac-solid); outline-offset: -2px; }
+.parts-option.is-add { outline: var(--line) dashed var(--ln2); outline-offset: -1px; background: transparent; }
+.parts-thumb { display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--r-m); color: var(--ink2); background: var(--bg3) center / contain no-repeat; }
+.parts-option-name { display: flex; gap: 4px; align-items: baseline; padding: 0 2px; font-size: var(--fs-s); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.parts-default { font-family: var(--body); color: var(--ac); }
+.parts-option-del { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; padding: 0; opacity: 0; }
+.parts-option-box:hover .parts-option-del, .parts-option-del:focus-visible { opacity: 1; background: var(--bg1); }
+.parts-actions { display: flex; align-items: center; gap: 4px; }
+.parts-actions .spacer { flex: 1; }
+.parts-preview { align-items: center; justify-content: center; border-radius: 12px; background: var(--bg2) repeating-conic-gradient(var(--bg3) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+.parts-canvas { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 16px; min-height: 0; }
+.parts-canvas > img, .parts-canvas > .parts-stack { max-height: 100%; }
+.parts-canvas .parts-stack img { max-height: calc(min(52rem, 88vh) - 120px); }
+.parts-picks { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: var(--line) solid var(--ln); }
+.parts-input { width: 100%; }
+.dialog.head { width: min(84rem, 96vw); height: min(52rem, 88vh); max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+.head-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 16px; align-content: start; }
+.head-card { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.head-stage { position: relative; background: var(--bg1); border-radius: 6px; overflow: hidden; display: grid; place-items: center; }
+.head-stage img { display: block; width: 100%; height: 22rem; object-fit: contain; }
+.head-guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.head-line { stroke: var(--accent, #e05a7a); stroke-width: 2px; stroke-dasharray: 6 4; }
+.head-chin { fill: var(--accent, #e05a7a); stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+/* 頭サイズ揃えガイドの透明ドラッグヒット領域（見た目より太い 12px ストロークでドラッグ操作を受け付ける） */
+.head-hit { stroke: transparent; stroke-width: 12px; fill: none; pointer-events: stroke; touch-action: none; cursor: ns-resize; }
+.head-hit.side { cursor: ew-resize; }
+.head-chin-hit { stroke-width: 16px; pointer-events: all; cursor: move; }
+html.is-mobile .head-hit { stroke-width: 32px; }
+html.is-mobile .head-chin-hit { stroke-width: 44px; }
+.head-card figcaption { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); }
+.head-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head-badge { color: var(--ink2); }
+.head-badge.on { color: var(--accent, #e05a7a); font-weight: 700; }
+
+/* 素材からの差分画像選択ダイアログ（variant-pick.tsx） */
+.dialog.pick-dialog { width: min(52rem, 94vw); display: flex; flex-direction: column; gap: 12px; }
+.dialog.pick-dialog footer { margin-top: 4px; }
+.pick-search { width: 100%; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 56vh; overflow: auto; padding: 2px; }
+.pick-tile { display: flex; flex-direction: column; align-items: stretch; gap: 2px; height: auto; padding: 4px 4px 8px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); box-shadow: var(--shadow-card); text-align: left; font-weight: 400; line-height: 1.4; }
+.pick-tile:hover { background: var(--bg2); border-color: var(--ln2); }
+.pick-tile[aria-pressed="true"] { outline: 2px solid var(--ac-solid); outline-offset: -2px; }
+.pick-tile[hidden] { display: none; }
+.pick-image { display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 4px; border-radius: 8px; background: var(--bg3); overflow: hidden; }
+.pick-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.pick-name, .pick-note { min-width: 0; padding: 0 4px; font-size: var(--fs-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-note { color: var(--ink2); }
+.dialog.pick-character { width: min(36rem, 94vw); }
+.pick-field { display: flex; flex-direction: column; gap: 4px; }
+.chars-add-form { display: flex; flex: none; flex-direction: column; gap: 6px; margin-top: 8px; padding: 8px; border: var(--line) dashed var(--ln2); border-radius: var(--r-l); }
+.chars-add-form label { display: flex; flex-direction: column; gap: 2px; }
+.chars-add-form .chars-input { width: 100%; }
+.chars-add-form footer { display: flex; justify-content: flex-end; gap: 8px; }
+/* 「台詞」モードの一覧パディング */
+.chars-body > .says { padding: 24px; }
+.chars-body > .says > .says-bar { top: 0; }
+/* 選択中差分のシナリオ内参照箇所リスト（クリックで該当行へジャンプ） */
+.chars-variant-uses { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px 12px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg2); }
+.chars-variant-uses-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: var(--fs-s); }
+.chars-variant-uses-title { font-weight: 700; color: var(--ink); }
+.chars-variant-uses-key { color: var(--ac); }
+.chars-variant-uses-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: calc(220px * var(--zoom)); overflow: auto; }
+.chars-variant-use-link { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: baseline; gap: 8px; width: 100%; height: calc(30px * var(--zoom)); padding: 0 10px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg1); font-size: var(--fs-s); color: var(--ink); text-align: left; }
+.chars-variant-use-link:hover { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.chars-variant-use-file { white-space: nowrap; }
+.chars-variant-use-line { color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chars-variant-use-preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink2); font-weight: 400; }
+.chars-variant-use-link:hover .chars-variant-use-line,
+.chars-variant-use-link:hover .chars-variant-use-preview { color: var(--ac); }

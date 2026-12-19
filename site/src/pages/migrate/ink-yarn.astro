@@ -1,0 +1,95 @@
+---
+import MigratePage from "../../components/MigratePage.astro";
+---
+<MigratePage path="/migrate/ink-yarn/" description="Ink の .ink と Yarn Spinner の .yarn を lim import-ink、lim import-yarn か Studio の「テキストをインポート」で Liminalia にインポートする手順、書き方の対照表、タグとコマンドの対応表、インポートできない書き方。">
+  <p>Ink（<code>.ink</code>）と Yarn Spinner 2、3（<code>.yarn</code>）のシナリオは、ノットやノードをラベルに、選択肢を <code>@choice</code> に、変数を Liminalia の変数にしてインポートできます。Ink は <code>INCLUDE</code> したファイルを含めて一つの <code>.lim</code> に、Yarn Spinner は <code>.yarn</code> ごとに一つの <code>.lim</code> になります。</p>
+
+  <h2 id="steps">インポートの手順</h2>
+  <p>インポート先のプロジェクトのフォルダで実行します。</p>
+  <pre><code>{`lim import-ink story.ink
+lim import-yarn dialogue/                  # フォルダの .yarn をすべて
+lim import-yarn intro.yarn --name opening  # 書き出す .lim の名前を決める`}</code></pre>
+  <p>変換結果は <code>ink-import-report.md</code>、<code>yarn-import-report.md</code> に出力されます。1 つのファイルなら、Studio の「テキストをインポート」からもインポートできます（<a href="/migrate/#studio">Studio でインポートする</a>）。Studio では、変数の初期値は先頭の <code>@set</code> の行に書かれます。</p>
+  <p>話の終わり（Ink の <code>END</code>、<code>DONE</code>、Yarn Spinner のノードの終わりと <code>{"<<stop>>"}</code>）は、既定ではタイトル画面へ戻る <code>@title-screen</code> になります。<code>--end stop</code> で <code>@stop</code>、<code>--end return</code> で <code>@return</code>（<code>@call</code> で呼ぶ話にするとき）にできます。</p>
+
+  <h2 id="ink">Ink の書き方の対照表</h2>
+  <p>実際に <code>lim import-ink</code> で変換した結果です。</p>
+  <table>
+    <thead><tr><th>Ink</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>=== start ===</code>、<code>= part</code></td><td><code># start</code>、<code># start-part</code></td></tr>
+      <tr><td><code>アカリ: おかえり</code></td><td><code>アカリ「おかえり」</code></td></tr>
+      <tr><td><code>VAR trust = 0</code></td><td><code>liminalia.json</code> の <code>variables</code> の <code>game.trust</code></td></tr>
+      <tr><td><code>~ trust = trust + 1</code></td><td><code>@set game.trust = game.trust + 1</code></td></tr>
+      <tr><td><code>~ temp n = 0</code></td><td><code>@let n = 0</code></td></tr>
+      <tr><td><code>-> go</code>、<code>-> go -></code>、<code>{"->->"}</code></td><td><code>@jump #go</code>、<code>@call #go</code>、<code>@return</code></td></tr>
+      <tr><td><code>{"{trust > 1: 楽しかった。|気まずかった。}"}</code></td><td><code>{`{= game.trust > 1 ? "楽しかった。" : "気まずかった。"}`}</code></td></tr>
+      <tr><td><code># bg: room.png</code></td><td><code>@bg room.png</code></td></tr>
+      <tr><td><code>=== function double(x) ===</code></td><td>戻り値のあるマクロ <code>@define ink-double(…)</code></td></tr>
+    </tbody>
+  </table>
+  <p>選択肢と、選んだあとの中身は次のようになります。</p>
+  <div class="pair">
+    <figure>
+      <figcaption>Ink</figcaption>
+      <pre><code>{`* [出かける] -> go
+* {trust > 0} [家にいる]
+    家で過ごした。
+    -> ending`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`@choice
+  - 出かける -> #go
+  - 家にいる -> #start-c2 if=(game.trust > 0)
+@end
+
+# start-c2
+家で過ごした。
+@jump #ending`}</code></pre>
+    </figure>
+  </div>
+  <p>Ink は整数どうしの割り算を切り捨てますが、Liminalia の <code>/</code> はいつも小数の割り算です。両方が整数と分かる割り算は <code>floor(a / b)</code> に変換します。</p>
+
+  <h2 id="yarn">Yarn Spinner の書き方の対照表</h2>
+  <p>実際に <code>lim import-yarn</code> で変換した結果です。</p>
+  <table>
+    <thead><tr><th>Yarn Spinner</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>title: Start</code> から <code>===</code> までのノード</td><td><code># Start</code></td></tr>
+      <tr><td><code>アカリ: おかえり</code></td><td><code>アカリ「おかえり」</code></td></tr>
+      <tr><td><code>{"<<declare $trust = 0>>"}</code></td><td><code>liminalia.json</code> の <code>variables</code> の <code>game.trust</code></td></tr>
+      <tr><td><code>{"<<set $trust to $trust + 1>>"}</code></td><td><code>@set game.trust = game.trust + 1</code></td></tr>
+      <tr><td><code>{"{$trust}回目"}</code></td><td><code>{"{= game.trust}回目"}</code></td></tr>
+      <tr><td><code>{"<<jump Go>>"}</code>、<code>{"<<detour Go>>"}</code>、<code>{"<<return>>"}</code></td><td><code>@jump #Go</code>、<code>@call #Go</code>、<code>@return</code></td></tr>
+      <tr><td><code>{"<<if>>"}</code>、<code>{"<<elseif>>"}</code>、<code>{"<<else>>"}</code>、<code>{"<<endif>>"}</code></td><td><code>@if</code>、<code>@elif</code>、<code>@else</code>、<code>@end</code></td></tr>
+      <tr><td><code>{"-> 家にいる <<if $trust > 0>>"}</code></td><td><code>- 家にいる -> #Start-c2 if=(game.trust > 0)</code></td></tr>
+      <tr><td><code>{"<<bg room.png>>"}</code></td><td><code>@bg room.png</code></td></tr>
+      <tr><td><code>[b]</code>、<code>[wave]</code>、<code>[pause=500 /]</code></td><td><code>{"{b …}"}</code>、<code>{"{fx wave …}"}</code>、<code>{"{@wait 500ms}"}</code></td></tr>
+      <tr><td><code>{"<<once>>"}</code> 〜 <code>{"<<endonce>>"}</code></td><td>一度出したかを覚える変数と <code>@if</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="commands">タグとコマンドの対応表</h2>
+  <p>Ink のタグ（<code># bg: room.png</code>）と Yarn Spinner のコマンド（<code>{"<<bg room.png>>"}</code>）は、名前で Liminalia のコマンドに置き換えます。<code>bg</code>、<code>bgm</code>、<code>se</code>、<code>voice</code>、<code>wait</code>、<code>chara</code>、<code>hide</code>、<code>quake</code> などは最初から対応しています。プロジェクトで使っているほかの名前は、<code>liminalia.json</code> に対応を書けます。</p>
+  <pre><code>{`"import": {
+  "ink": { "commands": { "flash": "@quake time=200ms" } },
+  "yarn": { "commands": { "fade_out": "@mask time={1:s}" } }
+}`}</code></pre>
+  <p><code>{"{1}"}</code> は 1 つ目の値、<code>{"{1:s}"}</code> は秒数を時間表記にしたものです。未対応のタグとコマンドは、<code>// #タグ</code> のようなコメント行として残し、レポートに件数を出力します。書き方の詳しい説明は<a href="/docs/import/#ink-yarn-renpy-twine">タグとコマンドの対応表</a>にあります。</p>
+
+  <h2 id="unsupported">インポートできない書き方</h2>
+  <p>次の構文は変換せず、コメント行として残してレポートに出力します。ジャンプ先ごとに <code>@if</code> で分岐させるなど、Liminalia の記法に置き換えてください。</p>
+  <ul>
+    <li>Ink: ノットとステッチの引数、引数のあるスレッド、<code>EXTERNAL</code>、変数へのダイバート、<code>TURNS</code> などの関数、リストの大小比較と <code>LIST_MIN</code> などの関数</li>
+    <li>Yarn Spinner: <code>{"<<jump {$x}>>"}</code> のような式のジャンプ、<code>[select]</code> などの置換マークアップ、組み込み以外の関数</li>
+  </ul>
+
+  <h2 id="after">インポートしたあとに確認すること</h2>
+  <ul>
+    <li>「はじめから」で開始するファイルを、<code>liminalia.json</code> の <code>entry</code> で指定します。</li>
+    <li>Liminalia では、本文の一行が一クリックです。テストプレイで、クリックを待つ位置を確認します。</li>
+    <li>タグとコマンドから生成された <code>@bg</code> などの素材を、<code>assets</code> に配置します。</li>
+    <li>Studio の「チェック」画面か <code>lim check</code> でエラーを確認し、全ルートテストで未到達のラベルがないかを確認します。</li>
+  </ul>
+</MigratePage>

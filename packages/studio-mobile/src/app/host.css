@@ -1,0 +1,89 @@
+.sync-btn { position: relative; display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); }
+.sync-icon { font-size: 18px; }
+.sync-badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ac-solid); color: var(--on-solid); font-size: 12px; line-height: 18px; font-weight: 700; text-align: center; }
+.sync-badge[hidden] { display: none; }
+.sync-badge.is-alert { background: var(--tomato-9, #e54d2e); }
+/* 画面下部から表示するボトムシート（dialog.showModal() で開き、背面要素をスクリーンリーダーとフォーカス対象から外す） */
+.sync-sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 85dvh; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: visible; }
+.sync-sheet::backdrop { background: rgb(14 14 20 / 0.45); backdrop-filter: blur(4px); }
+.sync-box { box-sizing: border-box; width: 100%; max-height: 85dvh; overflow: auto; padding: 14px 16px calc(env(safe-area-inset-bottom) + 16px); border-top: var(--line) solid var(--ln2); border-radius: 16px 16px 0 0; background: var(--bg1); color: var(--ink); box-shadow: var(--shadow-dialog); display: flex; flex-direction: column; gap: 10px; }
+.sync-box h4 { margin: 6px 0 0; font-size: 14px; }
+.sync-head { display: flex; justify-content: space-between; align-items: center; }
+.sync-close { min-height: 44px; min-width: 44px; border: 0; background: none; color: var(--ac); }
+.sync-where, .sync-note, .sync-ok, .sync-error { margin: 0; line-height: 1.6; overflow-wrap: anywhere; font-size: 14px; }
+.sync-where, .sync-note { color: var(--ink2); }
+.sync-ok { color: var(--ac); font-weight: 700; }
+.sync-error { color: var(--tomato-11, #d13415); }
+.sync-primary, .sync-secondary { width: 100%; min-height: 46px; border-radius: 12px; font-weight: 700; }
+.sync-primary { border: 0; background: var(--ac-solid); color: var(--on-solid); box-shadow: var(--shadow-primary); }
+.sync-secondary { background: var(--bg2); color: var(--ink); border: var(--line) solid var(--ln); }
+.sync-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 30dvh; overflow: auto; }
+.sync-files:has(.sync-diff:not([hidden])) { max-height: none; overflow: visible; }
+.sync-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.sync-path { -webkit-tap-highlight-color: transparent; flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; overflow-wrap: anywhere; }
+.sync-path::after { content: " ▸"; color: var(--ink2); }
+.sync-path[aria-expanded="true"]::after { content: " ▾"; }
+.sync-diff { flex: 0 0 100%; min-width: 0; padding: 4px 0 10px; font-size: 14px; line-height: 1.6; }
+.sync-diff[hidden] { display: none; }
+.sync-diff-summary { margin: 0 0 4px; color: var(--ink2); }
+.sync-diff-row { display: grid; grid-template-columns: 2.8em 1.2em minmax(0, 1fr); }
+.sync-diff-row.is-removed { background: var(--mark-wash); }
+.sync-diff-row.is-added { background: var(--ok-wash); }
+.sync-diff-row.is-removed .sync-diff-mark { color: var(--mark); }
+.sync-diff-row.is-added .sync-diff-mark { color: var(--ok); }
+.sync-diff-row.is-same { color: var(--ink2); }
+.sync-diff-num { padding-right: 4px; color: var(--ink2); text-align: right; font-size: 12px; line-height: 22.4px; }
+.sync-diff-mark { text-align: center; }
+.sync-diff-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sync-diff-skip { padding: 2px 0; color: var(--ink2); text-align: center; font-size: 12px; }
+.sync-state { flex: none; font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--bg3); color: var(--ink2); }
+.sync-discard { flex: none; min-height: 44px; min-width: 44px; border: 0; background: none; color: var(--ink2); }
+.sync-message { width: 100%; min-height: 44px; padding: 0 10px; font-size: 16px; border-radius: 10px; border: var(--line) solid var(--ln); background: var(--bg0); color: var(--ink); }
+.sync-conflict { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: var(--bg2); font-size: 14px; overflow-wrap: anywhere; }
+.sync-conflict button { min-height: 44px; border-radius: 8px; }
+.sync-conflict .sync-merge-open { border: 0; background: var(--ac-solid); color: var(--on-solid); font-weight: 700; }
+.sync-branch { display: flex; flex-direction: column; gap: 4px; color: var(--ink2); font-size: 14px; }
+/* フォントサイズが 16px 未満だと iOS Safari でタップ時に自動ズームされるため 16px にする */
+.sync-branch-select { width: 100%; min-height: 46px; padding: 0 10px; border-radius: 12px; border: var(--line) solid var(--ln); background: var(--bg2); color: var(--ink); font-size: 16px; }
+.sync-more { display: flex; flex-direction: column; gap: 8px; }
+.sync-more > * + * { margin-top: 8px; }
+.sync-more summary { display: flex; align-items: center; min-height: 44px; color: var(--ink2); font-size: 14px; }
+.sync-link { display: flex; align-items: center; min-height: 44px; color: var(--ac); font-size: 14px; }
+.sync-problem { display: flex; flex-direction: column; gap: 8px; }
+.sync-action { display: grid; place-items: center; box-sizing: border-box; text-decoration: none; }
+
+/* 競合箇所をハンク単位で選択するマージ画面（Studio 本体のマージ UI を再利用）。狭い画面では両バージョンを上下に並べる */
+.sync-merge { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; }
+.sync-merge::backdrop { background: transparent; }
+.sync-merge .overlay { padding: env(safe-area-inset-top) 0 0; }
+.sync-merge .dialog.merge { box-sizing: border-box; width: 100%; max-height: calc(100dvh - env(safe-area-inset-top)); padding: 16px; border-radius: 16px 16px 0 0; align-self: end; }
+.sync-merge .merge-block { grid-template-columns: minmax(0, 1fr); }
+.sync-merge .merge-both, .sync-merge .merge-label { grid-column: 1; }
+.sync-merge .merge-side button, .sync-merge .merge-both, .sync-merge footer button { min-height: 44px; }
+
+/* ローカルフォルダへの保存に失敗している間、エディタ上部に重ねて表示し続ける警告バナー */
+.save-alarm { position: fixed; z-index: 2100; top: calc(env(safe-area-inset-top) + 52px); left: 8px; right: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--tomato-9, #e54d2e); color: #fff; }
+.save-alarm p { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.6; font-weight: 700; }
+.save-alarm-retry, .save-alarm-link { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #9b2b13; font-size: 14px; font-weight: 700; text-decoration: none; }
+.save-alarm-link { background: transparent; color: #fff; border: 0.5px solid rgb(255 255 255 / 0.7); }
+
+.studio-update-notice {
+  position: fixed; z-index: 1100; top: calc(env(safe-area-inset-top) + 60px);
+  right: max(12px, env(safe-area-inset-right)); max-width: calc(100vw - 24px);
+  padding: 12px 14px; border: var(--line) solid var(--ln2); border-radius: 12px;
+  background: var(--bg-glass-strong, var(--sheet)); color: var(--ink); box-shadow: var(--shadow-pop);
+  -webkit-backdrop-filter: var(--blur-glass, blur(14px)); backdrop-filter: var(--blur-glass, blur(14px));
+}
+.studio-update-notice p { margin: 0 0 8px; }
+.studio-update-notice div { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.dialog.portable-export { width: min(32rem, 94vw); }
+.portable-export .portable-formats { display: grid; gap: 8px; }
+.portable-export .portable-formats button {
+  display: grid; gap: 3px; width: 100%; padding: 10px 14px; text-align: start; white-space: normal;
+  height: auto; line-height: 1.35;
+  border: var(--line) solid var(--ln); border-radius: 10px; background: var(--bg1); color: var(--ink);
+  box-shadow: var(--shadow-card); transition: border-color 140ms var(--ease-out), background 140ms var(--ease-out);
+}
+.portable-export .portable-formats button:is(:hover, :focus-visible) { border-color: var(--ac); background: var(--bg2); }
+.portable-export .portable-formats button span { color: var(--ink2); font-size: 0.875em; }

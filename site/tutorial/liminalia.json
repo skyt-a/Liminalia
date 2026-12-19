@@ -1,0 +1,26 @@
+{
+  "$schema": "https://liminalia.skyta.dev/schemas/liminalia.schema.json",
+  "id": "library_shiori",
+  "title": "図書室の栞",
+  "version": "1.0.0",
+  "format": 4,
+  "entry": "start",
+  "titleScreen": true,
+  "screen": {
+    "width": 1280,
+    "height": 720
+  },
+  "build": {
+    "icon": "icon.png"
+  },
+  "ui": {
+    "title": {
+      "background": "library.webp",
+      "bgm": "quiet_night.wav"
+    }
+  },
+  "languages": [
+    "ja",
+    "en"
+  ]
+}

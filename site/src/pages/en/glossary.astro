@@ -1,0 +1,124 @@
+---
+/** 用語集の英語版（日本語版 pages/glossary.astro と同じ構成、同じ id、同じ見た目）。Studio の画面の名前は strings-en.ts、ゲームの画面の名前は packages/web の英語の文言に合わせる。 */
+import Base from "../../layouts/Base.astro";
+
+interface Term {
+  id: string;
+  name: string;
+  /** 本文（HTML。コードは <code>）。 */
+  text: string;
+  link?: [string, string];
+}
+
+const GROUPS: { id: string; title: string; terms: Term[] }[] = [
+  {
+    id: "scenario",
+    title: "Scenarios",
+    terms: [
+      { id: "scenario-file", name: "Scenario, scenario file", text: "A text file where you write the story. Its extension is <code>.lim</code>. Each file holds one unit, such as a chapter, divided into parts by labels.", link: ["/en/docs/script/", "Writing scenarios"] },
+      { id: "label", name: "Label", text: "A line of the form <code># name</code>. Jumps and calls go to labels, and Studio shows each one as a scene heading." },
+      { id: "scene", name: "Scene", text: "The stretch from one label to the next. Studio's scene list and flowchart are organized by scene.", link: ["/en/guide/scenes/", "Files and scenes"] },
+      { id: "line", name: "Dialogue, narration", text: "A line that starts with a registered speaker name followed by a quotation mark (<code>&quot;</code> or <code>“</code>, after at most one space) or a bracket such as <code>「</code> is dialogue. Any other line is narration. Either way, one line is one click." },
+      { id: "speaker", name: "Speaker", text: "The name at the start of a dialogue line, shown in the name box. Register speakers in <code>speakers</code> in <code>cast.json</code>. They're registered separately from characters with sprites, so names like “???” or “Shop clerk” work too." },
+      { id: "command", name: "Command", text: "A line that starts with <code>@</code>. Commands direct the staging and the flow, like <code>@bg</code> to show a background and <code>@chara</code> to show a sprite.", link: ["/en/reference/", "Command reference"] },
+      { id: "custom-command", name: "Custom command", text: "A command added by a project or a plugin. Like the standard commands, it's covered by the syntax check and completion.", link: ["/en/howto/plugin-command/", "Make your first command"] },
+      { id: "parameter", name: "Parameter", text: "A value passed to a command, written as a name and a value, like <code>time=500ms</code>. A value passed by its position, like <code>room.webp</code> in <code>@bg room.webp</code>, is called an unnamed parameter." },
+      { id: "jump-target", name: "Jump target", text: "Where <code>@jump</code> or a choice goes. Write it as <code>#label</code>, <code>file</code> or <code>file#label</code>." },
+      { id: "call", name: "Call", text: "Running another scene with <code>@call</code>, then going back to where it was called with <code>@return</code>." },
+      { id: "choice", name: "Choice", text: "Write lines of the form <code>- text -> jump target</code> between <code>@choice</code> and <code>@end</code>. Add <code>if=(expression)</code> to show a choice only when the condition is met." },
+      { id: "variable", name: "Variables (game, system, temp)", text: "<code>game.x</code> is stored in the save data, <code>system.x</code> is shared by all save data (for things like unlocking extras and recording clears), and <code>temp.x</code> lasts only for the current play. A variable made with <code>@let</code> can only be used inside that file or macro. Set initial values in <code>variables</code> in <code>liminalia.json</code>.", link: ["/en/docs/script/#variables", "Variables"] },
+      { id: "macro", name: "Macro", text: "The lines from <code>@define name(parameters)</code> to <code>@end</code>, given a name so you can use them as many times as you like with <code>@name</code>.", link: ["/en/howto/call-define/", "Reuse the same scene or effect"] },
+    ],
+  },
+  {
+    id: "character",
+    title: "Characters and sprites",
+    terms: [
+      { id: "character", name: "Character", text: "A person with sprites. Define characters in <code>cast.json</code>, and refer to one with the first parameter of <code>@chara</code>. The name used in <code>cast.json</code> is called the character ID.", link: ["/en/guide/cast/", "Characters"] },
+      { id: "appearance", name: "Sprite set", text: "A group of sprites for one outfit, era or condition. Choose one with <code>appearance=</code>. If you leave it out, the character's default sprite set is used." },
+      { id: "variant", name: "Variant", text: "A sprite for one expression or pose. It has an image, and the position and size to show it at. Choose one with the second parameter of <code>@chara</code>. If you show a character without a variant, the base variant is used." },
+      { id: "position", name: "Position", text: "The name of a place to put a sprite, set for each variant. <code>left</code>, <code>center</code> and <code>right</code> always exist, and you choose one like <code>at=left</code>. With <code>at=auto</code>, the sprites on screen are lined up side by side automatically." },
+    ],
+  },
+  {
+    id: "studio",
+    title: "Studio",
+    terms: [
+      { id: "project", name: "Project", text: "The folder for making one game. It holds the scenarios, the assets, <code>liminalia.json</code> (settings) and <code>cast.json</code> (characters)." },
+      { id: "code-view", name: "Script", text: "The screen for editing <code>.lim</code> files. Suggestions appear as you type. Place the cursor on a command line to edit its parameters in the right pane.", link: ["/en/guide/edit/", "Editing the script"] },
+      { id: "preview", name: "Preview", text: "The game screen at the top right of the Script screen. It shows the background, sprites, BGM and variables as they are at the selected line.", link: ["/en/guide/preview/", "Preview and test play"] },
+      { id: "testplay", name: "Test play", text: "Playing the game you're making in a separate window to check it. Besides playing from the start, you can start partway with “Play from Here” or “Play from the Cursor Line.”" },
+      { id: "flowchart", name: "Flowchart", text: "A screen that shows how scenes connect as a diagram. You can see which scene leads to which through choices and jumps.", link: ["/en/guide/flow-check/", "Flowchart and check"] },
+      { id: "check", name: "Check, syntax check", text: "The Check screen includes Problems, Scheduled runs, and AI test play. The syntax check reports missing labels and assets or invalid parameters with a line number and a suggested fix. On the command line, use <code>lim check</code>." },
+      { id: "ai-test-play", name: "AI test play", text: "An AI reader plays each page in order, makes choices, and records reactions and impressions.", link: ["/en/ai-test-play/", "AI test play"] },
+      { id: "route-test", name: "All-routes test", text: "Playing automatically from the beginning many different ways to find out which lines are reached and what problems come up along the way. Lines that aren't reached are shown under “Unreached.” On the command line, it's <code>lim coverage</code>.", link: ["/en/howto/route-test/", "Find gaps with the all-routes test"] },
+      { id: "route", name: "Route", text: "The sequence of choices made up to that point." },
+      { id: "history", name: "Change history", text: "Change history is the record of earlier contents, kept each time you save.", link: ["/en/guide/history/", "Change history and trash"] },
+      { id: "plugin", name: "Plugin", text: "An add-on that adds commands, effects, system screens and Studio screens. To use one, list it in <code>plugins</code> in the project's <code>liminalia.json</code>.", link: ["/en/plugins/", "Official plugins"] },
+    ],
+  },
+  {
+    id: "release",
+    title: "Export and distribution",
+    terms: [
+      { id: "export", name: "Export", text: "Turning a project into a playable game. You can export for the browser, Mac, Windows, Linux, Android and iOS.", link: ["/en/platforms/", "Export targets and stores"] },
+      { id: "edition", name: "Edition", text: "A kind of export, such as a demo or an all-ages version. For each edition, you can choose assets to leave out, and assets that stop the export if they're included. In the scenario, <code>system.variant</code> gives the edition's name.", link: ["/en/guide/export/", "Export and distribution"] },
+      { id: "pack", name: "Pack", text: "A bundle for distributing extra scenarios or fixes separately from the main game. Put it in the project's <code>packs/</code> and export it with <code>lim pack</code>. When a file has the same name as one in the main game, the pack's file is used." },
+      { id: "patch", name: "Patch", text: "A pack that holds only the scenarios and assets that changed, found by comparing an earlier export with the current project. Make one with <code>lim patch</code> or with “Make a patch…” on the Export screen.", link: ["/en/howto/patch/", "Make a patch"] },
+      { id: "build-number", name: "Build number, bundle ID", text: "The build number is the number you raise each time you upload to a store. The bundle ID is a name like <code>com.example.game</code> that identifies the app." },
+    ],
+  },
+  {
+    id: "player",
+    title: "System screens and saves",
+    terms: [
+      { id: "read", name: "Read, unread", text: "A page you've read once is read. This is recorded for the whole game, whichever save data it was read in. If Skip is set to “Read only,” skipping stops at unread pages. Choices whose jump target you've already read are shown slightly faded." },
+      { id: "backlog", name: "Backlog", text: "The screen for reading back through the dialogue and narration so far. In the game's English menus, it's called “Log.”" },
+      { id: "config", name: "Config", text: "The screen where players change the text speed, volume, display mode and so on. In the game's English menus, it's called “Settings.”" },
+      { id: "quick-menu", name: "Quick menu", text: "The row of buttons such as Save, Auto and Skip shown while the game is being played." },
+      { id: "save-data", name: "Save data", text: "Saves, read history, config settings and variables shared by all saves. Where they're stored depends on the export target.", link: ["/en/platforms/#saves", "Where save data is stored"] },
+    ],
+  },
+];
+---
+<Base title="Glossary" lang="en" description="What the words used in Liminalia and Liminalia Studio mean: label, scene, command, parameter, sprite set, variant, position, test play, the all-routes test, edition, pack, variables, read text and more.">
+  <div class="wrap page">
+    <h1 class="page-title">Glossary</h1>
+    <p class="lead">What the words used in Liminalia scenarios, Studio's screens and the docs mean.</p>
+    <nav class="term-toc" aria-label="Term categories">
+      {GROUPS.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}
+    </nav>
+    {GROUPS.map((g) => (
+      <section class="term-group" id={g.id} aria-labelledby={`${g.id}-title`}>
+        <h2 id={`${g.id}-title`} class="section-title">{g.title}</h2>
+        <dl class="terms">
+          {g.terms.map((t) => (
+            <div class="term" id={t.id}>
+              <dt>{t.name}</dt>
+              <dd set:html={t.text} />
+              {t.link && <dd class="term-link"><a href={t.link[0]}>{t.link[1]}</a></dd>}
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .term-toc { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top, 0px)); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; padding: 12px 0; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border-bottom: var(--line) solid var(--hair); }
+  .term-toc a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); font-size: var(--fs-s); font-weight: 500; text-decoration: none; color: var(--ink); transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .term-toc a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  .term-toc a:active { border-color: var(--fill); color: var(--acc); }
+  @media (pointer: coarse) { .term-toc a { min-height: 44px; } }
+  @media (prefers-reduced-motion: no-preference) { :global(html:has(.term-toc)) { scroll-behavior: smooth; } }
+
+  .term-group { margin-top: 72px; scroll-margin-top: calc(var(--head-h) + 76px); }
+  .terms { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 14px; }
+  .term { padding: 18px 22px; border-radius: var(--r-box); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); scroll-margin-top: calc(var(--head-h) + 76px); }
+  .term dt { font-weight: 700; font-size: 16px; }
+  .term dd { margin-top: 6px; color: var(--sub); font-size: 15px; line-height: 1.75; }
+  .term .term-link { margin-top: 6px; font-size: var(--fs-s); }
+  .term .term-link a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; }
+  @media (max-width: 860px), (pointer: coarse) { .term .term-link a { min-height: 44px; } }
+  .term:target { border-color: var(--fill); background: var(--tint); }
+</style>

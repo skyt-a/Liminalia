@@ -1,0 +1,94 @@
+/* 「画面パーツとCSS」画面（screens-view.tsx）: 左に標準システム画面一覧、中央にライブプレビュー、右に編集パネルを配置 */
+.view-surface[data-view="screens"] { overflow: hidden; }
+.screens-view { display: grid; grid-template-columns: clamp(204px, 16vw, 260px) minmax(0, 1fr) clamp(244px, 22vw, 344px); gap: var(--pane-gap); height: 100%; }
+.screens-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: auto; padding: 10px 8px; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); box-shadow: var(--shadow-pane); }
+.screens-list-title { flex: none; padding: 6px 8px 8px; font-weight: 700; }
+.screens-back { flex: none; margin-left: auto; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.screens-group { display: flex; flex-direction: column; gap: 2px; }
+.screens-group + .screens-group { margin-top: 8px; padding-top: 8px; border-top: var(--line) solid var(--ln); }
+.screens-group-title { padding: 2px 8px 4px; font-size: var(--fs-s); font-weight: 700; color: var(--ink2); }
+.screens-item { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: 100%; line-height: 1.4; height: auto; min-height: calc(36px * var(--zoom)); padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; white-space: normal; font-weight: 400; }
+.screens-item:hover { background: var(--bg2); }
+.screens-item[aria-current="true"] { background: var(--ac-soft); color: var(--ac); font-weight: 700; }
+.screens-item[aria-disabled="true"] { color: var(--ink2); cursor: default; }
+.screens-item[aria-disabled="true"]:hover { background: transparent; }
+.screens-name { min-width: 0; overflow-wrap: anywhere; }
+.screens-item > .game-flag { margin-left: 0; }
+.screens-why { flex-basis: 100%; font-size: var(--fs-s); line-height: 1.5; color: var(--ink2); }
+/* プレビュー領域のコンテナサイズに合わせてゲーム画面のアスペクト比を維持する */
+.screens-stage { container-type: size; }
+.screens-frame { width: min(100cqw, calc(100cqh * var(--screens-ratio, 16 / 9))); height: auto; aspect-ratio: var(--screens-aspect, 16 / 9); }
+.screens-theme { height: calc(28px * var(--zoom)); max-width: 14rem; }
+.screens-status { font-size: var(--fs-s); color: var(--mark); }
+.screens-status:empty { display: none; }
+/* プレビュー上の画面パーツ選択レイヤー（screen-parts.tsx、選択パーツを実線・ホバーや連動パーツを破線で強調） */
+.screens-pick { position: absolute; z-index: 1; cursor: pointer; touch-action: manipulation; user-select: none; overflow: hidden; border-radius: 12px; }
+.screens-pick[data-picking="false"] { pointer-events: none; }
+.screens-related { position: absolute; inset: 0; pointer-events: none; }
+.screens-box { position: absolute; box-sizing: border-box; pointer-events: none; }
+.screens-box[hidden] { display: none; }
+.screens-box.is-hover { border: var(--line) dashed var(--stage-line); background: var(--stage-hover); }
+.screens-box.is-picked { border: var(--line) solid var(--ac-solid); background: color-mix(in srgb, var(--ac-solid) 12%, transparent); }
+.screens-box.is-related { border: var(--line) dashed var(--ac-solid); }
+/* 右ペインの画面パーツ別スタイル設定パネル */
+.screens-panel { min-height: 0; overflow: auto; padding: 14px 16px 32px; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); box-shadow: var(--shadow-pane); }
+.screens-part-select { width: 100%; height: calc(32px * var(--zoom)); margin-bottom: 8px; }
+.screens-value { padding: 6px 0; border-bottom: var(--line) solid var(--ln); }
+.screens-value:last-child { border-bottom: 0; }
+.screens-panel .game-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.screens-also { margin: 4px 0 0; font-size: var(--fs-s); line-height: 1.5; color: var(--ink2); }
+.screens-empty, .screens-novalues, .screens-css-head { margin: 8px 0; font-size: var(--fs-s); line-height: 1.6; color: var(--ink2); overflow-wrap: anywhere; }
+/* 編集モード切替（パーツ / CSS / テンプレート。CSS・テンプレート編集時は右ペイン幅を拡大） */
+.screens-modes { margin-bottom: 8px; }
+.screens-view:has(> .screens-panel:is([data-mode="css"], [data-mode="template"])) { grid-template-columns: clamp(200px, 16vw, 256px) minmax(0, 1fr) clamp(320px, 30vw, 520px); }
+.screens-panel:is([data-mode="css"], [data-mode="template"]) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 12px; }
+.screens-part-body[hidden], .screens-css[hidden], .screens-template[hidden], .screens-modes .seg[hidden] { display: none; }
+.screens-css { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.screens-css > .screens-css-head { flex: none; margin-top: 0; }
+.screens-css-editor { flex: 1; min-height: 0; border: var(--line) solid var(--ln); border-radius: var(--r-m); box-shadow: var(--shadow-card); overflow: hidden; }
+.studio .screens-css-editor .cm-editor { background: var(--bg0); font-size: var(--fs-s); }
+.studio .screens-css-editor .cm-scroller { font-family: var(--mono); line-height: 1.6; margin-right: 0; }
+.studio .screens-css-editor .cm-content { padding: 8px 0 32px; }
+.studio .screens-css-editor .cm-line { padding: 0 8px; }
+.screens-css-editor .screens-css-hit { background: var(--ac-soft); }
+.screens-css-add-line { padding: 4px 8px; }
+.screens-css-add { height: auto; padding: 2px 8px; border: var(--line) dashed var(--ac-solid); border-radius: 6px; background: transparent; color: var(--ac); font-family: var(--mono); font-size: var(--fs-s); font-weight: 400; }
+.screens-box.is-css { border: var(--line) solid var(--ac-solid); }
+/* HTML テンプレート編集パネル（screen-template.tsx） */
+.screens-template { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.screens-template-bar, .screens-template-note { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.screens-template-note:empty { display: none; }
+.screens-template-head, .screens-template-overridden { margin: 0; font-size: var(--fs-s); line-height: 1.6; color: var(--ink2); overflow-wrap: anywhere; }
+.screens-template-overridden { color: var(--warn); }
+.screens-template-own-row, .screens-template-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.screens-template-part, .screens-template-addpart { flex: 1 1 140px; min-width: 0; height: calc(32px * var(--zoom)); }
+.screens-template-outdated { height: auto; padding: 4px 8px; border: var(--line) solid var(--ac-solid); border-radius: 6px; background: transparent; color: var(--ac); font-size: var(--fs-s); font-weight: 400; text-align: left; white-space: normal; }
+.screens-template-diffbox { flex: 0 1 auto; max-height: 45%; min-height: 0; display: flex; flex-direction: column; border: var(--line) solid var(--ln); border-radius: var(--r-m); box-shadow: var(--shadow-card); overflow: hidden; }
+.screens-template-diffbox[hidden] { display: none; }
+.screens-template-diffhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 8px; border-bottom: var(--line) solid var(--ln); font-size: var(--fs-s); }
+.screens-template-diff { flex: 1; min-height: 0; margin: 0; padding: 8px; overflow: auto; background: var(--bg0); font-family: var(--mono); font-size: var(--fs-s); line-height: 1.5; white-space: pre; }
+.screens-template-editor { flex: 1; min-height: 0; border: var(--line) solid var(--ln); border-radius: var(--r-m); box-shadow: var(--shadow-card); overflow: hidden; }
+.screens-template-editor[hidden] { display: none; }
+.studio .screens-template-editor .cm-editor { height: 100%; background: var(--bg0); font-size: var(--fs-s); }
+.studio .screens-template-editor .cm-scroller { font-family: var(--mono); line-height: 1.6; margin-right: 0; }
+.studio .screens-template-editor .cm-content { padding: 8px 0 32px; }
+.studio .screens-template-editor .cm-line { padding: 0 8px; }
+
+/* 右ペイン上部のモード切替＋AI トグル行（AI 表示時はペイン幅を 420px に調整） */
+.screens-modes-row { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 8px; }
+.screens-modes-row .screens-modes { margin-bottom: 0; }
+.screens-modes-row .spacer { flex: 1; }
+.screens-modes-row > button:not(.icon-btn) { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+.screens-modes-row button .icon { width: 14px; height: 14px; }
+.screens-mode-ai { display: inline-flex; align-items: center; gap: 6px; }
+.screens-panel-bodies { display: contents; }
+.screens-panel-bodies[hidden] { display: none; }
+.screens-view:has(> .screens-panel.has-ai) { grid-template-columns: clamp(200px, 16vw, 256px) minmax(0, 1fr) min(420px, 46%); }
+.screens-view:has(> .screens-panel.has-ai:is([data-mode="css"], [data-mode="template"]):not(.is-ai)) { grid-template-columns: clamp(200px, 16vw, 256px) minmax(0, 1fr) clamp(420px, 30vw, 520px); }
+.screens-panel.is-ai { display: flex; flex-direction: column; overflow: hidden; padding: 12px 0 0; }
+.screens-panel.is-ai .screens-modes-row { flex: none; margin: 0; padding: 0 12px 8px; border-bottom: var(--line) solid var(--ln); }
+.screens-panel.is-ai > .ai-col { flex: 1 1 0; min-height: 0; border-top: 0; }
+/* 現行プロジェクトと AI 提案 CSS のプレビュー表示切替バー */
+.screens-draft .seg { display: inline-flex; align-items: center; gap: 6px; }
+.screens-draft .agents-dot { background: oklch(62% 0.13 var(--agent-hue, 260)); }
+.screens-draft-note { flex: none; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 16px 16px; font-size: var(--fs-s); color: var(--ink2); }

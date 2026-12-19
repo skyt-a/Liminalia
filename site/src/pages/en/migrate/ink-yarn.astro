@@ -1,0 +1,96 @@
+---
+/** Ink、Yarn Spinner から移るの英語版（日本語版 pages/migrate/ink-yarn.astro と同じ構成）。対照表は実際の出力のまま（例の文は英語にして変換し直した）。 */
+import MigratePage from "../../../components/MigratePage.astro";
+---
+<MigratePage lang="en" path="/migrate/ink-yarn/" description="How to import Ink .ink and Yarn Spinner .yarn files into Liminalia with lim import-ink, lim import-yarn or Import text in Studio, side-by-side tables, how tags and commands map, and what can't be imported.">
+  <p>Ink (<code>.ink</code>) and Yarn Spinner 2 and 3 (<code>.yarn</code>) scenarios can be imported, with knots and nodes becoming labels, choices becoming <code>@choice</code>, and variables becoming Liminalia variables. Ink becomes one <code>.lim</code> file including the files it <code>INCLUDE</code>s, and Yarn Spinner becomes one <code>.lim</code> file per <code>.yarn</code> file.</p>
+
+  <h2 id="steps">How to import</h2>
+  <p>Run these in the folder of the project you're importing into.</p>
+  <pre><code>{`lim import-ink story.ink
+lim import-yarn dialogue/                  # every .yarn in the folder
+lim import-yarn intro.yarn --name opening  # choose the name of the .lim to write`}</code></pre>
+  <p>The results are written to <code>ink-import-report.md</code> and <code>yarn-import-report.md</code> (in Japanese). For a single file, you can also use Import text in Studio (<a href="/en/migrate/#studio">Import in Studio</a>). In Studio, the initial values of variables are written as <code>@set</code> lines at the top.</p>
+  <p>The end of the story (Ink's <code>END</code> and <code>DONE</code>, and the end of a Yarn Spinner node and <code>{"<<stop>>"}</code>) becomes <code>@title-screen</code>, which returns to the title screen, by default. Use <code>--end stop</code> for <code>@stop</code>, or <code>--end return</code> for <code>@return</code> (when the story is called with <code>@call</code>).</p>
+
+  <h2 id="ink">Ink side-by-side table</h2>
+  <p>These are real results of converting with <code>lim import-ink</code>.</p>
+  <table>
+    <thead><tr><th>Ink</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>=== start ===</code>, <code>= part</code></td><td><code># start</code>, <code># start-part</code></td></tr>
+      <tr><td><code>Akari: Welcome back.</code></td><td><code>Akari "Welcome back."</code></td></tr>
+      <tr><td><code>VAR trust = 0</code></td><td><code>game.trust</code> in <code>variables</code> in <code>liminalia.json</code></td></tr>
+      <tr><td><code>~ trust = trust + 1</code></td><td><code>@set game.trust = game.trust + 1</code></td></tr>
+      <tr><td><code>~ temp n = 0</code></td><td><code>@let n = 0</code></td></tr>
+      <tr><td><code>-> go</code>, <code>-> go -></code>, <code>{"->->"}</code></td><td><code>@jump #go</code>, <code>@call #go</code>, <code>@return</code></td></tr>
+      <tr><td><code>{"{trust > 1: That was fun.|That was awkward.}"}</code></td><td><code>{`{= game.trust > 1 ? "That was fun." : "That was awkward."}`}</code></td></tr>
+      <tr><td><code># bg: room.png</code></td><td><code>@bg room.png</code></td></tr>
+      <tr><td><code>=== function double(x) ===</code></td><td>A macro that returns a value, <code>@define ink-double(…)</code></td></tr>
+    </tbody>
+  </table>
+  <p>Choices, and what follows them, look like this.</p>
+  <div class="pair">
+    <figure>
+      <figcaption>Ink</figcaption>
+      <pre><code>{`* [Go out] -> go
+* {trust > 0} [Stay home]
+    We spent the day at home.
+    -> ending`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`@choice
+  - Go out -> #go
+  - Stay home -> #start-c2 if=(game.trust > 0)
+@end
+
+# start-c2
+We spent the day at home.
+@jump #ending`}</code></pre>
+    </figure>
+  </div>
+  <p>Ink rounds down when dividing one integer by another, but Liminalia's <code>/</code> always divides with decimals. Divisions where both sides are known to be integers are converted to <code>floor(a / b)</code>.</p>
+
+  <h2 id="yarn">Yarn Spinner side-by-side table</h2>
+  <p>These are real results of converting with <code>lim import-yarn</code>.</p>
+  <table>
+    <thead><tr><th>Yarn Spinner</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td>A node, from <code>title: Start</code> to <code>===</code></td><td><code># Start</code></td></tr>
+      <tr><td><code>Akari: Welcome back.</code></td><td><code>Akari "Welcome back."</code></td></tr>
+      <tr><td><code>{"<<declare $trust = 0>>"}</code></td><td><code>game.trust</code> in <code>variables</code> in <code>liminalia.json</code></td></tr>
+      <tr><td><code>{"<<set $trust to $trust + 1>>"}</code></td><td><code>@set game.trust = game.trust + 1</code></td></tr>
+      <tr><td><code>{"Visit number {$trust}."}</code></td><td><code>{"Visit number {= game.trust}."}</code></td></tr>
+      <tr><td><code>{"<<jump Go>>"}</code>, <code>{"<<detour Go>>"}</code>, <code>{"<<return>>"}</code></td><td><code>@jump #Go</code>, <code>@call #Go</code>, <code>@return</code></td></tr>
+      <tr><td><code>{"<<if>>"}</code>, <code>{"<<elseif>>"}</code>, <code>{"<<else>>"}</code>, <code>{"<<endif>>"}</code></td><td><code>@if</code>, <code>@elif</code>, <code>@else</code>, <code>@end</code></td></tr>
+      <tr><td><code>{"-> Stay home <<if $trust > 0>>"}</code></td><td><code>- Stay home -> #Start-c2 if=(game.trust > 0)</code></td></tr>
+      <tr><td><code>{"<<bg room.png>>"}</code></td><td><code>@bg room.png</code></td></tr>
+      <tr><td><code>[b]</code>, <code>[wave]</code>, <code>[pause=500 /]</code></td><td><code>{"{b …}"}</code>, <code>{"{fx wave …}"}</code>, <code>{"{@wait 500ms}"}</code></td></tr>
+      <tr><td><code>{"<<once>>"}</code> … <code>{"<<endonce>>"}</code></td><td>A variable that remembers whether it was shown, and <code>@if</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="commands">How tags and commands map</h2>
+  <p>Ink tags (<code># bg: room.png</code>) and Yarn Spinner commands (<code>{"<<bg room.png>>"}</code>) are replaced with Liminalia commands by name. <code>bg</code>, <code>bgm</code>, <code>se</code>, <code>voice</code>, <code>wait</code>, <code>chara</code>, <code>hide</code>, <code>quake</code> and others are supported out of the box. For other names your project uses, you can write the mapping in <code>liminalia.json</code>.</p>
+  <pre><code>{`"import": {
+  "ink": { "commands": { "flash": "@quake time=200ms" } },
+  "yarn": { "commands": { "fade_out": "@mask time={1:s}" } }
+}`}</code></pre>
+  <p><code>{"{1}"}</code> is the first value, and <code>{"{1:s}"}</code> turns a number of seconds into a time. Tags and commands with no mapping become comment lines such as <code>// #tag</code>, and the report shows how many there are. The details are in <a href="/en/docs/import/#ink-yarn-renpy-twine">How tags and commands map</a>.</p>
+
+  <h2 id="unsupported">What can't be imported</h2>
+  <p>The following aren't converted; they become comment lines and are listed in the report. Replace them with the Liminalia way of writing them, for example by branching with <code>@if</code> for each destination.</p>
+  <ul>
+    <li>Ink: parameters on knots and stitches, threads with parameters, <code>EXTERNAL</code>, diverts to variables, functions such as <code>TURNS</code>, and comparing lists by size and functions such as <code>LIST_MIN</code></li>
+    <li>Yarn Spinner: jumps to an expression such as <code>{"<<jump {$x}>>"}</code>, replacement markup such as <code>[select]</code>, and functions that aren't built in</li>
+  </ul>
+
+  <h2 id="after">What to check after importing</h2>
+  <ul>
+    <li>Set which file New Game starts from with <code>entry</code> in <code>liminalia.json</code>.</li>
+    <li>In Liminalia, one line of text is one click. Test play to check where the game waits for a click.</li>
+    <li>Put the assets for the <code>@bg</code> and other commands made from tags and commands into <code>assets</code>.</li>
+    <li>Check for errors on the Check screen in Studio or with <code>lim check</code>, and use the all-routes test to check for labels that can't be reached.</li>
+  </ul>
+</MigratePage>

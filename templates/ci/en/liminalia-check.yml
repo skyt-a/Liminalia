@@ -1,0 +1,61 @@
+# A GitHub Actions template for your project's repository (copy it to .github/workflows/liminalia-check.yml).
+# On every push and pull request, it runs lim check (warnings fail too), the all-routes test and the script tests (lim test), and annotates the lines with problems.
+# More: https://liminalia.skyta.dev/en/docs/ci/
+name: Check the scripts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  # The engine version to use (the version of @liminalia/cli on npm). lim new --ci writes the version of the lim that created the project.
+  # It's fixed so that changes to the engine don't suddenly break this workflow. To use a newer engine, change it here and check that everything passes
+  LIMINALIA_ENGINE_VERSION: "0.15.0"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Exporting (Electron) doesn't happen here, so don't download the Electron binary
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      # Messages from lim in English
+      LIMINALIA_LANG: en
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # Also fetch assets stored in Git LFS by Studio (otherwise the pointer files go to the check and the export; does nothing for projects without LFS)
+          lfs: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22.23.4
+      - name: Install the engine
+        run: |
+          npm install --prefix "$RUNNER_TEMP/liminalia" --no-audit --no-fund "@liminalia/cli@$LIMINALIA_ENGINE_VERSION"
+          echo "$RUNNER_TEMP/liminalia/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Check (annotate errors and warnings, and fail on warnings too)
+        run: lim check . --github --strict
+      - name: Formatting of command lines
+        run: lim fmt . --check
+      - name: All-routes test (play from the start and list the endings reached)
+        run: lim coverage . --runs 4
+      - name: Script tests (the choices and expectations in tests/*.limtest; does nothing without tests)
+        run: lim test . --github
+      # Play the exported browser version to the end (needs Chromium; delete everything below if you don't need it)
+      - name: Install Chromium
+        timeout-minutes: 10
+        run: playwright-core install --with-deps chromium-headless-shell
+      - name: Export the browser version and play it to the end
+        run: lim playtest . --rebuild --runs 2
+      - name: Keep the screens where it stopped
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: playtest
+          path: dist/playtest/
+          if-no-files-found: ignore

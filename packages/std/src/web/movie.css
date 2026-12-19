@@ -1,0 +1,7 @@
+/* @movie の字幕表示（WebVTT）。視認性を保つ縁取り付きスタイル */
+video.lim-movie::cue {
+  font-size: 30px;
+  line-height: 1.5;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+}

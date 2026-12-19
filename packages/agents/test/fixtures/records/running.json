@@ -1,0 +1,50 @@
+{
+  "id": "20261128155406-106dff",
+  "prompt": "足す: アカリ「あ、流れ星」",
+  "group": "1664142e",
+  "slot": 0,
+  "agent": {
+    "id": "local:alpha",
+    "name": "local:alpha",
+    "protocol": "acp",
+    "options": {
+      "approvals": "ask"
+    },
+    "label": "毎回尋ねる"
+  },
+  "capabilities": {
+    "streaming": true,
+    "cancel": true,
+    "approvals": true,
+    "followUp": true,
+    "mcp": true,
+    "toolEvents": true
+  },
+  "status": "running",
+  "workcopy": {
+    "kind": "copy",
+    "path": "<work>/store/work/20261128155406-106dff"
+  },
+  "created": "2026-11-28T15:54:06.362Z",
+  "updated": "2026-11-28T15:54:06.436Z",
+  "events": [
+    {
+      "type": "status",
+      "text": "作業コピーを作っています"
+    },
+    {
+      "type": "status",
+      "text": "作品を写して作業コピーを作りました"
+    },
+    {
+      "type": "status",
+      "text": "エージェントを起こしています"
+    },
+    {
+      "type": "status",
+      "text": "fake-acp 0.0.1"
+    }
+  ],
+  "changes": [],
+  "gate": null
+}

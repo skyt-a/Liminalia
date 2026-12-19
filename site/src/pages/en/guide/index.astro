@@ -1,0 +1,133 @@
+---
+/**
+ * Studio の使い方の一覧の英語版（日本語版 pages/guide/index.astro と同じ構成と見た目）。画面ごとの章は src/content/en/guide。
+ * やりたいこと別は分類ごとに英語の手順を並べる（英語の手順が一つも無い分類は出さない）。章が無いあいだは日本語版へ案内する。
+ */
+import Base from "../../../layouts/Base.astro";
+import { chapters } from "../../../data/chapters";
+import { howtoGroupsEn } from "../../../data/howto-en";
+const screens = await chapters("guide", "en");
+const groups = (await howtoGroupsEn()).groups.filter((g) => g.english.length > 0);
+---
+<Base title="Studio guide" current="/en/guide/" lang="en" description="Step-by-step guides for what you want to do in Liminalia Studio, and what each screen does.">
+  <div class="wrap page">
+    <h1 class="page-title">Studio guide</h1>
+    <p class="lead">Find <a href="#howto-title">step-by-step guides by task</a> or <a href="#screens-title">what each Studio screen does</a>. If you're making your first game, start with the <a href="/en/tutorial/">tutorial</a>.</p>
+    <nav class="doc-pillars" aria-label="Switch documentation section">
+      <a href="/en/tutorial/">Tutorial</a>
+      <a href="/en/guide/" aria-current="page">Studio guide</a>
+      <a href="/en/reference/">Command reference</a>
+      <a href="/en/docs/">Technical docs</a>
+    </nav>
+    <label class="guide-search">
+      <input type="search" autocomplete="off" enterkeyhint="search" placeholder="Find what you want to do (e.g. sprites, choices, Steam)" aria-label="Search the how-to guides (title and summary)" aria-describedby="guide-count" />
+      <span class="guide-count" id="guide-count" aria-live="polite"></span>
+    </label>
+
+    <section class="sec" aria-labelledby="howto-title">
+      <div class="sec-label" aria-hidden="true">By task</div>
+      <div class="sec-body">
+        <h2 class="section-title" id="howto-title">How-to guides</h2>
+        <div class="cats">
+          {groups.map((g) => (
+            <section class="cat">
+              <h3>{g.title}</h3>
+              <ul>
+                {g.english.map((h) => (
+                  <li data-search={`${h.title} ${h.summary}`}>
+                    <a href={`/en/howto/${h.slug}/`}><b>{h.title}</b><span>{h.summary}</span></a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p class="guide-empty" hidden>No guides match “<span data-q></span>”.</p>
+      </div>
+    </section>
+
+    <section class="sec screens" aria-labelledby="screens-title">
+      <div class="sec-label" aria-hidden="true">By screen</div>
+      <div class="sec-body">
+        <h2 class="section-title" id="screens-title">Screen by screen</h2>
+        {screens.length === 0 && <p class="note">The screen-by-screen chapters are being translated into English. Until they're ready, see the <a href="/guide/" hreflang="ja">Japanese Studio guide</a>.</p>}
+        <ol class="screen-list">
+          {screens.map((c) => (
+            <li>
+              <a href={`/en/guide/${c.slug}/`}>
+                <span class="screen-num">{String(c.number).padStart(2, "0")}</span>
+                <b>{c.title}</b>
+                <span class="screen-sum">{c.summary}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  </div>
+</Base>
+<script>
+  // 手順を題と要約で絞り込む。空白で区切った語はすべて含むものだけ残し、当たらない分類は隠す
+  const input = document.querySelector<HTMLInputElement>(".guide-search input")!;
+  const count = document.querySelector<HTMLElement>(".guide-count")!;
+  const empty = document.querySelector<HTMLElement>(".guide-empty")!;
+  const norm = (s: string) => s.normalize("NFKC").toLowerCase();
+  const items = [...document.querySelectorAll<HTMLElement>("[data-search]")].map((el) => ({ el, text: norm(el.dataset.search!) }));
+  const update = () => {
+    const words = norm(input.value).split(/\s+/).filter(Boolean);
+    let hits = 0;
+    for (const { el, text } of items) {
+      el.hidden = !words.every((w) => text.includes(w));
+      if (!el.hidden) hits++;
+    }
+    for (const cat of document.querySelectorAll<HTMLElement>(".cat")) cat.hidden = !cat.querySelector("[data-search]:not([hidden])");
+    count.textContent = words.length ? `${hits} ${hits === 1 ? "guide" : "guides"}` : "";
+    empty.hidden = !words.length || hits > 0;
+    empty.querySelector("[data-q]")!.textContent = input.value.trim();
+  };
+  input.addEventListener("input", update);
+  // 戻るで来たときにブラウザが入力を残していれば、それで絞り込む
+  if (input.value) update();
+</script>
+<style>
+  .guide-search { display: flex; align-items: center; gap: 12px; height: 56px; margin-top: 24px; padding: 0 24px; border-radius: 999px; background: var(--surface-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: var(--line) solid var(--hair); box-shadow: var(--card-shadow); cursor: text; transition: border-color 160ms var(--ease-out); }
+  .guide-search:focus-within { border-color: var(--fill); box-shadow: 0 0 0 1px var(--fill), var(--card-shadow); }
+  .guide-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font: 16px var(--font); -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
+  .guide-search input::placeholder { color: var(--sub); opacity: 1; }
+  .guide-search input::-webkit-search-decoration { -webkit-appearance: none; }
+  .guide-count { flex: none; font: 13px var(--mono); color: var(--sub); font-variant-numeric: tabular-nums; }
+
+  .sec { display: grid; grid-template-columns: clamp(96px, 12vw, 180px) minmax(0, 1fr); gap: 0 24px; margin-top: 56px; }
+  .sec.screens { margin-top: 84px; }
+  .sec-label { align-self: start; padding-top: 14px; border-top: 2px solid var(--fill); font-size: 13px; font-weight: 700; line-height: 1.5; letter-spacing: 0.04em; color: var(--acc); }
+  .sec-body { min-width: 0; }
+
+  .cats { columns: 3 300px; column-gap: 18px; margin-top: 28px; }
+  .cat { break-inside: avoid; margin-bottom: 18px; padding: 22px 24px 10px; border-radius: var(--r-big); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: var(--line) solid var(--hair); }
+  .cat h3 { margin-bottom: 8px; font-size: 17px; font-weight: 900; line-height: 1.5; }
+  .cat ul { list-style: none; margin: 0; padding: 0; }
+  .cat a { display: block; padding: 10px 0; border-top: var(--line) solid var(--hair); color: var(--ink); line-height: 1.6; text-decoration: none; }
+  .cat b { display: block; font-size: 15px; font-weight: 700; transition: color 150ms var(--ease-out); }
+  .cat a span { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
+  @media (hover: hover) and (pointer: fine) { .cat a:hover b { color: var(--acc); } }
+  .cat a:active b { color: var(--acc); }
+  .cat a:focus-visible { border-radius: 6px; }
+  .guide-empty, .note { margin-top: 28px; color: var(--sub); }
+
+  .screen-list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+  .screen-list a { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 148px; padding: 20px 22px; border-radius: var(--r-box); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: var(--line) solid var(--hair); color: var(--ink); line-height: 1.6; text-decoration: none; transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .screen-list a:hover { border-color: var(--fill); background: var(--bg2); box-shadow: var(--card-shadow); } .screen-list a:hover b { color: var(--acc); } }
+  .screen-list a:active { border-color: var(--fill); }
+  .screen-list a:focus-visible { border-radius: var(--r-box); }
+  .screen-num { font: 500 13px/1.5 var(--mono); color: var(--acc); }
+  .screen-list b { font-weight: 700; transition: color 150ms var(--ease-out); }
+  .screen-sum { font-size: 14px; color: var(--sub); }
+
+  @media (max-width: 760px) {
+    .guide-search { padding: 0 20px; }
+    .sec { grid-template-columns: minmax(0, 1fr); }
+    .sec-label { justify-self: start; margin-bottom: 14px; padding-top: 10px; }
+    .sec.screens { margin-top: 68px; }
+    .cat { padding: 18px 20px 8px; }
+  }
+</style>

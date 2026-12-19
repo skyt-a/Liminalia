@@ -1,0 +1,168 @@
+{
+  "id": "spine",
+  "version": "0.1.1",
+  "guide": {
+    "schemaVersion": 1,
+    "steps": [
+      {
+        "id": "download",
+        "kind": "link",
+        "title": {
+          "ja": "Spine のランタイムを入手する",
+          "en": "Get the Spine runtime"
+        },
+        "body": {
+          "ja": "npm の @esotericsoftware/spine-webgl を、骨格を書き出した Spine と同じバージョン（4.2 など）で入手します。Spine エディタのライセンスを持つ人が入手します",
+          "en": "Get @esotericsoftware/spine-webgl from npm in the same version (such as 4.2) as the Spine Editor that exported the skeleton. Someone with a Spine Editor license gets it"
+        },
+        "url": "https://www.npmjs.com/package/@esotericsoftware/spine-webgl"
+      },
+      {
+        "id": "runtime",
+        "kind": "file",
+        "title": {
+          "ja": "ランタイムを置く",
+          "en": "Put the runtime in the project"
+        },
+        "body": {
+          "ja": "入手したパッケージの dist/iife/spine-webgl.min.js を、次の場所に置きます",
+          "en": "Put dist/iife/spine-webgl.min.js from the package here"
+        },
+        "path": "assets/others/spine/spine-webgl.min.js",
+        "label": {
+          "ja": "Spine のランタイム",
+          "en": "Spine runtime"
+        }
+      },
+      {
+        "id": "skeleton",
+        "kind": "file",
+        "title": {
+          "ja": "骨格を素材に追加",
+          "en": "Add a skeleton to the assets"
+        },
+        "body": {
+          "ja": "Spine エディタで書き出した骨格（.skel か .json）と .atlas、テクスチャを、assets/fgimage/<キャラクター>/ に置きます",
+          "en": "Put the skeleton (.skel or .json), .atlas and textures exported from the Spine Editor into assets/fgimage/<character>/"
+        },
+        "path": "assets/fgimage/*/*.atlas",
+        "folder": "assets/fgimage"
+      },
+      {
+        "id": "assign",
+        "kind": "view",
+        "title": {
+          "ja": "キャラクターに割り当てる",
+          "en": "Assign it to a character"
+        },
+        "body": {
+          "ja": "「キャラクター」で人物を選び、「立ち絵の動き」で Spine を、「モデルのファイル」で骨格を選びます。差分を選ぶと、アニメーションとスキンも選べます（.skel のときは名前を入力します）",
+          "en": "Pick a character in Characters, choose Spine in Sprite motion and the skeleton in Model file. Pick a variant to choose its animation and skin (type the names for a .skel file)"
+        },
+        "view": "cast"
+      }
+    ],
+    "title": {
+      "ja": "Spine",
+      "en": "Spine"
+    },
+    "caption": {
+      "ja": "Spine 立ち絵のアニメーションとスキンを選ぶ",
+      "en": "Choose an animation and skin for a Spine sprite"
+    },
+    "links": [
+      {
+        "title": {
+          "ja": "spine-webgl（npm）",
+          "en": "spine-webgl (npm)"
+        },
+        "url": "https://www.npmjs.com/package/@esotericsoftware/spine-webgl"
+      },
+      {
+        "title": {
+          "ja": "Spine Runtimes License",
+          "en": "Spine Runtimes License"
+        },
+        "url": "https://esotericsoftware.com/spine-runtimes-license"
+      },
+      {
+        "title": {
+          "ja": "Spine Editor License",
+          "en": "Spine Editor License"
+        },
+        "url": "https://esotericsoftware.com/spine-editor-license"
+      }
+    ],
+    "notes": [
+      {
+        "title": {
+          "ja": "ライセンス",
+          "en": "License"
+        },
+        "body": {
+          "ja": "Spine のランタイムを組み込んだソフトを作る人は、それぞれ Spine エディタのライセンスが必要です。Liminalia とこのプラグインはランタイムを含みません。条件は変わることがあるので、使う前に公式のページで確認します",
+          "en": "Everyone who builds software with the Spine runtime needs their own Spine Editor license. Liminalia and this plugin don't include the runtime. The terms can change, so check the official pages before you use it"
+        }
+      },
+      {
+        "title": {
+          "ja": "配布するとき",
+          "en": "When you distribute the game"
+        },
+        "body": {
+          "ja": "ランタイムを入れたゲームを配るときは、Spine Runtimes License の文と著作権の表示を一緒に配ります。spineboy などの見本の骨格は、配るゲームに入れません",
+          "en": "When you distribute a game with the runtime, include the Spine Runtimes License text and copyright notice. Don't put sample skeletons such as spineboy in a game you distribute"
+        }
+      }
+    ],
+    "images": [
+      {
+        "src": "/plugins/spine/images-overview.webp",
+        "caption": {
+          "ja": "Spine 立ち絵のアニメーションとスキンを選ぶ",
+          "en": "Choose an animation and skin for a Spine sprite"
+        }
+      },
+      {
+        "src": "/plugins/spine/images-getting-started.webp",
+        "caption": {
+          "ja": "Studio のはじめに",
+          "en": "Getting started in Studio"
+        }
+      }
+    ],
+    "features": [
+      {
+        "title": {
+          "ja": "差分でアニメーションとスキンを替える",
+          "en": "Switch animations and skins by variant"
+        },
+        "body": {
+          "ja": "差分を替えると、差分と同じ名前のアニメーションとスキンに切り替えます。差分ごとに別の名前を選び、ループするかも決められます",
+          "en": "Switching variants switches to the animation and skin with the same name. You can pick other names per variant and choose whether it loops"
+        }
+      },
+      {
+        "title": {
+          "ja": "口パクとまばたき",
+          "en": "Lip sync and blinking"
+        },
+        "body": {
+          "ja": "話しているあいだは mouth のアニメーションで口を開け閉めし、blink のアニメーションでときどきまばたきします。idle のアニメーションは待機の動きとしていつも流します",
+          "en": "While the character speaks, the mouth animation opens and closes the mouth, and the blink animation plays now and then. The idle animation always plays as the standby motion"
+        }
+      },
+      {
+        "title": {
+          "ja": "いつもの立ち絵と同じに書ける",
+          "en": "Write it like any sprite"
+        },
+        "body": {
+          "ja": "シナリオは普通の立ち絵と同じ @chara で書きます。立ち位置、反転、話者の強調、セーブとロードもそのまま効きます。ランタイムが無いあいだは、差分の画像で表示します",
+          "en": "Write it with @chara like any sprite. Positions, flipping, speaker highlight, save and load work as usual. Until the runtime is in place, the variant's image is shown"
+        }
+      }
+    ],
+    "commands": []
+  }
+}

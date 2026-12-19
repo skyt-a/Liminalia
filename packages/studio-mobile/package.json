@@ -1,0 +1,26 @@
+{
+  "name": "@liminalia/studio-mobile",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "description": "ブラウザから PC のフォルダを編集する制作画面。スマホは Studio に直接接続する。",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "serve": "tsx scripts/serve.ts"
+  },
+  "dependencies": {
+    "@liminalia/lang": "workspace:*",
+    "@liminalia/project": "workspace:*",
+    "@liminalia/sdk": "workspace:*",
+    "@liminalia/std": "workspace:*",
+    "@liminalia/studio": "workspace:*",
+    "@liminalia/web": "workspace:*",
+    "@zip.js/zip.js": "2.25.0",
+    "esbuild-wasm": "0.28.2"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0",
+    "esbuild": "0.28.2"
+  }
+}

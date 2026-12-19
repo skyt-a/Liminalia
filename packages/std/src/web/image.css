@@ -1,0 +1,96 @@
+/*
+ * エンジン標準の CSS はカスケードレイヤー liminalia 内に定義し、プロジェクト側の CSS（レイヤー外）から詳細度を競わずに上書きできるようにする。
+ */
+@layer liminalia {
+/* =========================================================================
+   画像・レイヤー・合成（接頭辞 lim-img- / lim-blend）
+   ========================================================================= */
+
+/* TyranoScript 互換の前景レイヤー fg0〜fg2（layers.images 内、立ち絵より前面） */
+.lim-img-root,
+.lim-img-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* 各レイヤー内でスタッキングコンテキストを分離し、内部要素の z-index がメッセージウィンドウより前面へ漏れないようにする */
+  isolation: isolate;
+}
+
+.lim-img-layer[data-layer="fg0"] {
+  z-index: 0;
+}
+
+.lim-img-layer[data-layer="fg1"] {
+  z-index: 1;
+}
+
+.lim-img-layer[data-layer="fg2"] {
+  z-index: 2;
+}
+
+.lim-img {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* マスク範囲指定の @filter オーバーレイ（mask=）。カメラ内レイヤーの直上に置き、背面すべてのマスク範囲内に backdrop-filter を適用する */
+.lim-filter-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lim-img.lim-img--flip {
+  transform: scaleX(-1);
+}
+
+/* @blend（[layermode] 互換）の合成レイヤー。TyranoScript と同様に background-size を指定せず原寸タイリングする */
+.lim-blend {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* @blend-movie の合成動画（サイズ未指定時は画面全体を覆う） */
+.lim-blend-movie {
+  width: 100%;
+  height: 100%;
+}
+
+/* @layer-text / @motion-text の配置テキスト */
+.lim-text {
+  position: absolute;
+  margin: 0;
+  white-space: pre;
+  line-height: 1.4;
+  z-index: 999;
+  pointer-events: none;
+}
+
+.lim-text-char {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* @freeze でキャプチャした静止フレーム（カメラと同位置に重ねる） */
+.lim-freeze {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+/* @bg-movie の背景動画レイヤー（背景画像の上、立ち絵の下） */
+.lim-bgmovie,
+.lim-bgmovie video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lim-bgmovie video {
+  background: #000;
+}
+}

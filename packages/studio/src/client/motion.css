@@ -1,0 +1,67 @@
+/*
+ * トランジション定義。いずれも入力をブロックせず、コンテンツは即時切り替え、選択インジケータとコンテナのみアニメーションで追従させる。
+ * ⌘K パレットとコンテキストメニューは開閉アニメーションを行わない（style.css の方針に準拠）。退場時にアニメーションするのはトースト通知のみ。
+ * イージングと時間の使い分け:
+ * 選択背景のスライド移動は --ease-in-out 200ms、要素の出現は --ease-out 180ms、ホバー解除とシェブロン回転は 120〜150ms。
+ */
+
+/*
+ * タブやセグメントの選択背景を単一の擬似要素として次の項目へスライドさせる。項目個別の背景を無効化し、コンテナの ::after を選択項目に CSS Anchor Positioning で重ねる。
+ * JS で座標計測しないため、リサイズ、文字サイズ変更、再描画された項目にもそのまま追従する。
+ * Anchor Positioning 非対応ブラウザでは従来どおり項目ごとの背景（style.css）にフォールバックする。
+ */
+@supports (anchor-name: --a) and (anchor-scope: all) {
+  .tabs-main, .tabs-more, .segmented { position: relative; isolation: isolate; anchor-scope: all; }
+  .tabs-main .tab.on, .tabs-more .tab.on, .segmented .seg[aria-pressed="true"] { anchor-name: --selected; }
+  .tabs-main::after, .tabs-more::after, .segmented::after {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    position-anchor: --selected; position-visibility: anchors-valid;
+    top: anchor(top); right: anchor(right); bottom: anchor(bottom); left: anchor(left);
+  }
+  .segmented::after { border: var(--line) solid var(--ln2); border-radius: 999px; background: var(--bg-glass-strong); box-shadow: var(--shadow-card); }
+  .tabs-main::after { border: var(--line) solid var(--ln2); border-radius: 999px; background: var(--bg-glass-strong); box-shadow: var(--shadow-card); }
+  .tabs-more::after { border-radius: 999px; background: var(--ac-soft); box-shadow: inset 0 0 0 var(--line) var(--ac-line); }
+  .tabs-main .tab.on, .tabs-main .tab.on:hover,
+  .tabs-more .tab.on, .tabs-more .tab.on:hover,
+  .segmented .seg[aria-pressed="true"], .segmented .seg[aria-pressed="true"]:hover { border-color: transparent; background: transparent; box-shadow: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tabs-main::after, .tabs-more::after, .segmented::after { transition: top 200ms var(--ease-in-out), right 200ms var(--ease-in-out), bottom 200ms var(--ease-in-out), left 200ms var(--ease-in-out); }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 折りたたみシェブロンを回転アニメーションで切り替える */
+  .toc-file-fold svg, .blk-sec-head svg, .blk-advanced svg, .facts-vars-toggle .icon { transition: transform 150ms var(--ease-out); }
+
+  /* サムネイルの枠線はホバー解除時のみフェードアウトさせる */
+  .film-stage { outline: 2px solid transparent; outline-offset: -2px; transition: outline-color 120ms var(--ease-out); }
+  .film-frame:hover .film-stage, .film-frame.on .film-stage { transition-duration: 0s; }
+
+  /* オーバーレイ（確認ダイアログやテキストインポートなど）。背景を暗転させ、ダイアログを少し上から定位置へスライドさせる。⌘K（.quick）は除外 */
+  .overlay:not(:has(> .quick)) { transition: background-color 160ms var(--ease-out); }
+  .overlay:not(:has(> .quick)) > .dialog { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+  dialog.dialog[open] { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+  dialog.dialog[open]::backdrop { transition: background-color 160ms var(--ease-out); }
+  @starting-style {
+    .overlay:not(:has(> .quick)) { background-color: transparent; }
+    .overlay:not(:has(> .quick)) > .dialog { opacity: 0; transform: translateY(-6px) scale(0.985); }
+    dialog.dialog[open] { opacity: 0; transform: translateY(-6px) scale(0.985); }
+    dialog.dialog[open]::backdrop { background-color: transparent; }
+  }
+
+  /* ガイドツアーの吹き出しをスポットライトの移動と同じ時間で次の位置へ遷移させる */
+  .tour-bubble { transition: left 200ms var(--ease-out), top 200ms var(--ease-out); }
+
+  /* トップバーの件数バッジは新規表示時のみ縮小状態からポップインさせる */
+  .tab .badge, .topbar-screens .badge { transition: scale 160ms var(--ease-out), opacity 160ms var(--ease-out); }
+  @starting-style {
+    .tab .badge, .topbar-screens .badge { scale: 0.6; opacity: 0; }
+  }
+
+  /* テーマ切り替え時は個別要素の transition を止め、View Transition による画面全体のクロスフェードに任せる */
+  :root.theme-swap * { transition: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: var(--ease-out); }
+}
+
+/* メニュー展開中はトリガーボタンをアクティブ状態の見た目で維持する */
+button[data-open] { background: var(--bg2); color: var(--ink); }

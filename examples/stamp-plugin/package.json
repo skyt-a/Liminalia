@@ -1,0 +1,17 @@
+{
+  "name": "liminalia-example-stamp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "プラグインの書き方の例（docs/plugins.md）。画面にスタンプを押す命令 @stamp と、ロード時の組み立て直し。制作画面に「スタンプ帳」のタブを足す例も（./studio と、その開発サーバー側の ./studio-server）",
+  "liminalia": {
+    "api": 8
+  },
+  "exports": {
+    "./commands": "./src/commands.ts",
+    "./web": "./src/web.ts",
+    "./import": "./src/import.ts",
+    "./studio": "./src/studio.ts",
+    "./studio-server": "./src/studio-server.ts"
+  }
+}

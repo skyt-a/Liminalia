@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Liminalia Studio</title>
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body class="welcome on-start">
+    <div class="drag-strip" aria-hidden="true"></div>
+    <header class="masthead">
+      <span class="wordmark">Liminalia Studio</span>
+      <span class="version" id="version"></span>
+      <button type="button" class="link" id="show-help" data-en="Getting started">はじめての方へ</button>
+    </header>
+
+    <!-- はじめ -->
+    <main id="panel-start" class="panel start">
+      <div class="hero-media" id="hero-media" aria-hidden="true"><canvas id="motes"></canvas></div>
+
+      <section class="hero" id="hero">
+        <p class="hero-eyebrow" id="hero-eyebrow"></p>
+        <h1 class="hero-title" id="hero-title"></h1>
+        <p class="hero-place" id="hero-place"></p>
+        <figure class="line-window" id="line-window" hidden>
+          <span class="line-speaker" id="line-speaker"></span>
+          <blockquote class="line-text" id="line-text"></blockquote>
+          <figcaption class="line-from" id="line-from"></figcaption>
+        </figure>
+        <button type="button" class="hero-go" id="hero-go"></button>
+      </section>
+
+      <section class="shelf" aria-label="はじめる" data-en-aria-label="Get started">
+        <h2 id="recent-heading" data-en="Recent Projects">最近使ったプロジェクト</h2>
+        <div class="shelf-row">
+          <div class="actions">
+            <button type="button" class="action" id="new">
+              <span class="action-title" data-en="New Project">新規プロジェクト</span>
+              <span class="action-note" data-en="From a sample or a blank page">サンプルか空のプロジェクトから</span>
+            </button>
+            <button type="button" class="action" id="open">
+              <span class="action-title" data-en="Open Project">プロジェクトを開く</span>
+              <span class="action-note" data-en="The folder with liminalia.json">liminalia.json のあるフォルダ</span>
+            </button>
+          </div>
+          <ul id="recent-list" class="recent-list" aria-labelledby="recent-heading"></ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- ライセンスの案内。確認した版を記録し、次回からは省略する。 -->
+    <main id="panel-terms" class="panel form terms" hidden>
+      <h1 data-en="License and game distribution">ライセンスとゲームの配布</h1>
+      <div data-lang="ja">
+        <p>Liminalia のコードは MIT ライセンスです。商用利用、改変、再配布ができます。コードを配布するときは著作権表示と許諾文を残してください。</p>
+        <ul>
+          <li>ゲームの権利は作者や各権利者に残ります。使用料やソースの公開は不要です。</li>
+          <li>書き出したゲームには <code>THIRD_PARTY_LICENSES.txt</code> を残してください。デスクトップ版では <code>LICENSE</code> と <code>LICENSES.chromium.html</code> も一緒に配布してください。</li>
+          <li>指定のサンプル素材は CC0 です。AI で生成した画像の申告については配布先のルールを確認してください。</li>
+          <li>外部サービスやプラグインにはそれぞれの利用条件があります。</li>
+        </ul>
+        <p>このソフトウェアは現状のまま提供されます。作品のバックアップを取ってください。</p>
+      </div>
+      <div data-lang="en" hidden>
+        <p>Liminalia code is available under the MIT License. You may use it commercially, modify it and redistribute it. Keep the copyright and permission notices when distributing the code.</p>
+        <ul>
+          <li>You and other rights holders retain the rights to your game. No royalties or source release are required.</li>
+          <li>Keep <code>THIRD_PARTY_LICENSES.txt</code> in exported games. For desktop builds, include <code>LICENSE</code> and <code>LICENSES.chromium.html</code> as well.</li>
+          <li>Designated sample assets are CC0. Check your store’s rules on disclosing AI-generated images.</li>
+          <li>External services and plugins have their own terms.</li>
+        </ul>
+        <p>This software is provided as is. Keep backups of your projects.</p>
+      </div>
+      <p><a class="link" id="terms-link" target="_blank" rel="noopener noreferrer" data-en="Read the MIT License">MIT ライセンス全文</a></p>
+      <div class="buttons">
+        <button type="button" id="terms-quit" data-en="Quit">終了</button>
+        <button type="button" class="primary" id="terms-accept" data-en="Continue">確認して進む</button>
+      </div>
+    </main>
+
+    <!-- 新規プロジェクト -->
+    <main id="panel-new" class="panel form" hidden>
+      <h1 data-en="New Project">新規プロジェクト</h1>
+      <form id="new-form" novalidate>
+        <label class="field">
+          <span class="label" data-en="Title">タイトル</span>
+          <input id="title" name="title" type="text" autocomplete="off" maxlength="80" required />
+          <span class="hint" data-en="You can change it later">あとから変更できます</span>
+        </label>
+        <fieldset class="field choices">
+          <legend class="label" data-en="Start from">テンプレート</legend>
+          <label class="choice"><input type="radio" name="start" id="start-sample" value="sample" checked /><span><b data-en="A sample story">サンプル</b><small data-en="Includes a short story and assets">短いシナリオと素材が入っています</small></span></label>
+          <label class="choice"><input type="radio" name="start" value="blank" /><span><b data-en="A blank page">空のプロジェクト</b><small data-en="Just one script">シナリオファイルが一つだけ</small></span></label>
+          <label class="choice"><input type="radio" name="start" id="start-import" value="import" /><span><b data-en="A project from another tool">ほかの制作ツールのプロジェクトから</b><small data-en="TyranoScript, Ren'Py, Ink, Yarn Spinner, Twine">TyranoScript、Ren'Py、Ink、Yarn Spinner、Twine</small></span></label>
+        </fieldset>
+        <label class="field" id="import-kind-field" hidden>
+          <span class="label" data-en="Format">形式</span>
+          <select id="import-kind">
+            <option value="tyrano" selected>TyranoScript／TyranoBuilder</option>
+            <option value="renpy">Ren'Py</option>
+            <option value="ink">Ink</option>
+            <option value="yarn">Yarn Spinner</option>
+            <option value="twine" data-en="Twine (Twee 3)">Twine（Twee 3）</option>
+          </select>
+        </label>
+        <div class="field" id="import-field" hidden>
+          <span class="label" id="import-label" data-en="Import from">インポート元</span>
+          <div class="place-row">
+            <span id="import-source" class="place"></span>
+            <button type="button" id="choose-import" data-en="Choose…" aria-label="インポート元を選択…" data-en-aria-label="Choose where to import from…">選択…</button>
+          </div>
+        </div>
+        <fieldset class="field choices" id="style-field">
+          <legend class="label" data-en="Text style">テキストの表示形式</legend>
+          <label class="choice"><input type="radio" name="style" value="adventure" checked /><span><b data-en="Adventure">アドベンチャー</b><small data-en="One page at a time in a box at the bottom">画面下のメッセージウィンドウに 1 ページずつ表示</small></span></label>
+          <label class="choice"><input type="radio" name="style" value="novel" /><span><b data-en="Novel">サウンドノベル</b><small data-en="Text fills the whole screen">画面全体にテキストを重ねて表示</small></span></label>
+        </fieldset>
+        <label class="field">
+          <span class="label" data-en="Screen size">画面サイズ</span>
+          <select id="screen">
+            <option value="1280x720" selected data-en="1280×720 (landscape)">1280×720（横長）</option>
+            <option value="1920x1080" data-en="1920×1080 (landscape, high resolution)">1920×1080（横長、高解像度）</option>
+            <option value="1024x768">1024×768（4:3）</option>
+            <option value="720x1280" data-en="720×1280 (portrait, for phones)">720×1280（縦長、スマートフォン向け）</option>
+          </select>
+        </label>
+        <div class="field" id="ai-field">
+          <span class="label">AI</span>
+          <label class="ai-choice">
+            <span class="ai-mark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 2l1.3 3.7L13 7l-3.7 1.3L8 12l-1.3-3.7L3 7l3.7-1.3z" /></svg></span>
+            <span class="ai-text"><b data-en="Use AI">AI を使う</b><small data-en="You can use consultations and requests. You can change this anytime in Settings">AI への相談や依頼を利用できます。設定でいつでも切り替えられます</small></span>
+            <input type="checkbox" id="use-ai" role="switch" checked />
+          </label>
+        </div>
+        <details class="new-advanced" id="new-advanced">
+          <summary data-en="Advanced settings (save location, language, project ID)">詳細設定（保存先、言語、プロジェクト ID）</summary>
+          <div class="field">
+            <span class="label" data-en="Location">保存先</span>
+            <div class="place-row">
+              <span id="parent" class="place"></span>
+              <button type="button" id="choose-parent" data-en="Choose…">選択…</button>
+            </div>
+          </div>
+          <label class="field check"><input type="checkbox" id="title-screen" checked /><span data-en="Show a title screen">タイトル画面を表示する</span></label>
+          <div class="field-pair">
+            <label class="field">
+              <span class="label" data-en="Project ID">プロジェクト ID</span>
+              <input id="project-id" name="project-id" type="text" autocomplete="off" spellcheck="false" maxlength="40" />
+              <span class="hint" id="project-id-hint" data-en="Letters, digits, _ and -. It names the export folder and the save data">英数字、_、-。書き出したフォルダとセーブデータの名前になります</span>
+            </label>
+            <label class="field">
+              <span class="label" data-en="Source language">原文の言語</span>
+              <select id="source-language">
+                <option value="ja">日本語</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+          </div>
+        </details>
+        <p class="where" id="where"></p>
+        <p class="error" id="new-error" role="alert" hidden></p>
+        <div class="buttons">
+          <button type="button" id="cancel-new" data-en="Cancel">キャンセル</button>
+          <button type="submit" class="primary" id="create" data-en="Create">作成</button>
+        </div>
+      </form>
+    </main>
+
+    <!-- 問題を報告（src/main/report.ts。送る前に中身を見せ、添えるものを選ばせる） -->
+    <main id="panel-report" class="panel form report" hidden>
+      <h1 data-en="Report a problem">問題を報告</h1>
+      <div class="where" id="report-destination" hidden>
+        <span data-en="Report to">報告先</span> <strong id="report-destination-name"></strong>
+        <div id="report-public" data-en="The issue becomes public when you submit it on GitHub.">GitHub で投稿すると公開されます。</div>
+      </div>
+      <label class="field">
+        <span class="label" data-en="What happened">何が起きたか</span>
+        <textarea id="report-what" rows="3" spellcheck="false"></textarea>
+      </label>
+      <fieldset class="field">
+        <legend class="label" data-en="Include">添付する情報</legend>
+        <label class="field check"><input type="checkbox" id="report-app" checked /><span data-en="App version and OS">アプリのバージョンと OS</span></label>
+        <label class="field check" id="report-project-row"><input type="checkbox" id="report-project" checked /><span><span data-en="Project settings (excerpt)">プロジェクト設定の抜粋</span><span id="report-project-name"></span></span></label>
+        <label class="field check" id="report-log-row"><input type="checkbox" id="report-log" checked /><span data-en="End of the log">直近のログ</span></label>
+      </fieldset>
+      <div class="field">
+        <span class="label" data-en="Report">送信内容</span>
+        <pre class="report-preview" id="report-preview" tabindex="0"></pre>
+      </div>
+      <p class="where" id="report-status" role="status" hidden></p>
+      <div class="buttons">
+        <button type="button" id="report-cancel" data-en="Cancel">キャンセル</button>
+        <button type="button" id="report-copy" data-en="Copy">コピー</button>
+        <button type="button" id="report-save" data-en="Save…">保存…</button>
+        <button type="button" class="primary" id="report-send" aria-describedby="report-destination" data-en="Open report page" disabled>報告ページを開く</button>
+      </div>
+    </main>
+
+    <!-- ヘルプ -->
+    <main id="panel-help" class="panel help" hidden>
+      <div class="help-head">
+        <h1 data-en="Getting started">はじめての方へ</h1>
+        <button type="button" id="close-help" data-en="Back to the start screen">スタート画面に戻る</button>
+      </div>
+
+      <div data-lang="ja">
+        <section>
+          <h2>プロジェクトは一つのフォルダです</h2>
+          <p>プロジェクトは、このアプリが作るフォルダ一つにまとまっています。中には次のものが入っています。</p>
+          <ul>
+            <li><code>liminalia.json</code> … プロジェクト設定（タイトルや画面サイズ）</li>
+            <li><code>scenario</code> … シナリオ（<code>.lim</code> のファイル）</li>
+            <li><code>assets</code> … 背景、立ち絵、BGM、効果音などの素材</li>
+            <li><code>cast.json</code> … キャラクターと立ち絵の設定</li>
+          </ul>
+          <p>バックアップを取るときは、フォルダごとコピーします。シナリオはテキストファイルなので、ほかのエディタや AI で編集してもかまいません（このアプリを開いたままでも、その変更を読み込みます）。</p>
+        </section>
+
+        <section>
+          <h2>プロジェクトを開くには</h2>
+          <p>「プロジェクトを開く」を押し、<code>liminalia.json</code> が入っているフォルダを選びます。中の <code>scenario</code> などを選んだときは、正しいフォルダを案内します。</p>
+          <p data-platform="mac">Mac では、プロジェクトのフォルダや <code>liminalia.json</code> を Dock のこのアプリのアイコンにドロップしても開けます。</p>
+          <p data-platform="windows">Windows では、<code>liminalia.json</code> を右クリックして「プログラムから開く」でこのアプリを選んでも開けます。</p>
+        </section>
+
+        <section id="help-mac" data-platform-order="mac">
+          <h2>Mac で初めて開くとき</h2>
+          <p>このアプリは Apple による事前の安全性確認（公証）をまだ受けていないため、初めて開くときに「開いていません」「開発元を確認できません」と表示されて開けません。一度だけ、次の手順で開いてください。</p>
+          <ol>
+            <li>ダウンロードした <code>.dmg</code> を開き、Liminalia Studio を「アプリケーション」フォルダへドラッグします（<code>.zip</code> のときは、展開してできたアプリを「アプリケーション」フォルダへ移します）。</li>
+            <li>「アプリケーション」フォルダの Liminalia Studio を開きます。警告が表示されたら「完了」（または「キャンセル」）を押します。</li>
+            <li>アップルメニュー →「システム設定」→「プライバシーとセキュリティ」を開き、下のほうにある「“Liminalia Studio”は…ブロックされました」の横の「このまま開く」を押します。パスワードを求められたら入力し、もう一度「このまま開く」を押します。</li>
+            <li>macOS 14（Sonoma）以前では、Finder でアプリを control キーを押しながらクリックし、「開く」を選んでも開けます。</li>
+          </ol>
+          <p>2 回目からは普通に開けます。「壊れているため開けません」と表示されたときは、ダウンロードし直してください。それでも表示されるときは、アプリの配布元に知らせてください。</p>
+        </section>
+
+        <section id="help-windows" data-platform-order="windows">
+          <h2>Windows で初めて開くとき</h2>
+          <p>このアプリには配布元の電子証明書（コード署名）がまだ付いていないため、Windows が「PC が保護されました」と表示して止めることがあります。</p>
+          <ol>
+            <li>ダウンロードした <code>.zip</code> を右クリックし、「すべて展開」で展開します（zip の中から直接開くと起動しません）。</li>
+            <li>展開したフォルダの中の「Liminalia Studio」（<code>Liminalia Studio.exe</code>）を開きます。</li>
+            <li>青い画面で「Windows によって PC が保護されました」と表示されたら、「詳細情報」を押し、表示された「実行」を押します。</li>
+          </ol>
+          <p>展開する前に zip を右クリック →「プロパティ」で「許可する」にチェックを入れておくと、この警告が表示されなくなることがあります。</p>
+        </section>
+
+        <section>
+          <h2>うまく動かないとき</h2>
+          <p>エラーが表示されたときは、まずメッセージの「対処法」を試してください。それでも解決しないときは、メニューの「ヘルプ → ログを開く」でログを開き、AI に見せて相談するか、下の「問題を報告」から報告してください。何が起きたかが時刻付きで記録されています。</p>
+          <p>Liminalia の不具合だと思ったときは、「ヘルプ → 問題を報告…」で、何が起きたかとアプリのバージョン、OS、プロジェクトの情報、ログを一つの報告にまとめられます。送る前に中身を確認して、添えるものを選べます。</p>
+          <p class="help-actions"><button type="button" class="link" id="open-log">ログを開く</button><button type="button" class="link" id="show-report">問題を報告</button></p>
+        </section>
+      </div>
+
+      <div data-lang="en" hidden>
+        <section>
+          <h2>A project is one folder</h2>
+          <p>Each project lives in a single folder made by this app. It contains:</p>
+          <ul>
+            <li><code>liminalia.json</code> … project settings (title, screen size)</li>
+            <li><code>scenario</code> … scripts (<code>.lim</code> files)</li>
+            <li><code>assets</code> … backgrounds, sprites, sounds and other assets</li>
+            <li><code>cast.json</code> … characters and their sprites</li>
+          </ul>
+          <p>To back it up, copy the whole folder. Scripts are plain text files, so you can also edit them in other editors or with AI (this app picks up those changes while it stays open).</p>
+        </section>
+
+        <section>
+          <h2>Opening a project</h2>
+          <p>Press Open Project and choose the folder that contains <code>liminalia.json</code>. If you choose a folder inside it, such as <code>scenario</code>, the app tells you the right one.</p>
+          <p data-platform="mac">On a Mac, you can also drop the project folder or <code>liminalia.json</code> onto this app's icon in the Dock.</p>
+          <p data-platform="windows">On Windows, you can also right-click <code>liminalia.json</code>, choose Open with, and pick this app.</p>
+        </section>
+
+        <section id="help-mac-en" data-platform-order="mac">
+          <h2>Opening it for the first time on a Mac</h2>
+          <p>This app hasn't been verified by Apple (notarized) yet, so the first time you open it, macOS stops it with a message like "not opened" or "can't verify the developer". Open it once like this:</p>
+          <ol>
+            <li>Open the downloaded <code>.dmg</code> and drag Liminalia Studio into the Applications folder (for a <code>.zip</code>, unzip it and move the app into Applications).</li>
+            <li>Open Liminalia Studio from Applications. When the warning appears, press Done (or Cancel).</li>
+            <li>Open Apple menu → System Settings → Privacy &amp; Security and, near the bottom, press Open Anyway next to the message about "Liminalia Studio" being blocked. Enter your password if asked and press Open Anyway again.</li>
+            <li>On macOS 14 (Sonoma) or earlier, you can also control-click the app in Finder and choose Open.</li>
+          </ol>
+          <p>From then on it opens normally. If it says the app is damaged, download it again. If that keeps happening, tell whoever gave you the app.</p>
+        </section>
+
+        <section id="help-windows-en" data-platform-order="windows">
+          <h2>Opening it for the first time on Windows</h2>
+          <p>This app doesn't have a publisher certificate (code signing) yet, so Windows may stop it with "Windows protected your PC".</p>
+          <ol>
+            <li>Right-click the downloaded <code>.zip</code> and choose Extract All (it won't run from inside the zip).</li>
+            <li>Open "Liminalia Studio" (<code>Liminalia Studio.exe</code>) in the extracted folder.</li>
+            <li>If a blue "Windows protected your PC" screen appears, press More info, then Run anyway.</li>
+          </ol>
+          <p>Right-clicking the zip before extracting, choosing Properties and checking Unblock may stop this message from appearing.</p>
+        </section>
+
+        <section>
+          <h2>When something goes wrong</h2>
+          <p>When an error appears, first try its "What to do". If that doesn't fix it, open the log with Help → Open Log and share it with an AI assistant, or use Report a problem below. It records what happened, with times.</p>
+          <p>If you think it's a bug in Liminalia, Help → Report a Problem… puts what happened, the app version, the OS, project details and the log into one report. You can check what's in it and choose what to include before you send it.</p>
+          <p class="help-actions"><button type="button" class="link" id="open-log-en">Open Log</button><button type="button" class="link" id="show-report-en">Report a problem</button></p>
+        </section>
+      </div>
+    </main>
+
+    <script src="welcome.js"></script>
+  </body>
+</html>

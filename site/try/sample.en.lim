@@ -1,0 +1,38 @@
+// The opening of “Waiting for Stars”, the template story. Edit it and press Play from the start to test play what you wrote.
+
+# start
+@bg hill_dusk.webp time=1s
+@bgm quiet_night.wav volume=60 time=2s
+At the top of the slope stands a small observatory.
+Tonight, they say, a {i once-in-a-century} meteor shower is coming.
+@chara Akari normal at=center time=400ms
+Akari "Made it! Was this hill always this long?"
+@se chime.wav
+The little bell hanging on the door jingled, though there wasn't any wind.
+@chara Akari surprised at=left time=300ms
+@chara Sou normal at=right time=400ms
+Sou "Oh, a visitor. That's rare."
+
+@choice
+- I came to see the shooting stars -> #star
+- I got lost on the way -> #lost
+@end
+
+# star
+@chara Akari smile at=left
+Akari "I came to see the shooting stars. I thought I'd get a good view from here."
+@chara Sou smile at=right
+Sou "Then you're early. The real show starts once the night gets deeper."
+@jump #night
+
+# lost
+@chara Akari normal at=left
+Akari "Um, I got lost on the way."
+Sou "People who get lost on this hill have usually come to see the stars."
+
+# night
+@chara-hide-all time=500ms
+@bg hill_night.webp time=1500ms
+Once the sun went down, the hilltop turned into a ceiling of stars.
+@chara Sou normal at=center time=400ms
+Sou "Well, then. What shall we do while we wait?"

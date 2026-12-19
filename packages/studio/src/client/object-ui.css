@@ -1,0 +1,64 @@
+/*
+ * ペインと各オブジェクト項目の共通 UI スタイル。
+ * ファイル、シーン、行、ページ、パーツ項目には「…」ボタンを配置し、右クリックと同じコンテキストメニューを明示的に開けるようにする。
+ * モバイル画面では下部バーでペインを切り替えるため、ペインヘッダーは非表示にする（views-mobile.css）。
+ */
+
+/* トップバー: 主要ビュー切り替えはピル型ガラスドックとし、サブタブ群との境界に区切り線を置く */
+.tabs-main { padding: 3px; background: var(--glass-well); border: var(--line) solid var(--ln); gap: 2px; border-radius: 999px; }
+.tabs-main .tab { height: calc(30px * var(--zoom)); padding: 0 13px; border: var(--line) solid transparent; border-radius: 999px; box-shadow: none; }
+.tabs-main .tab:hover { color: var(--ink); background: transparent; }
+.tabs-main .tab.on { background: var(--bg-glass-strong); border-color: var(--ln2); color: var(--ac); box-shadow: var(--shadow-card); }
+.topbar > .tabs-main + .tabs-more { margin-left: 4px; padding-left: 12px; position: relative; }
+.topbar > .tabs-main + .tabs-more::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; border-left: var(--line) solid var(--ln2); }
+
+/* ペインヘッダー */
+.panel-head { flex: none; display: flex; align-items: center; gap: 4px; min-height: calc(40px * var(--zoom)); padding: 0 8px 0 14px; border-bottom: var(--line) solid var(--ln); background: color-mix(in oklab, var(--glass-surface) 72%, transparent); }
+.panel-title { font-size: var(--fs-s); font-weight: 700; color: var(--ink2); letter-spacing: 0.01em; }
+.panel-close .icon { width: 14px; height: 14px; }
+.panel-head .panel-tool { height: calc(28px * var(--zoom)); font-size: var(--fs-s); }
+.blk-palette > .panel-head { margin: -8px -8px 0; }
+.right > .panel-head { margin: -16px -16px 0; padding: 0 8px 0 16px; border-radius: calc(var(--r-pane) - var(--line)) calc(var(--r-pane) - var(--line)) 0 0; }
+
+/* 閉じたペインの折りたたみレールは使わず、閉じた際は幅 0px にしてエディタ領域を端まで広げる */
+.panel-rail { display: none !important; }
+.desk.toc-closed { --toc-col: 0px; }
+.desk.right-closed, .desk.stage-large.right-closed { --right-col: 0px; }
+.blk.parts-closed { --palette-col: 0px; }
+.film-close { grid-column: 3; grid-row: 2; justify-self: end; align-self: start; z-index: 2; margin: 10px; border: var(--line) solid var(--ln2); border-radius: 999px; background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-pop); }
+.film-close .icon { width: 14px; height: 14px; }
+.desk.filmstrip-closed > .film-close { display: none; }
+
+/* シナリオヘッダー左端にパネル開閉トグル（シーン、AI、パーツ、サムネイル、プレビュー）をまとめて配置する */
+.panel-toggles { display: inline-flex; align-items: center; gap: 2px; margin-right: 4px; padding: 2px; border-radius: var(--r-m); background: var(--glass-well); border: var(--line) solid var(--ln); }
+.panel-toggles .icon-btn { width: calc(26px * var(--zoom)); height: calc(26px * var(--zoom)); border-radius: 7px; }
+.panel-toggles .icon-btn[aria-pressed="true"] { background: var(--bg-glass-strong); color: var(--ac); }
+.script-tools > .ed-title { flex: 0 1 auto; margin-right: auto; align-items: center; height: calc(28px * var(--zoom)); padding: 0 6px; border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink); font-size: var(--fs-m); font-weight: 400; }
+.script-tools > .ed-title:hover, .script-tools > .ed-title[data-open] { background: var(--bg2); }
+.script-tools > .ed-title > .icon { flex: none; width: 12px; height: 12px; color: var(--ink2); }
+/* シーン一覧とプレビューを左右に開いた狭い欄でも、短いファイル名の表示幅を確保する。 */
+@container script (max-width: 450px) {
+  .script-tools > .ed-title { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; height: auto; padding-inline: 2px; line-height: 1.2; text-align: start; }
+  .script-tools > .ed-title > .ed-scene { min-width: 0; }
+  .script-tools > .ed-title > .icon { display: none; }
+}
+
+/* 「…」メニューボタン: ホバー時、選択時、またはフォーカス時に表示する */
+.obj-more { flex: none; width: 24px; height: 24px; opacity: 0; }
+.obj-more:focus-visible, .obj-more[data-open] { opacity: 1; }
+.toc-file:hover > .obj-more, .toc-file.on > .obj-more { opacity: 1; }
+.scene-item { position: relative; }
+.scene-item > .scene-more { position: absolute; top: 6px; right: 6px; background: var(--bg1); }
+.scene-item:hover > .scene-more, .scene-item:has(> .scene-row.on) > .scene-more { opacity: 1; }
+/* 「…」ボタン表示中は、重ならないようシーン名右側のステータスバッジ群（コメント数、問題数、提案変更）を左へ寄せる */
+.scene-item:hover > .scene-row > .scene-marks, .scene-row.on > .scene-marks { margin-right: 30px; }
+.blk-part { position: relative; }
+.blk-part > .blk-part-more { position: absolute; right: 2px; top: 50%; translate: 0 -50%; background: var(--bg1); }
+.blk-part:hover > .blk-part-more { opacity: 1; }
+.map-card > .map-card-more { position: absolute; top: 4px; right: 4px; z-index: 1; background: var(--bg1); }
+.map-card:hover > .map-card-more { opacity: 1; }
+.diag-list li:hover > .diag-more, .diag-list li:focus-within > .diag-more { opacity: 1; }
+@media (hover: none) { .obj-more { opacity: 1; } }
+
+/* ゲーム設定のリセットボタンは設定ペイン末尾に区切り線付きで配置する */
+.game-reset { margin-top: 24px; padding-top: 16px; border-top: var(--line) solid var(--ln); }

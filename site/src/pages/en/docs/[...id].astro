@@ -1,0 +1,15 @@
+---
+/** English technical documentation pages rendered from structured TypeScript specs (src/data/specs/). */
+import SpecDoc from "../../../components/SpecDoc.astro";
+import { SPEC_CHAPTERS, type SpecChapter } from "../../../data/specs";
+
+export function getStaticPaths() {
+  return SPEC_CHAPTERS.map((chapter) => ({
+    params: { id: chapter.id },
+    props: { chapter },
+  }));
+}
+
+const { chapter } = Astro.props as { chapter: SpecChapter };
+---
+<SpecDoc chapter={chapter} lang="en" />

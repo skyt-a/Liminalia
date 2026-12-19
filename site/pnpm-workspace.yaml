@@ -1,0 +1,6 @@
+nodeLinker: hoisted
+engineStrict: true
+allowBuilds:
+  esbuild: true
+  workerd: true
+  fsevents: false

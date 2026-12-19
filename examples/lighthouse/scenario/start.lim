@@ -1,0 +1,107 @@
+// 灯台の最後の夜 — Liminalia の見本の作品（日本語）。5 分ほどで読める。
+// 絵と音は examples/scripts/assets.ts がスクリプトだけで描いたもので、AI は使っていない。
+// 動かし方は examples/README.md にある。英語の版は examples/lighthouse-en。
+// 「はじめから」はこのファイルの先頭から始まる（liminalia.json の entry）。
+//
+// このファイルのシーンの流れ:
+//   start    夕方の岬。ユイカが灯台を訪ね、灯台守のハルと話す
+//   choice   灯りをつけるのを手伝うか、外で海を見ているか（変数に覚える）
+//   night    夜。最後の手作業の点灯
+//   promise  また来ると言うか、うなずくだけか（これも変数に覚える）
+//   morning  朝。選び方で結びが変わる
+
+# start
+@set game.helped = false
+@set game.promised = false
+@mask
+@bg cape_dusk.png
+@bgm waves.wav volume=50 time=2s
+@mask-off time=1500ms
+@window show time=300ms
+　岬の先に、白い灯台が立っている。
+　子どものころ、夏が来るたびに見上げていた灯台だ。
+　来月から、この灯りは町の{r 管制所|かんせいじょ}が遠くからつけるようになるらしい。
+@chara ユイカ normal at=left time=400ms
+ユイカ「……まだ、ちゃんと立ってる」
+@chara ハル normal at=right time=400ms
+ハル「立ってるさ。建物は、人より辛抱強い」
+@chara ユイカ surprised at=left
+ユイカ「わっ。すみません、勝手に近くまで来てしまって」
+@chara ハル smile at=right
+ハル「かまわないよ。今夜が、ここに人のいる最後の夜だから」
+@chara ユイカ normal at=left
+　ハルと名乗ったその人は、二十年この灯台を守ってきたのだという。
+ハル「日が沈んだら、最後の灯りを手でつける。{click}{br}見ていくかい」
+
+# choice
+@choice
+- 灯りをつけるのを手伝う -> #help
+- 外で海を見ている -> #watch
+@end
+
+# help
+@set game.helped = true
+ハル「じゃあ、階段をのぼろう。百十二段ある」
+　らせん階段をのぼるたびに、波の音が遠くなっていく。
+　いちばん上の{r 灯室|とうしつ}では、大きなレンズが静かに眠っていた。
+@jump #night
+
+# watch
+ハル「それもいい。外から見る灯りが、いちばんきれいだ」
+@chara-hide ハル time=400ms
+　ハルが扉の向こうへ消えると、岬にはわたしと波の音だけが残った。
+@jump #night
+
+# night
+@scene-change cape_night.png time=1200ms
+@se bell.wav
+　鐘がひとつ鳴って、灯台に灯りが入った。
+　光の帯が、ゆっくりと海をなでていく。
+@chara ユイカ normal at=left time=400ms
+@chara ハル normal at=right time=400ms
+@if game.helped
+  ユイカ「レンズが回るとき、少しだけ床がふるえるんですね」
+  ハル「よく気づいた。それを知ってる人は、もうほとんどいない」
+@else
+  ユイカ「外から見ると、灯りが息をしているみたいでした」
+  ハル「そう言ってもらえると、灯台も報われる」
+@end
+ハル「明日からは、もうだれもここをのぼらない」
+
+# promise
+@choice
+- 「また来ます」と言う -> #say
+- 何も言わずにうなずく -> #nod
+@end
+
+# say
+@set game.promised = true
+@chara ユイカ smile at=left
+ユイカ「また来ます。灯りをだれがつけるようになっても、見に来ます」
+@chara ハル smile at=right
+ハル「……ああ。待ってるよ。待つのは、灯台の得意なことだから」
+@jump #morning
+
+# nod
+@chara ユイカ normal at=left
+　言葉が見つからなくて、わたしはただうなずいた。
+ハル「それで十分だ」
+@jump #morning
+
+# morning
+@scene-change cape_morning.png time=1200ms
+@chara ユイカ normal at=center time=400ms
+　夜が明けると、灯台はただの白い塔に戻っていた。
+@if game.helped && game.promised
+  @chara ユイカ smile at=center
+  　ポケットに、小さな{r 真鍮|しんちゅう}の鍵が入っていた。灯室の鍵だと、あとで気づいた。
+@elif game.promised
+  　扉には「またどうぞ」と書いた紙が貼ってあった。
+@else
+  　岬には、もうだれもいなかった。けれど波の音だけは、昨日と同じだった。
+@end
+@chara-hide-all time=1s
+　――灯台の最後の夜　おわり
+@window hide time=300ms
+@mask time=2s
+@wait 1s

@@ -1,0 +1,150 @@
+name: Release packages
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'skyt-a/Liminalia' && github.event.repository.private == false && github.event.created == true && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+      - name: Check the release tag
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          node --input-type=module -e 'import {releaseVersion} from "./scripts/release.mjs"; if ("v"+releaseVersion() !== process.env.GITHUB_REF_NAME) process.exit(1)'
+      - run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck && pnpm run lint && pnpm run public:check
+      - run: pnpm test --maxWorkers=4
+      - run: node scripts/npm-pack.mjs --verify --publish-check
+      - run: pnpm --filter @liminalia/vscode run package
+      - name: Collect tested files
+        run: |
+          mkdir -p out/publish
+          cp out/npm/tarballs/*.tgz packages/vscode/liminalia-"${GITHUB_REF_NAME#v}".vsix out/publish/
+          cd out/publish
+          sha256sum *.tgz *.vsix > SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.sha }}
+          path: out/publish/
+          if-no-files-found: error
+          retention-days: 30
+
+  npm:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: npm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - run: corepack enable pnpm
+      - run: pnpm --filter liminalia install --frozen-lockfile --ignore-scripts
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: out/publish
+      - name: Stage CLI and SDK for npm approval
+        run: |
+          set -euo pipefail
+          (cd out/publish && sha256sum -c SHA256SUMS)
+          pnpm exec node scripts/npm-publish.mjs out/publish --version "${GITHUB_REF_NAME#v}" --stage --provenance | tee -a "$GITHUB_STEP_SUMMARY"
+
+  marketplace:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: extensions
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable pnpm
+      - run: pnpm --filter @liminalia/vscode install --frozen-lockfile --ignore-scripts
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: out/publish
+      - run: cd out/publish && sha256sum -c SHA256SUMS
+      - name: Publish the tested VSIX to Marketplace
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          body='{"filters":[{"criteria":[{"filterType":7,"value":"liminalia.liminalia"}]}],"flags":1}'
+          have=$(curl -fsS -H 'Content-Type: application/json' -H 'Accept: application/json;api-version=3.0-preview.1' -d "$body" https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).results[0].extensions[0].versions.map(v=>v.version).join(" ")))')
+          if [[ " $have " != *" $version "* ]]; then
+            pnpm --filter @liminalia/vscode exec vsce publish --packagePath "$GITHUB_WORKSPACE/out/publish/liminalia-${version}.vsix" --oidc
+          fi
+
+  open-vsx:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: extensions
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable pnpm
+      - run: pnpm --filter @liminalia/vscode install --frozen-lockfile --ignore-scripts
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: out/publish
+      - run: cd out/publish && sha256sum -c SHA256SUMS
+      - name: Publish the same VSIX to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "https://open-vsx.org/api/liminalia/liminalia/${version}")
+          if [[ "$status" == 200 ]]; then exit 0; fi
+          [[ "$status" == 404 ]] || exit 1
+          : "${OVSX_PAT:?Set the Open VSX token on the extensions environment}"
+          pnpm --filter @liminalia/vscode exec ovsx publish "$GITHUB_WORKSPACE/out/publish/liminalia-${version}.vsix"

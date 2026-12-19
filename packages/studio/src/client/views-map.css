@@ -1,0 +1,214 @@
+/* フローチャート画面専用スタイル（style.css のトークンを参照） */
+
+/* フローチャート（map-view.tsx）: ドットグリッドキャンバス上にシーンカードを配置し、背面 SVG 層に遷移矢印を描画 */
+.view-surface[data-view="map"] { overflow: hidden; }
+.map-view { height: 100%; }
+/* キャンバスと右側 AI サイドパネルのグリッド配分（AI 開時は右 420px 列を追加） */
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pane-gap); height: 100%; min-height: 0; }
+.map-layout.has-ai { grid-template-columns: minmax(0, 1fr) min(420px, 46%); }
+.map-main { position: relative; display: flex; flex-direction: column; gap: var(--pane-gap); min-width: 0; min-height: 0; }
+.map-toggles .seg { height: calc(26px * var(--zoom)); padding: 0 10px; }
+.map-draft-chip { cursor: pointer; }
+.map-chip-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ac-soft); color: var(--ac); font-variant-numeric: tabular-nums; }
+.map-draft-chip.on .map-chip-count { background: var(--bg1); }
+.map-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-height: calc(48px * var(--zoom)); padding: 6px 12px 6px 16px; border: var(--line) solid var(--ln2); border-radius: var(--r-xl); background: var(--glass-surface); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); box-shadow: var(--shadow-pane); }
+.map-search-box { display: inline-flex; align-items: center; gap: 2px; flex: 0 1 210px; min-width: 112px; }
+.map-search { width: 100%; min-width: 88px; background: var(--bg2); border-color: transparent; }
+.map-search-nav { display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.map-search-nav button { width: calc(24px * var(--zoom)); height: calc(24px * var(--zoom)); padding: 0; border-radius: var(--r-s); font-size: var(--fs-s); color: var(--ink2); }
+.map-search-nav button:hover { background: var(--bg2); color: var(--ink); }
+.map-count { flex: none; font-size: var(--fs-s); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-current, .map-fit { font-size: var(--fs-s); }
+/* ツールバー絞り込みコントロール（非該当ノードとエッジを減光表示） */
+.map-filter { flex: 0 1 auto; min-width: 5.5rem; max-width: 12rem; font-size: var(--fs-s); }
+.map-bar > button, .map-bar > .segmented, .map-bar > .map-zoom { flex: none; white-space: nowrap; }
+.map-filter-toggle { font-size: var(--fs-s); }
+.map-card.is-dim, .map-edge.is-dim { opacity: 0.2; }
+/* 右下ミニマップ（クリック・ドラッグで視点移動、エンディングパネル展開時は左へオフセット） */
+.map-mini { position: absolute; right: 16px; bottom: 16px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-pop); cursor: pointer; transition: right 160ms var(--ease-out); }
+.map-main.has-endings .map-mini { right: 320px; }
+.map-scroll.is-far .map-card { background: var(--ln2); border-color: transparent; border-radius: 16px; box-shadow: none; }
+.map-scroll.is-far .map-card.is-overview-ending { background: var(--mark-line); }
+.map-scroll.is-far .map-card.is-match { background: var(--ac-line); }
+.map-scroll.is-far .map-card.is-hit { background: var(--warn-solid); }
+.map-scroll.is-far .map-card.is-current { background: var(--ac-solid); }
+.map-scroll.is-far .map-card.is-selected { background: var(--ac-solid); }
+.map-scroll.is-far .map-edge { stroke: var(--rule-hover); stroke-width: calc(1px * var(--map-unscale, 1)); pointer-events: stroke; marker-end: none; }
+.map-scroll.is-far .map-edge.is-choice { stroke: var(--ac-line); }
+.map-scroll.is-far .map-edge.is-back { opacity: 0.45; stroke-dasharray: calc(3px * var(--map-unscale, 1)) calc(3px * var(--map-unscale, 1)); }
+.map-scroll.is-far .map-edge.is-continuation { stroke: var(--ac); stroke-width: calc(1.3px * var(--map-unscale, 1)); opacity: 0.8; }
+.map-scroll.is-far .map-edge.is-dim { opacity: 0.2; }
+.map-scroll.is-far .map-edge.is-hot, .map-scroll.is-far .map-edge.is-route, .map-scroll.is-far .map-edge.is-in, .map-scroll.is-far .map-edge.is-out { opacity: 1; }
+.map-scroll.is-far .map-edge.is-hot { stroke: var(--ink2); }
+.map-scroll.is-far .map-edge.is-in { stroke: var(--ok); stroke-width: calc(1.5px * var(--map-unscale, 1)); }
+.map-scroll.is-far .map-edge.is-out, .map-scroll.is-far .map-edge.is-route { stroke: var(--ac-solid); stroke-width: calc(1.5px * var(--map-unscale, 1)); }
+/* ズーム倍率コントロール */
+.map-zoom { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: var(--line) solid var(--ln); border-radius: 999px; background: var(--glass-well); }
+.map-zoom button { width: calc(28px * var(--zoom)); height: calc(28px * var(--zoom)); padding: 0; border-radius: 999px; color: var(--ink2); box-shadow: none; }
+.map-zoom button:hover { background: var(--bg-glass-strong); color: var(--ink); }
+.map-zoom-value { min-width: 3.4em; padding: 2px 4px; border-radius: var(--r-s); text-align: center; font-size: var(--fs-s); color: var(--ink2); font-variant-numeric: tabular-nums; cursor: pointer; }
+.map-zoom-value:hover { background: var(--bg-glass-strong); color: var(--ink); }
+.map-scroll { flex: 1; min-height: 0; overflow: auto; cursor: grab; touch-action: none; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane) radial-gradient(var(--ln2) 1px, transparent 1px) 0 0 / 24px 24px; background-attachment: local; box-shadow: var(--shadow-pane); }
+.map-scroll.dragging, .map-scroll.dragging * { cursor: grabbing; }
+.map-scroll.is-space-pan, .map-scroll.is-space-pan * { cursor: grab; }
+.map-scroll.is-space-pan.dragging, .map-scroll.is-space-pan.dragging * { cursor: grabbing; }
+.map-scroll.moving, .map-scroll.moving * { cursor: move; }
+.map-empty { margin: 0; padding: 40px; text-align: center; }
+.map-sizer { position: relative; overflow: clip; margin-inline: auto; }
+.map-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; }
+.map-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.map-edges defs marker path { transition: none; }
+.map-file { position: absolute; pointer-events: none; }
+.map-file::before { content: ""; position: absolute; inset: calc(var(--map-header) - 34px) 0 0; border: var(--line) solid var(--ln); border-radius: 12px; background: color-mix(in srgb, var(--bg1) 72%, transparent); }
+.map-file-name { position: absolute; top: calc(var(--map-header) - 30px); left: 12px; max-width: calc(100% - 24px); display: inline-flex; align-items: center; gap: 8px; padding: 2px 8px; border-radius: var(--r-s); font-size: var(--fs-s); font-weight: 500; line-height: 20px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; cursor: pointer; }
+.map-file-name:hover { background: var(--bg2); color: var(--ink); }
+.map-file-count { flex: none; font-size: 12px; font-weight: 400; color: var(--ink3); font-variant-numeric: tabular-nums; }
+.map-scroll.is-far .map-file::before { inset: 0; border-width: calc(var(--map-unscale, 1) * 1px); border-radius: calc(var(--map-unscale, 1) * 4px); }
+.map-scroll.is-far .map-file-name { top: 0; left: calc(var(--map-unscale, 1) * 5px); max-width: calc(100% * var(--map-scale, 1) - 10px); padding: 1px 6px; color: var(--ink); background: var(--bg1); font-size: 12px; line-height: 16px; transform: scale(var(--map-unscale, 1)); transform-origin: top left; }
+.map-scroll.is-far .map-file-count { display: none; }
+.map-scroll.is-far:not(.has-file-names) .map-file-name { display: none; }
+
+/* 遷移エッジ矢印（種別と方向を線幅・破線・矢尻で区別） */
+.map-edge { fill: none; stroke: color-mix(in srgb, var(--ink2) 48%, var(--ln2)); stroke-width: 1.5; stroke-linecap: round; marker-end: url(#map-arrow); }
+.map-edge.is-choice { stroke: var(--ac-line); stroke-width: 1.75; marker-end: url(#map-arrow-choice); }
+.map-edge.is-continuation { stroke: var(--ac-line); stroke-width: 2; marker-end: url(#map-arrow-choice); }
+.map-edge.is-call { stroke-dasharray: 5 4; }
+.map-edge.is-command { stroke-dasharray: 5 4; }
+.map-edge.is-back { stroke: color-mix(in srgb, var(--ink3) 72%, var(--ln2)); stroke-width: 1.25; stroke-dasharray: 4 4; opacity: 0.72; marker-end: url(#map-arrow-back); }
+.map-edge.is-route { stroke: var(--ac-solid); stroke-width: 2.25; opacity: 1; marker-end: url(#map-arrow-route); }
+.map-edge.is-hot { stroke: var(--ink2); stroke-width: 2.25; opacity: 1; marker-end: url(#map-arrow-hot); }
+.map-edge.is-in { stroke: var(--ok); stroke-width: 2.25; opacity: 1; marker-end: url(#map-arrow-in); }
+.map-edge.is-out { stroke: var(--ac-solid); stroke-width: 2.25; opacity: 1; marker-end: url(#map-arrow-out); }
+.map-edge.is-route.is-hot { stroke: var(--ac-solid); marker-end: url(#map-arrow-route); }
+.map-edge.is-clipped { marker-end: none; }
+/* シーン選択・ホバー時に関係のないカードとエッジを減光し、入出力接続を際立たせる */
+.map-canvas.has-focus .map-card:not(.is-selected):not(.is-rel-in):not(.is-rel-out):not(.is-hit) { opacity: 0.38; }
+.map-canvas.has-focus .map-edge:not(.is-in):not(.is-out):not(.is-hot):not(.is-route) { opacity: 0.16; }
+.map-canvas.has-focus .map-choice:not(.is-rel-edge),
+.map-canvas.has-focus .map-cond:not(.is-rel-edge) { opacity: 0.32; }
+/* 右クリックや選択を行いやすくするため表示線の下に重ねる透明の太いヒットパス */
+.map-edge-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.map-edge-hit:hover + .map-edge { stroke: var(--ink); stroke-width: 2.25; opacity: 1; marker-end: url(#map-arrow-hot); }
+/* カード下端ハンドルからドラッグ中の新規リンク接続プレビュー破線 */
+.map-link-draft { fill: none; stroke: var(--ac-solid); stroke-width: 2; stroke-dasharray: 4 4; marker-end: url(#map-arrow-out); }
+.map-scroll.linking, .map-scroll.linking * { cursor: crosshair; }
+.map-labels { position: absolute; inset: 0; pointer-events: none; }
+.map-choice { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: var(--line) solid color-mix(in srgb, var(--ac-line) 55%, transparent); border-radius: 12px; background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.map-choice:hover { background: var(--ac-solid); color: var(--on-solid); border-color: var(--ac-solid); }
+.map-choice.is-rel-edge { border-color: var(--ac-solid); box-shadow: 0 1px 4px color-mix(in srgb, var(--ac-solid) 24%, transparent); }
+.map-cond { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border: var(--line) solid var(--ln2); border-radius: 6px; background: var(--bg1); color: var(--ink2); font-family: var(--mono); font-size: 12px; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.map-cond:hover { border-color: var(--ac-line); color: var(--ink); }
+/* カード上部の選択ツールバー背面に重なる選択肢チップの一時非表示クラス */
+.map-choice.is-covered, .map-cond.is-covered { visibility: hidden; }
+
+/* シーンノードカード（幅 168px・高さ 88px、ラベル・冒頭本文・ピルバッジ列） */
+.map-card { position: absolute; width: 168px; height: 88px; display: flex; flex-direction: column; gap: 4px; padding: 9px 11px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--glass-surface); box-shadow: var(--shadow-card); cursor: pointer; transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out), transform 140ms var(--ease-out), opacity 140ms var(--ease-out); }
+.map-card.is-entry { border-color: var(--ac-line); }
+.map-card.has-choices { border-color: color-mix(in srgb, var(--ac-line) 72%, var(--ln2)); }
+.map-card.is-end { border-color: color-mix(in srgb, var(--mark-line) 65%, var(--ln2)); }
+.map-card.is-ending-named { border-color: var(--mark-line); background: color-mix(in srgb, var(--mark-wash) 40%, var(--bg1)); }
+.map-card:hover { border-color: var(--ac-line); box-shadow: var(--shadow-pop); }
+.map-card.is-route { border-color: var(--ac-line); }
+.map-card.is-rel-in { border-color: var(--ok); }
+.map-card.is-rel-out { border-color: var(--ac-solid); }
+.map-card.is-current { outline: 2px solid var(--ac-solid); outline-offset: 2px; }
+/* 選択中シーンカード（アクセント枠）および AI 作業中シーンカード（エージェント色枠） */
+.map-card.is-selected { outline: 1.5px solid var(--ac-solid); outline-offset: -1px; background: var(--ac-soft); }
+.map-card.is-selected .map-card-name { color: var(--ac); }
+.map-card.is-working { border-color: color-mix(in oklab, oklch(62% 0.13 var(--agent-hue, 260)) 55%, var(--ln)); background: color-mix(in oklab, oklch(62% 0.13 var(--agent-hue, 260)) 6%, var(--bg1)); }
+/* 選択中カードの左上に重ねるクイック操作バー（ズーム逆補正で常に一定サイズ表示） */
+.map-selbar { position: absolute; z-index: 3; display: flex; align-items: center; gap: 2px; margin-top: -8px; padding: 3px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-pop); white-space: nowrap; transform: translateY(-100%) scale(var(--map-unscale, 1)); transform-origin: left bottom; }
+.map-selbar button { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); padding: 0 10px; border-color: transparent; background: transparent; font-size: var(--fs-s); }
+.map-selbar button:hover { background: var(--bg2); }
+.map-selbar button.primary, .map-selbar button.primary:hover { background: var(--ac-solid); color: var(--on-solid); }
+.map-selbar button .icon { width: 14px; height: 14px; }
+/* キーボードフォーカス中のカード枠（スクロールコンテナ自体のフォーカス枠は消す） */
+.map-scroll:focus-visible { outline: none; }
+.map-card.is-focus { outline: 2px dashed var(--ac-solid); outline-offset: 4px; }
+.map-card.is-hit { outline: 2px solid var(--warn-solid); outline-offset: 2px; }
+.map-card.is-hit-active { outline: 2.5px solid var(--warn-solid); outline-offset: 2px; background: color-mix(in srgb, var(--warn-wash) 70%, var(--bg1)); }
+.map-card.is-current.is-hit { outline-color: var(--ac-solid); }
+.map-card.is-unreached { opacity: 0.45; }
+.map-card.is-drop { outline: 2px solid var(--ac-solid); outline-offset: 2px; }
+/* カード下辺中央のリンク引き始めコネクタハンドル（ホバー・フォーカス時のみ表示） */
+.map-card-link { position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; border: 0.5px solid var(--ac-line); border-radius: 50%; background: var(--bg1); cursor: crosshair; opacity: 0; }
+.map-card-link::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--ac-solid); }
+.map-card:hover .map-card-link, .map-scroll.linking .map-card-link { opacity: 1; }
+@media (hover: none) { .map-card-link { opacity: 1; } }
+/* カード下部のピルバッジ列（開始点・選択肢数・エンディング・状態/タグ・AI 提案・コメント数） */
+.map-card-pills { display: flex; align-items: center; gap: 4px; min-width: 0; height: 20px; padding-right: 24px; overflow: hidden; }
+.map-pill { flex: none; max-width: 100%; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--bg3); color: var(--ink2); font-size: 12px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-pill.is-ac { background: var(--ac-soft); color: var(--ac); }
+.map-pill.is-ok { background: var(--bg1); color: var(--ok); }
+.map-pill.is-err { background: var(--mark-wash); color: var(--mark); }
+.map-card-end { background: var(--mark-wash); color: var(--mark); }
+.map-card-mark.is-status-review { background: var(--warn-wash); color: var(--warn); }
+.map-card-mark.is-status-done { background: var(--ok-wash); color: var(--ok); }
+.map-card-comments { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink2); white-space: nowrap; }
+.map-comment-count { display: inline-grid; place-items: center; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 4px; background: var(--ac-solid); color: var(--on-solid); font-size: 12px; line-height: 1; }
+.map-card.is-heat-pos { border-color: color-mix(in oklab, var(--ok) 46%, var(--ln)); box-shadow: 0 4px 16px -4px rgb(16 185 129 / 0.18), inset 0 1px 0 var(--glass-specular); }
+.map-card.is-heat-warn { border-color: color-mix(in oklab, var(--warn) 52%, var(--ln)); box-shadow: 0 4px 16px -4px rgb(245 158 11 / 0.22), inset 0 1px 0 var(--glass-specular); }
+.map-card-heat.is-pos { background: var(--ok-wash); color: var(--ok); font-weight: 700; }
+.map-card-heat.is-warn { background: var(--warn-wash); color: var(--warn); font-weight: 700; }
+
+/* シーンカードのインライン展開トグルボタン（タイトルや右上メニューと干渉しないよう右下配置） */
+.map-card-expand { position: absolute; bottom: 5px; right: 5px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: color-mix(in oklab, var(--bg1) 86%, transparent); opacity: 0; color: var(--ink2); z-index: 2; transition: opacity 120ms var(--ease-out), background 120ms var(--ease-out), color 120ms var(--ease-out); }
+.map-card:hover .map-card-expand, .map-card.is-selected .map-card-expand, .map-card.is-expanded .map-card-expand { opacity: 1; }
+.map-card-expand:hover { background: var(--bg2); color: var(--ink); }
+.map-card.is-expanded > .map-card-expand { top: 7px; bottom: auto; right: 34px; background: var(--ac-soft); color: var(--ac); }
+.map-card.is-expanded > .map-card-name { padding-right: 60px; }
+.map-card-expand .icon { width: 13px; height: 13px; transition: transform 160ms var(--ease-out); }
+.map-card-expand.on .icon { transform: rotate(180deg); }
+.map-card.is-expanded { width: 340px; height: auto; min-height: 92px; z-index: 30; box-shadow: var(--shadow-pop); background: var(--bg-glass-strong); border-color: var(--ac-line); cursor: default; }
+.map-card-drawer { margin-top: 8px; padding-top: 8px; border-top: var(--line) solid var(--ln); display: flex; flex-direction: column; gap: 8px; }
+.map-drawer-note { margin: 0; font-size: var(--fs-s); color: var(--ink2); }
+.map-drawer-meta { display: flex; flex-wrap: wrap; gap: 4px; }
+.map-drawer-chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: var(--fs-s); background: var(--bg2); color: var(--ink2); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-drawer-chip.is-bg { background: var(--c-bg-s); color: var(--c-bg-t); }
+.map-drawer-chip.is-bgm { background: var(--c-bgm-s); color: var(--c-bgm-t); }
+.map-drawer-chip.is-sp { background: var(--c-ch-s); color: var(--c-ch-t); }
+.map-drawer-lines { display: flex; flex-direction: column; gap: 2px; max-height: 200px; overflow-y: auto; padding-right: 2px; }
+.map-drawer-line { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 6px; align-items: baseline; height: auto; padding: 3px 6px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; text-align: left; font-size: var(--fs-s); line-height: 1.5; white-space: normal; font-weight: 400; color: var(--ink); }
+.map-drawer-line:hover { background: var(--bg2); }
+.map-drawer-line.is-choice { color: var(--ac); font-weight: 500; }
+.map-drawer-lno { color: var(--ink2); text-align: right; font-variant-numeric: tabular-nums; }
+.map-drawer-ltxt { min-width: 0; overflow-wrap: anywhere; }
+.map-drawer-who { margin-right: 6px; color: var(--ac); font-weight: 700; }
+.map-drawer-rx { display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; padding-top: 6px; border-top: var(--line) solid var(--ln); }
+.map-drawer-rx-item { display: flex; align-items: baseline; gap: 6px; height: auto; padding: 4px 7px; border: 0; border-radius: 6px; box-shadow: none; text-align: left; font-size: var(--fs-s); line-height: 1.45; white-space: normal; font-weight: 400; }
+.map-drawer-rx-item.is-pos { background: var(--ok-wash); color: var(--ink); }
+.map-drawer-rx-item.is-warn { background: var(--warn-wash); color: var(--ink); }
+.map-drawer-rx-item.is-neu { background: var(--ac-wash-soft); color: var(--ink); }
+.map-drawer-rx-kind { flex: none; font-weight: 700; }
+.map-drawer-rx-item.is-pos .map-drawer-rx-kind { color: var(--ok); }
+.map-drawer-rx-item.is-warn .map-drawer-rx-kind { color: var(--warn); }
+.map-drawer-rx-text { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+.map-drawer-actions { display: flex; justify-content: flex-end; gap: 6px; padding-top: 4px; border-top: var(--line) solid var(--ln); }
+.map-drawer-actions button { height: 26px; padding: 0 10px; font-size: var(--fs-s); }
+.map-card-working { flex: none; }
+.map-card-name { font-size: 14px; font-weight: 500; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-card.is-current .map-card-name { color: var(--ac); }
+.map-card-text { font-size: 12px; line-height: 18px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-card-text.is-note { font-family: var(--mono); }
+
+/* 分割計画モードのツールバー色凡例とカード内担当タスク・進捗表示 */
+.map-plan-legend { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+.map-plan-legend > span { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.map-plan-legend .agents-dot.is-idle { background: var(--ln-hover); }
+.map-card-plan { display: flex; align-items: center; gap: 4px; min-width: 0; height: 20px; overflow: hidden; }
+.map-card-plan-note { font-size: 12px; line-height: 18px; color: var(--ink2); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-card-prog { position: relative; height: 3px; margin-top: 7px; border-radius: 2px; overflow: hidden; background: color-mix(in oklab, oklch(62% 0.13 var(--agent-hue, 260)) 14%, var(--bg0)); }
+.map-card-prog > i { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 2px; background: oklch(62% 0.13 var(--agent-hue, 260)); animation: map-prog 1.6s ease-in-out infinite alternate; }
+@keyframes map-prog { from { transform: translateX(0); } to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .map-card-prog > i { animation: none; } }
+
+/* AI 提案による追加シーンカード・追加遷移破線エッジ・削除予定エッジのスタイル */
+.map-draft-card { position: absolute; width: 168px; height: 88px; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: var(--line) dashed var(--ok); border-radius: var(--r-l); background: var(--ok-wash); cursor: pointer; }
+.map-draft-card .map-card-name { color: var(--ok); }
+.map-draft-card.is-selected { outline: 1.5px solid var(--ok-solid); outline-offset: -1px; }
+.map-draft-card:focus-visible { outline: 2px solid var(--cue-focus); outline-offset: 2px; }
+.map-edge.map-draft-edge { stroke: var(--ok); stroke-dasharray: 5 4; pointer-events: none; marker-end: url(#map-arrow-draft); }
+.map-edge.is-draft-cut { stroke: var(--mark-line); stroke-dasharray: 2 4; marker-end: url(#map-arrow-cut); }
+.map-scroll.is-far .map-draft-card { border-radius: 16px; border-color: var(--ok); }
+.map-scroll.is-far .map-draft-card > * { display: none; }
+.map-scroll.is-far .map-edge.map-draft-edge { stroke: var(--ok); stroke-dasharray: calc(5px * var(--map-unscale, 1)) calc(4px * var(--map-unscale, 1)); marker-end: none; }

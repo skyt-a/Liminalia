@@ -1,0 +1,44 @@
+/*
+ * プロジェクト固有の画面アスペクト比対応スタイル（work-screen.ts が <html> にクラスと --work-aspect / --work-ratio を設定）。
+ * 標準の 16:9 プロジェクトではクラスが付与されず style.css の既定値が使われる（work-aspect は非 16:9 全般、work-portrait は縦長作品）。
+ */
+
+/* ---- ステージプレビュー ---- */
+
+html.work-aspect .stage-box { aspect-ratio: var(--work-aspect); }
+html.work-aspect .stage:fullscreen .stage-box { width: min(100cqw, calc(100cqh * var(--work-ratio))); }
+
+/* 右ペインでの縦長プレビューが縦に伸びすぎないよう最大高を設定して中央配置する */
+html.work-portrait { --work-stage-max-h: 56vh; }
+html.work-portrait .desk.stage-large { --work-stage-max-h: 72vh; }
+html.work-portrait .stage-box:not([data-device]) { width: min(100%, calc(var(--work-stage-max-h) * var(--work-ratio))); margin-inline: auto; }
+html.work-portrait .stage:fullscreen .stage-box:not([data-device]) { width: min(100cqw, calc(100cqh * var(--work-ratio))); }
+html .stage:fullscreen .stage-box[data-device="pc-landscape"] { width: min(100cqw, calc(100cqh * var(--device-ratio, 16 / 9))); }
+html .stage:fullscreen .stage-box[data-device="pc-portrait"] { width: min(100cqw, calc(100cqh * var(--device-ratio, 9 / 16))); }
+
+/* タイムライン画面内のプレビュー枠（高さ基準で収める） */
+html.work-aspect .tl-stage .stage { aspect-ratio: var(--work-aspect); }
+html.work-portrait .tl-stage .stage-box:not([data-device^="phone"]) { width: auto; margin-inline: 0; }
+
+/* ゲーム設定画面のライブプレビュー枠（コンテナサイズ内でプロジェクトのアスペクト比を維持） */
+html.work-aspect .game-stage { container-type: size; }
+html.work-aspect .game-frame { width: min(100cqw, calc(100cqh * var(--work-ratio))); height: auto; aspect-ratio: var(--work-aspect); }
+
+/* パーツ説明ポップオーバー内のミニプレビュー枠（縦長作品でカードが間延びしないよう調整） */
+html.work-aspect .part-card-frame { aspect-ratio: var(--work-aspect); }
+html.work-portrait .part-card-frame { width: 180px; margin-inline: auto; }
+
+/* 縦長作品向けのテーマ選択カードグリッド調整 */
+html.work-portrait .game-themes { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+html.work-portrait .game-theme-swatch { aspect-ratio: 3 / 4; }
+
+/* ---- 演出フィルム帯サムネイル（固定高 63px から比率で横幅を算出） ---- */
+
+html.work-aspect .film-stage { width: calc(63px * var(--work-ratio)); }
+html.work-portrait .filmstrip { --film-frame-h: calc(96px + 4px + var(--fs-s)); }
+html.work-portrait .film-stage { width: calc(96px * var(--work-ratio)); height: 96px; }
+html.work-portrait .film-sprite { height: 72%; }
+
+/* ---- プロジェクト表紙サムネイル（上部バー・プロジェクト画面） ---- */
+
+html.work-portrait .proj-thumb { width: 72px; aspect-ratio: var(--work-aspect); }

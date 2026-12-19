@@ -1,0 +1,73 @@
+/* 分割計画ビュー（agents-plan.tsx: docs/design/ai-mode.md 第10章1）。Chromium の再描画漏れを避けるため状態クラスは対象要素自身に直接付与する */
+.agents-plan-entry { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.agents-plan-entry .icon { width: 14px; height: 14px; }
+
+.agents-plan { gap: 14px; }
+.agents-plan-head { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.agents-plan-note { margin: 0; }
+.agents-plan-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.agents-plan-bar .agents-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agents-plan-bar b { font-size: var(--fs-m); white-space: nowrap; }
+.agents-plan-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.agents-plan-confirm button { height: calc(28px * var(--zoom)); padding: 0 12px; font-size: var(--fs-s); }
+
+/* サブタスク1件分の進行・担当カード */
+.agents-job { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 12px; align-items: start; padding: 12px 14px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); }
+.agents-job.is-ready, .agents-job.is-adopted { background: var(--bg0); }
+.agents-job.is-running, .agents-job.is-approval { border-color: color-mix(in oklab, oklch(62% 0.13 var(--agent-hue, 260)) 45%, var(--ln)); background: color-mix(in oklab, oklch(62% 0.13 var(--agent-hue, 260)) 4%, var(--bg1)); }
+.agents-job.is-failed, .agents-job.is-blocked, .agents-job.is-cancelled { border-color: var(--ln2); }
+.agents-job-no { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--bg2); font-size: var(--fs-s); color: var(--ink2); }
+.agents-job-no .icon { width: 12px; height: 12px; stroke-width: 2; color: var(--on-solid, #fff); }
+.agents-job-no:has(.icon) { background: var(--ok-solid); }
+.agents-job-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.agents-job-title { font-size: var(--fs-m); overflow-wrap: anywhere; }
+.agents-job-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.agents-job-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.agents-job-open { width: calc(24px * var(--zoom)); height: calc(24px * var(--zoom)); padding: 0; display: inline-grid; place-items: center; }
+.agents-job-open .icon { width: 14px; height: 14px; transform: rotate(-90deg); }
+.agents-pill.on { background: var(--ac-soft); color: var(--ac); }
+
+/* 実行中サブタスクの不定進捗アニメーションバー */
+.agents-job-prog { position: relative; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 2px; background: var(--bg3); }
+.agents-job-prog i { position: absolute; inset: 0 auto 0 0; width: 32%; border-radius: 2px; background: oklch(62% 0.13 var(--agent-hue, 260)); }
+@media (prefers-reduced-motion: no-preference) {
+  .agents-job-prog i { animation: agents-job-flow 1.6s var(--ease-in-out, ease-in-out) infinite; }
+  @keyframes agents-job-flow { from { left: -32%; } to { left: 100%; } }
+}
+
+/* サブタスクの担当範囲・指示編集フォーム */
+.agents-job-edit { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.agents-job-edit label { display: flex; flex-direction: column; gap: 4px; }
+.agents-job-edit input[type="text"], .agents-job-edit select { height: calc(28px * var(--zoom)); font-size: var(--fs-s); }
+.agents-job-edit textarea { width: 100%; padding: 6px 10px; border: var(--line) solid var(--ln2); border-radius: var(--r-m); background: var(--bg1); font: inherit; font-size: var(--fs-s); line-height: 1.6; color: var(--ink); resize: vertical; }
+.agents-job-scenes { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.agents-job-remove { align-self: flex-start; height: calc(26px * var(--zoom)); padding: 0 8px; font-size: var(--fs-s); }
+
+.agents-plan-foot { display: flex; align-items: center; gap: 10px; }
+.agents-plan-foot button { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+.agents-plan-foot .icon { width: 14px; height: 14px; }
+.agents-plan-parallel { display: inline-flex; align-items: center; gap: 8px; }
+.agents-plan-parallel select { min-width: 64px; height: calc(28px * var(--zoom)); font-size: var(--fs-s); }
+
+/* 右ペインの「まとめて確認」マージ結果サマリー */
+.agents-plan-summary { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.agents-plan-summary-top { display: flex; align-items: center; justify-content: flex-end; flex: none; padding: 12px 16px 0; }
+.agents-plan-summary-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+.agents-merge-files { display: flex; flex-direction: column; gap: 4px; }
+.agents-merge-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 10px; width: 100%; height: auto; padding: 6px 0; font-size: var(--fs-m); text-align: left; }
+.agents-plan-rule { height: 0; border-top: var(--line) solid var(--ln); }
+.agents-plan-sec { display: flex; flex-direction: column; gap: 8px; }
+.agents-plan-sec > b { font-size: var(--fs-s); }
+details.agents-plan-sec { flex: none; min-width: 0; overflow-wrap: anywhere; }
+details.agents-plan-sec > summary { cursor: pointer; font-size: var(--fs-s); font-weight: 600; }
+details.agents-plan-sec > .agents-note { margin-top: 6px; white-space: pre-wrap; }
+.agents-plan-secrow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agents-plan-no { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg2); font-size: var(--fs-s); }
+.agents-plan-summary-foot { flex: none; }
+
+/* 会話スレッド内の「まとめて確認」カードおよび下部「全体を中止」バー */
+.agents-plan-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg0); }
+.agents-plan-card-head { display: flex; align-items: center; gap: 8px; }
+.agents-plan-card-head .spacer { flex: 1; }
+.agents-plan-card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.agents-plan-card-acts button, .agents-stop-all { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }

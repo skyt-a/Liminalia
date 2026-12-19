@@ -1,0 +1,202 @@
+---
+/** はじめての方への英語版（日本語版 pages/start.astro と同じ構成と見た目）。 */
+import Base from "../../layouts/Base.astro";
+
+// 目的ごとの読む順。リンク先はサイトの中のページ（日本語版と合わせる）
+const paths = [
+  {
+    id: "studio",
+    title: "Make a visual novel in Studio",
+    text: "Write the scenario in Studio, test play it, and export it. No programming and no AI needed.",
+    steps: [
+      { href: "/en/download/", label: "Download Liminalia Studio", note: "Beta for Mac and Windows (or use Try it in the browser without installing)" },
+      { href: "/en/tutorial/", label: "Tutorial", note: "Make and publish a short game in 10 chapters" },
+      { href: "/en/guide/", label: "Studio guide", note: "Task-based how-to guides and screen-by-screen Studio guide" },
+    ],
+  },
+  {
+    id: "ai",
+    title: "Build with an AI assistant",
+    text: "Connect Claude or Codex to create a project, write scenarios, run syntax checks, and inspect screenshots. You can also run AI test play inside Studio.",
+    steps: [
+      { href: "/en/howto/ai-connect/", label: "Connect an AI assistant", note: "Setup for Claude Desktop, Claude Code, and Codex" },
+      { href: "/en/docs/mcp/", label: "Using Liminalia from AI assistants (MCP)", note: "Available MCP tools" },
+      { href: "/en/guide/ai/", label: "Let AI help in Studio", note: "Consult on selected lines, rewrite in a working copy, and review inline diffs" },
+    ],
+  },
+  {
+    id: "migrate",
+    title: "Move from another engine",
+    text: "Import scenarios from TyranoScript, Ren'Py, Ink, Yarn Spinner, or Twine and continue in Liminalia.",
+    steps: [
+      { href: "/en/migrate/", label: "Migration guide", note: "How to import, and side-by-side syntax tables" },
+      { href: "/en/docs/import/#tyrano-import", label: "TyranoScript import", note: "How each tag converts" },
+      { href: "/en/features/", label: "Features", note: "Everything Liminalia can do" },
+    ],
+  },
+  {
+    id: "cli",
+    title: "Work in your own editor and the command line",
+    text: "Write scenarios in VS Code or another editor, then run and export them with the lim command. Works in CI too.",
+    steps: [
+      { href: "/en/docs/start/", label: "Start with the command line", note: "Create a project and run it" },
+      { href: "/en/vscode/", label: "VS Code extension", note: "Completion and syntax check" },
+      { href: "/en/reference/", label: "Command reference", note: "Every command and parameter" },
+    ],
+  },
+  {
+    id: "extend",
+    title: "Add features with plugins",
+    text: "Add commands, screens, and Studio panels with TypeScript plugins.",
+    steps: [
+      { href: "/en/howto/plugin-command/", label: "Make your first command", note: "Make a small command and use it in Studio" },
+      { href: "/en/docs/plugins/", label: "Writing plugins", note: "Commands, rendering, and Studio screens" },
+      { href: "/en/plugins/", label: "Official plugins", note: "Plugins you can install from Studio" },
+      { href: "/en/reference/functions/", label: "Expression functions", note: "Functions you can use in scenario expressions" },
+    ],
+  },
+];
+---
+<Base title="Getting started" current="/en/start/" lang="en" description="Choose what you want to use Liminalia for and see what to read in order: making games in Studio, building with an AI assistant, moving from another engine, working from the command line, or adding features with plugins.">
+  <div class="wrap page">
+    <header class="start-hero">
+      <h1 class="page-title">Getting started</h1>
+      <p class="lead">Choose what you want to do to see what to read in order. Even if you switch tools along the way, you can keep working on the same project.</p>
+    </header>
+    <nav class="jump" aria-label="Goals">
+      {paths.map((p, i) => <a href={`#${p.id}`}><span class="jump-num">{String(i + 1).padStart(2, "0")}</span>{p.title}</a>)}
+    </nav>
+    <div class="paths">
+      {paths.map((p, idx) => (
+        <section class="path" id={p.id} aria-labelledby={`${p.id}-title`}>
+          <div class="path-info">
+            <span class="path-idx" aria-hidden="true">{String(idx + 1).padStart(2, "0")}</span>
+            <h2 class="section-title" id={`${p.id}-title`}>{p.title}</h2>
+            <p class="path-text">{p.text}</p>
+          </div>
+          <ol class="steps">
+            {p.steps.map((s, i) => (
+              <li>
+                <a class="step-card" href={s.href}>
+                  <span class="num">{i + 1}</span>
+                  <span class="step-body">
+                    <span class="step-label">{s.label}</span>
+                    <span class="note">{s.note}</span>
+                  </span>
+                  <span class="arr" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  </div>
+</Base>
+<style>
+  .jump {
+    position: sticky;
+    top: calc(var(--head-h) + env(safe-area-inset-top, 0px));
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 28px;
+    padding: 12px 0;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: var(--line) solid var(--hair);
+    background: var(--surface-glass);
+    font-size: var(--fs-s);
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--ink);
+    transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+  .jump-num {
+    font: 12px/1 var(--mono);
+    color: var(--acc);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .jump a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); }
+  }
+  .jump a:active { border-color: var(--fill); color: var(--acc); }
+  @media (pointer: coarse) { .jump a { min-height: 44px; } }
+  @media (prefers-reduced-motion: no-preference) { :global(html:has(.jump)) { scroll-behavior: smooth; } }
+
+  .paths { margin-top: 16px; }
+  .path {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.88fr) minmax(0, 1.32fr);
+    gap: 24px clamp(32px, 5vw, 72px);
+    align-items: start;
+    padding-top: clamp(44px, 5vw, 68px);
+    margin-top: clamp(44px, 5vw, 68px);
+    border-top: var(--line) solid var(--hair);
+    scroll-margin-top: calc(var(--head-h) + 76px);
+  }
+  .path:first-child { border-top: 0; margin-top: 12px; padding-top: 32px; }
+  .path-idx {
+    display: inline-block;
+    margin-bottom: 8px;
+    font: 500 14px/1 var(--mono);
+    color: var(--acc);
+    font-variant-numeric: tabular-nums;
+  }
+  .path-text { margin-top: 12px; color: var(--sub); line-height: 1.8; }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .step-card {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 18px 22px;
+    border-radius: var(--r-box);
+    border: var(--line) solid var(--hair);
+    background: var(--surface-glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .step-card:hover { border-color: var(--fill); background: var(--bg2); box-shadow: var(--card-shadow); }
+    .step-card:hover .step-label { color: var(--acc); }
+    .step-card:hover .arr { transform: translateX(3px); color: var(--acc); }
+  }
+  .step-card:active { border-color: var(--fill); }
+  .num {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--acc);
+    font: 500 13px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .step-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .step-label { font-weight: 700; line-height: 1.5; transition: color 160ms var(--ease-out); }
+  .note { color: var(--sub); font-size: var(--fs-s); line-height: 1.65; }
+  .arr { color: var(--sub); font-size: 16px; transition: transform 160ms var(--ease-out), color 160ms var(--ease-out); }
+
+  @media (max-width: 860px) {
+    .jump { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--px)); padding-inline: var(--px); }
+    .jump::-webkit-scrollbar { display: none; }
+    .jump a { flex: none; }
+    .path { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  }
+</style>

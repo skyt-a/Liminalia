@@ -1,0 +1,27 @@
+---
+/** 式の関数の英語版（説明はエンジンの FUNCTION_DOCS_EN、書き方は FUNCTION_USAGE_EN）。 */
+import Base from "../../../layouts/Base.astro";
+import RefNav from "../../../components/RefNav.astro";
+import { FUNCTIONS } from "../../../data/commands";
+---
+<Base title="Expression functions" current="/en/reference/" description="The functions you can use in Liminalia scenario (.lim) expressions: conditions, variables, and {= …} in text." lang="en">
+  <div class="wrap page">
+    <RefNav current="functions" lang="en" />
+    <h1 class="page-title">Expression functions</h1>
+    <p class="lead">Functions you can use in expressions for conditions and variables (such as <code>@set game.x = randint(1, 6)</code>) and inside <code>{"{= …}"}</code> in text.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Usage</th><th>Description</th></tr></thead>
+        <tbody>
+          {FUNCTIONS.map((f) => <tr><td>{(f.usageEn ?? f.usage).map((u) => <code>{u}</code>)}</td><td>{f.docEn || f.doc}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</Base>
+<style>
+  .table-scroll { margin-top: 32px; overflow-x: auto; }
+  td:first-child { white-space: nowrap; }
+  td code { display: table; margin-bottom: 4px; }
+  td code:last-child { margin-bottom: 0; }
+</style>

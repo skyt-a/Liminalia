@@ -1,0 +1,27 @@
+---
+/**
+ * 見つからないページの英語版（日本語版 pages/404.astro と同じ構成と見た目）。Cloudflare は一番近い 404.html を返すので、/en/ の下の見つからないページに出る。
+ * 言語の切り替えは日本語のトップへ（道筋から求めると /404/ になり、見つからないページの案内に移るだけなので）。
+ */
+import Base from "../../layouts/Base.astro";
+---
+<Base title="Page not found" lang="en" alternate="/" noindex description="The page you're looking for couldn't be found. It may have moved or been deleted. You can look for it from the home page, the site search or the technical docs.">
+  <div class="wrap page">
+    <h1 class="page-title">Page not found</h1>
+    <p class="lead">The address may have changed, or the page may have been deleted. Search the site, or start from one of the links below.</p>
+    <p class="btns"><a class="btn primary" href="/en/search/">Search this site</a><a class="btn" href="/en/">Home</a></p>
+    <ul class="entries">
+      <li><a href="/en/tutorial/">Tutorial</a></li>
+      <li><a href="/en/guide/">Studio guide</a></li>
+      <li><a href="/en/reference/">Command reference</a></li>
+      <li><a href="/en/docs/">Technical docs</a></li>
+    </ul>
+  </div>
+</Base>
+<style>
+  .btns { margin-top: 28px; }
+  .entries { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 32px 0 0; padding: 0; }
+  .entries a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); color: var(--ink); font-size: var(--fs-s); font-weight: 500; text-decoration: none; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .entries a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  @media (pointer: coarse) { .entries a { min-height: 44px; } }
+</style>

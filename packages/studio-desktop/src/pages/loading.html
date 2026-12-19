@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'" />
+    <title data-en="Opening">開いています</title>
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body>
+    <main class="status">
+      <div>
+        <div class="spinner" aria-hidden="true"></div>
+        <h1 data-lang="ja">「<span data-param="title"></span>」を開いています</h1>
+        <h1 data-lang="en" hidden>Opening "<span data-param="title"></span>"</h1>
+        <p data-when="first" data-en="A project takes a little longer the first time" hidden>初めて開くプロジェクトは少し時間がかかります</p>
+        <p class="status-note" role="status" data-param="note"></p>
+        <p class="status-actions"><a class="button" id="restart" data-param-href="restart" data-en="Reopen">開き直す</a></p>
+      </div>
+    </main>
+    <script src="status.js"></script>
+  </body>
+</html>

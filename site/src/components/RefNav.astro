@@ -1,0 +1,37 @@
+---
+/**
+ * リファレンスの中の切り替え（コマンド、式の関数）。技術資料は上の帯の「技術資料」から。
+ * inline なら下の余白を付けない（コマンドの一覧の冒頭のように、見出しの横に置くとき）。
+ */
+interface Props {
+  current: "commands" | "functions";
+  lang?: "ja" | "en";
+  inline?: boolean;
+}
+const { current, lang = "ja", inline = false } = Astro.props;
+const items =
+  lang === "en"
+    ? ([
+        ["commands", "/en/reference/", "Commands"],
+        ["functions", "/en/reference/functions/", "Functions"],
+      ] as const)
+    : ([
+        ["commands", "/reference/", "コマンド"],
+        ["functions", "/reference/functions/", "式の関数"],
+      ] as const);
+---
+<nav class:list={["ref-nav", { inline }]} aria-label={lang === "en" ? "Reference" : "リファレンス"}>
+  {items.map(([id, href, label]) => <a href={href} aria-current={id === current ? "page" : undefined}>{label}</a>)}
+</nav>
+<style>
+  .ref-nav { display: inline-flex; padding: 4px; margin-bottom: 48px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-size: 14px; font-weight: 700; }
+  .ref-nav.inline { margin-bottom: 0; }
+  .ref-nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 18px; border-radius: 999px; border: var(--line) solid transparent; color: var(--sub); text-decoration: none; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .ref-nav a:hover:not([aria-current="page"]) { color: var(--ink); } }
+  .ref-nav a:active { color: var(--acc); }
+  .ref-nav a[aria-current="page"] { background: var(--bg2); border-color: var(--hair); color: var(--acc); box-shadow: 0 2px 8px rgba(33, 31, 38, 0.06); }
+  @media (max-width: 860px), (pointer: coarse) {
+    .ref-nav:not(.inline) { margin-bottom: 32px; }
+    .ref-nav a { min-height: 44px; }
+  }
+</style>

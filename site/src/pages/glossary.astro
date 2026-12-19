@@ -1,0 +1,123 @@
+---
+import Base from "../layouts/Base.astro";
+
+interface Term {
+  id: string;
+  name: string;
+  /** 本文（HTML。コードは <code>）。 */
+  text: string;
+  link?: [string, string];
+}
+
+const GROUPS: { id: string; title: string; terms: Term[] }[] = [
+  {
+    id: "scenario",
+    title: "シナリオ",
+    terms: [
+      { id: "scenario-file", name: "シナリオ、シナリオファイル", text: "物語を書くテキストファイルです。拡張子は <code>.lim</code> で、一つのファイルに一章などのまとまりを書き、中をラベルで区切ります。", link: ["/docs/script/", "シナリオの書き方"] },
+      { id: "label", name: "ラベル", text: "<code># 名前</code> の行です。ジャンプ先や呼び出し先になり、Studio ではシーンの見出しとして表示されます。" },
+      { id: "scene", name: "シーン", text: "ラベルから次のラベルまでの範囲です。Studio のシーン一覧とフローチャートは、シーン単位で並びます。", link: ["/guide/scenes/", "ファイルとシーン"] },
+      { id: "line", name: "台詞、地の文", text: "行頭が登録した話者名で、すぐ後に <code>「</code> などの括弧が来る行が台詞になり、それ以外の行は地の文になります。どちらも一行が一クリックです。" },
+      { id: "speaker", name: "話者", text: "台詞の行頭に書く名前で、名前欄に表示されます。<code>cast.json</code> の <code>speakers</code> に登録します。立ち絵を持つキャラクターとは別に登録するので、「？？？」や「店員」のような名前も使えます。" },
+      { id: "command", name: "コマンド", text: "<code>@</code> で始まる行です。背景を表示する <code>@bg</code>、立ち絵を表示する <code>@chara</code> のように、演出や進行を指示します。", link: ["/reference/", "コマンドリファレンス"] },
+      { id: "custom-command", name: "カスタムコマンド", text: "プロジェクトやプラグインが追加したコマンドです。標準のコマンドと同じように、構文チェックと補完の対象になります。", link: ["/howto/plugin-command/", "はじめてのコマンドを作る"] },
+      { id: "parameter", name: "パラメータ", text: "コマンドに渡す値です。<code>time=500ms</code> のように名前と値を書きます。<code>@bg room.webp</code> の <code>room.webp</code> のように位置で渡すものは、名前なしのパラメータと呼びます。" },
+      { id: "jump-target", name: "ジャンプ先", text: "<code>@jump</code> や選択肢で遷移する先です。<code>#ラベル</code>、<code>ファイル</code>、<code>ファイル#ラベル</code> の形で書きます。" },
+      { id: "call", name: "呼び出し", text: "<code>@call</code> で別のシーンを実行し、<code>@return</code> で呼び出し元へ戻ることです。" },
+      { id: "choice", name: "選択肢", text: "<code>@choice</code> と <code>@end</code> のあいだに、<code>- 文 -> ジャンプ先</code> の行を並べて書きます。<code>if=(式)</code> を付けると、条件を満たすときだけ表示します。" },
+      { id: "variable", name: "変数（game、system、temp）", text: "<code>game.x</code> はセーブデータに入る変数、<code>system.x</code> はすべてのセーブデータで共通の変数（おまけの解放やクリアの記録など）、<code>temp.x</code> はそのプレイの間だけの変数です。<code>@let</code> で作る変数は、そのファイルかマクロの中だけで使えます。初期値は <code>liminalia.json</code> の <code>variables</code> に書きます。", link: ["/docs/script/#variables", "変数"] },
+      { id: "macro", name: "マクロ", text: "<code>@define 名前(パラメータ)</code> から <code>@end</code> までの行に名前を付け、<code>@名前</code> で何度でも使えるようにしたものです。", link: ["/howto/call-define/", "同じシーンや演出を使い回す"] },
+    ],
+  },
+  {
+    id: "character",
+    title: "キャラクターと立ち絵",
+    terms: [
+      { id: "character", name: "キャラクター", text: "立ち絵を持つ人物です。<code>cast.json</code> に定義し、<code>@chara</code> の一つ目のパラメータで指定します。<code>cast.json</code> での名前をキャラクター ID と呼びます。", link: ["/guide/cast/", "キャラクター"] },
+      { id: "appearance", name: "立ち絵セット", text: "服装や時代、状態ごとの立ち絵のまとまりです。<code>appearance=</code> で選びます。書かなければ、そのキャラクターの既定の立ち絵セットを使います。" },
+      { id: "variant", name: "差分", text: "表情やポーズごとの立ち絵です。画像と、表示する位置と大きさを持ちます。<code>@chara</code> の二つ目のパラメータで選びます。差分を省略して表示したときは、標準の差分を使います。" },
+      { id: "position", name: "立ち位置", text: "差分ごとに決める、立ち絵を置く場所の名前です。<code>left</code>、<code>center</code>、<code>right</code> は標準で用意されており、<code>at=left</code> のように指定します。<code>at=auto</code> を指定すると、表示中の立ち絵を自動で横に並べます。" },
+    ],
+  },
+  {
+    id: "studio",
+    title: "Studio",
+    terms: [
+      { id: "project", name: "プロジェクト", text: "一本のゲームを作るためのフォルダです。シナリオ、素材、<code>liminalia.json</code>（設定）、<code>cast.json</code>（キャラクター）が入っています。" },
+      { id: "code-view", name: "シナリオ", text: "<code>.lim</code> ファイルを編集する画面です。入力中に補完候補が表示され、コマンドの行にカーソルを置くと右側のパネルでパラメータを編集できます。", link: ["/guide/edit/", "シナリオの編集"] },
+      { id: "preview", name: "プレビュー", text: "「シナリオ」画面の右上にあるゲーム画面です。選択中の行における背景、立ち絵、BGM、変数の状態を再現して表示します。", link: ["/guide/preview/", "プレビューとテストプレイ"] },
+      { id: "testplay", name: "テストプレイ", text: "作っているゲームを別のウィンドウで遊んで確認することです。はじめからのほか、「ここからテストプレイ」「カーソルの行からテストプレイ」で途中から始められます。" },
+      { id: "flowchart", name: "フローチャート", text: "シーンのつながりを図で表示する画面です。選択肢やジャンプで、どのシーンからどのシーンへ遷移するかが分かります。", link: ["/guide/flow-check/", "フローチャートとチェック"] },
+      { id: "check", name: "チェック、構文チェック", text: "チェックには「問題」「定期実行」「AI でテストプレイ」があります。構文チェックは存在しないラベルや素材、型の違うパラメータなどを、行番号と修正案つきで報告します。コマンドでは <code>lim check</code> です。" },
+      { id: "ai-test-play", name: "AI でテストプレイ", text: "AI が作品を遊ぶ順に読み、選択肢を選びながらページごとの反応と感想を記録します。", link: ["/ai-test-play/", "AI でテストプレイ"] },
+      { id: "route-test", name: "全ルートテスト", text: "はじめから自動で何通りも進めて、どの行まで到達したかと、途中で起きた問題を調べることです。到達しなかった行は「未到達の行」として表示されます。コマンドでは <code>lim coverage</code> です。", link: ["/howto/route-test/", "全ルートテストで抜けを見つける"] },
+      { id: "route", name: "ルート", text: "そこまでに選んだ選択肢の並びです。" },
+      { id: "history", name: "変更履歴", text: "保存のたびに自動で残る、変更前の内容です。", link: ["/guide/history/", "変更履歴とごみ箱"] },
+      { id: "plugin", name: "プラグイン", text: "コマンド、演出、システム画面、Studio の画面を追加するための拡張機能です。プロジェクトの <code>liminalia.json</code> の <code>plugins</code> に記述して使います。", link: ["/plugins/", "公式プラグイン"] },
+    ],
+  },
+  {
+    id: "release",
+    title: "書き出しと配布",
+    terms: [
+      { id: "export", name: "書き出し", text: "プロジェクトを、遊べるゲームとして書き出すことです。ブラウザ、Mac、Windows、Linux、Android、iOS 向けに書き出せます。", link: ["/platforms/", "書き出し先とストア"] },
+      { id: "edition", name: "エディション", text: "体験版や全年齢版のような、書き出しの種類です。エディションごとに、除外する素材や、含まれていた場合に書き出しを止める素材を設定できます。シナリオからは <code>system.variant</code> でエディション名を参照できます。", link: ["/guide/export/", "書き出しと配布"] },
+      { id: "pack", name: "パック", text: "追加シナリオや修正を本体とは別に配布するためのパッケージです。プロジェクトの <code>packs/</code> に配置し、<code>lim pack</code> で書き出します。本体と同名のファイルはパック側が優先されます。" },
+      { id: "patch", name: "パッチ", text: "以前に書き出したビルドと現在のプロジェクトを比較し、変更されたシナリオや素材だけをまとめたパックです。<code>lim patch</code> または書き出し画面の「パッチを作る…」から作成できます。", link: ["/howto/patch/", "パッチを作る"] },
+      { id: "build-number", name: "ビルド番号、バンドル ID", text: "ビルド番号は、ストアにアップロードするたびに上げる番号です。バンドル ID は、アプリを識別するための <code>com.example.game</code> のような名前です。" },
+    ],
+  },
+  {
+    id: "player",
+    title: "システム画面とセーブ",
+    terms: [
+      { id: "read", name: "既読、未読", text: "一度読んだページが既読です。どのセーブデータで読んだかによらず、ゲーム全体で記録します。スキップを「既読のみ」にすると、未読のページで止まります。既読の選択肢は少し薄く表示されます。" },
+      { id: "backlog", name: "バックログ", text: "読んできた台詞と地の文をさかのぼって読む画面です。" },
+      { id: "config", name: "コンフィグ", text: "プレイヤーがテキスト速度や音量、画面モードなどを変える画面です。" },
+      { id: "quick-menu", name: "クイックメニュー", text: "プレイ中に表示される、セーブ、オート、スキップなどのボタン列です。" },
+      { id: "save-data", name: "セーブデータ", text: "セーブスロットの内容、既読状態、コンフィグの設定、全セーブ共通の変数をまとめたデータです。保存先は書き出し先によって異なります。", link: ["/platforms/#saves", "セーブデータの保存先"] },
+    ],
+  },
+];
+---
+<Base title="用語集" description="Liminalia と Liminalia Studio で使う用語の解説。ラベル、シーン、コマンド、パラメータ、立ち絵セット、差分、全ルートテスト、エディション、パック、変数、既読などの意味をまとめています。">
+  <div class="wrap page">
+    <h1 class="page-title">用語集</h1>
+    <p class="lead">Liminalia のシナリオ、Studio の画面、ドキュメントで使う用語の意味をまとめています。</p>
+    <nav class="term-toc" aria-label="用語の分類">
+      {GROUPS.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}
+    </nav>
+    {GROUPS.map((g) => (
+      <section class="term-group" id={g.id} aria-labelledby={`${g.id}-title`}>
+        <h2 id={`${g.id}-title`} class="section-title">{g.title}</h2>
+        <dl class="terms">
+          {g.terms.map((t) => (
+            <div class="term" id={t.id}>
+              <dt>{t.name}</dt>
+              <dd set:html={t.text} />
+              {t.link && <dd class="term-link"><a href={t.link[0]}>{t.link[1]}</a></dd>}
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .term-toc { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top, 0px)); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; padding: 12px 0; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border-bottom: var(--line) solid var(--hair); }
+  .term-toc a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); font-size: var(--fs-s); font-weight: 500; text-decoration: none; color: var(--ink); transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .term-toc a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  .term-toc a:active { border-color: var(--fill); color: var(--acc); }
+  @media (pointer: coarse) { .term-toc a { min-height: 44px; } }
+  @media (prefers-reduced-motion: no-preference) { :global(html:has(.term-toc)) { scroll-behavior: smooth; } }
+
+  .term-group { margin-top: 72px; scroll-margin-top: calc(var(--head-h) + 76px); }
+  .terms { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 14px; }
+  .term { padding: 18px 22px; border-radius: var(--r-box); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); scroll-margin-top: calc(var(--head-h) + 76px); }
+  .term dt { font-weight: 700; font-size: 16px; }
+  .term dd { margin-top: 6px; color: var(--sub); font-size: 15px; line-height: 1.75; }
+  .term .term-link { margin-top: 6px; font-size: var(--fs-s); }
+  .term .term-link a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; }
+  @media (max-width: 860px), (pointer: coarse) { .term .term-link a { min-height: 44px; } }
+  .term:target { border-color: var(--fill); background: var(--tint); }
+</style>

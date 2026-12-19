@@ -1,0 +1,151 @@
+{
+  "id": "live2d",
+  "version": "0.1.1",
+  "guide": {
+    "schemaVersion": 1,
+    "steps": [
+      {
+        "id": "download",
+        "kind": "link",
+        "title": {
+          "ja": "Cubism Core を入手する",
+          "en": "Get Cubism Core"
+        },
+        "body": {
+          "ja": "Live2D の公式のページで、二つの使用許諾に同意してから Cubism SDK for Web をダウンロードします",
+          "en": "On the official Live2D site, accept the two license agreements and download the Cubism SDK for Web"
+        },
+        "url": "https://www.live2d.com/sdk/download/web/"
+      },
+      {
+        "id": "core",
+        "kind": "file",
+        "title": {
+          "ja": "Cubism Core を置く",
+          "en": "Put Cubism Core in the project"
+        },
+        "body": {
+          "ja": "ダウンロードした Cubism SDK for Web の Core フォルダにある live2dcubismcore.min.js を、次の場所に置きます",
+          "en": "Put live2dcubismcore.min.js from the Core folder of the Cubism SDK for Web here"
+        },
+        "path": "assets/others/live2d/live2dcubismcore.min.js",
+        "label": {
+          "ja": "Cubism Core",
+          "en": "Cubism Core"
+        }
+      },
+      {
+        "id": "model",
+        "kind": "file",
+        "title": {
+          "ja": "モデルを素材に追加",
+          "en": "Add a model to the assets"
+        },
+        "body": {
+          "ja": "Cubism Editor の「組み込み用ファイル書き出し」で書き出したフォルダを、そのまま assets/fgimage/<キャラクター>/ に置きます",
+          "en": "Put the folder exported with Export for Runtime in Cubism Editor into assets/fgimage/<character>/ as it is"
+        },
+        "path": "assets/fgimage/*/*.model3.json",
+        "folder": "assets/fgimage"
+      },
+      {
+        "id": "assign",
+        "kind": "view",
+        "title": {
+          "ja": "キャラクターに割り当てる",
+          "en": "Assign it to a character"
+        },
+        "body": {
+          "ja": "「キャラクター」で人物を選び、「立ち絵の動き」でモデルのファイルを選びます。差分を選ぶと、表情とモーションも選べます",
+          "en": "Pick a character in Characters and choose the model file in Sprite motion. Pick a variant to choose its expression and motion"
+        },
+        "view": "cast"
+      }
+    ],
+    "title": {
+      "ja": "Live2D",
+      "en": "Live2D"
+    },
+    "caption": {
+      "ja": "Live2D 立ち絵の表情と動きを選ぶ",
+      "en": "Choose expressions and motions for a Live2D sprite"
+    },
+    "links": [
+      {
+        "title": {
+          "ja": "Cubism SDK for Web",
+          "en": "Cubism SDK for Web"
+        },
+        "url": "https://www.live2d.com/sdk/download/web/"
+      },
+      {
+        "title": {
+          "ja": "出版許諾契約（SDK リリースライセンス）",
+          "en": "SDK Release License"
+        },
+        "url": "https://www.live2d.com/sdk/license/"
+      }
+    ],
+    "notes": [
+      {
+        "title": {
+          "ja": "配布するとき",
+          "en": "When you distribute the game"
+        },
+        "body": {
+          "ja": "Core は、ゲームに組み込んだ形でだけ配布できます。プレイヤーにも Core の条項への同意が必要なので、ゲームの利用規約に入れます",
+          "en": "Cubism Core may only be distributed built into the game. Players must also agree to the Core terms, so include them in your game's terms of use"
+        }
+      }
+    ],
+    "images": [
+      {
+        "src": "/plugins/live2d/images-overview.webp",
+        "caption": {
+          "ja": "Live2D 立ち絵の表情と動きを選ぶ",
+          "en": "Choose expressions and motions for a Live2D sprite"
+        }
+      },
+      {
+        "src": "/plugins/live2d/images-getting-started.webp",
+        "caption": {
+          "ja": "Studio のはじめに",
+          "en": "Getting started in Studio"
+        }
+      }
+    ],
+    "features": [
+      {
+        "title": {
+          "ja": "モデルを立ち絵にする",
+          "en": "Use a model as a sprite"
+        },
+        "body": {
+          "ja": "Live2D Cubism のモデルを、普通の立ち絵と同じ @chara で出します。立ち位置や話者の強調もそのまま効きます",
+          "en": "Show a Live2D Cubism model with @chara like any sprite. Positions and speaker highlighting work the same way"
+        }
+      },
+      {
+        "title": {
+          "ja": "差分で表情と動きを替える",
+          "en": "Expressions and motions per variant"
+        },
+        "body": {
+          "ja": "差分ごとに表情とモーションを決めておくと、差分の名前を替えるだけで切り替わります",
+          "en": "Set an expression and a motion for each variant, then switch them just by changing the variant name"
+        }
+      },
+      {
+        "title": {
+          "ja": "口パクとまばたき",
+          "en": "Lip sync and blinking"
+        },
+        "body": {
+          "ja": "ボイスの大きさに合わせて口が動きます。ボイスが無ければ、文字を出しているあいだ動きます。まばたきもします",
+          "en": "The mouth follows the voice volume, or moves while text is shown when there is no voice. The model also blinks"
+        }
+      }
+    ],
+    "commands": []
+  }
+}

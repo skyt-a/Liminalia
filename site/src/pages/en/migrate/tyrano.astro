@@ -1,0 +1,133 @@
+---
+/** TyranoScript から移るの英語版（日本語版 pages/migrate/tyrano.astro と同じ構成）。対照表と報告は実際の出力のまま（本文は日本語）。 */
+import MigratePage from "../../../components/MigratePage.astro";
+---
+<MigratePage lang="en" path="/migrate/tyrano/" description="How to import TyranoScript and TyranoBuilder projects into Liminalia with lim import, a side-by-side table of common tags and .lim, alternatives for tags that can't be imported, and writing back to .ks.">
+  <p>TyranoScript and TyranoBuilder projects can be imported all at once with <code>lim import</code>. Each <code>.ks</code> file in <code>data/scenario</code> becomes a <code>.lim</code> file, character definitions go into <code>cast.json</code>, and macros are gathered as <code>@define</code> in a single file.</p>
+
+  <h2 id="steps">How to import</h2>
+  <ol>
+    <li>On the Studio start screen, choose New Project → A project from another tool, and set the format to TyranoScript/TyranoBuilder.</li>
+    <li>Select the source project folder (the one containing <code>data/scenario</code>) and click Create.</li>
+    <li>Studio converts the scripts, copies the assets, and sets where New Game starts. When it finishes, open the import report to check the results.</li>
+  </ol>
+  <p>You can also start an import by selecting the source folder with Open Project.</p>
+  <p>With the command line:</p>
+  <pre><code>{`lim new my-game --from-tyrano ../my_tyrano_project`}</code></pre>
+  <ul>
+    <li>The title and screen size are read from <code>data/system/Config.tjs</code> in the TyranoScript project.</li>
+    <li><code>first.ks</code> and <code>title_screen.ks</code> aren't imported. Liminalia's own startup and title screen are used, and New Game starts where <code>*start</code> on the title screen jumps to (or where <code>first.ks</code> jumps to). A <code>[jump]</code> to <code>title_screen.ks</code> becomes <code>@title-screen</code>.</li>
+    <li>Assets are copied from <code>data</code> into the corresponding folders in the project's <code>assets</code> (<code>bgimage</code> → <code>backgrounds</code>, <code>fgimage</code> → <code>characters</code>, <code>image</code> → <code>images</code>, <code>sound</code> → <code>se</code>, along with <code>bgm</code>, <code>voice</code>, <code>video</code> and <code>others</code>; TyranoScript plugins in <code>others/plugin</code> aren't copied).</li>
+    <li>It's a one-time import. After importing, you keep editing the <code>.lim</code> files.</li>
+  </ul>
+
+  <h3 id="keep-tyrano">If you keep writing in TyranoScript</h3>
+  <p>If you keep editing in TyranoScript, you can import again with the steps below. <strong>Reimporting overwrites changes made to the <code>.lim</code> files.</strong></p>
+  <ol>
+    <li>Create the Liminalia project to import into (<code>lim new my-game --blank</code>, or New Project in Studio).</li>
+    <li>In the project's <code>liminalia.json</code>, write the folder of the TyranoScript project to import from. In Studio, this is the Import source (TyranoScript project) field under Advanced settings on the Project screen, which opens when you click the project name at the top left.
+      <pre><code>{`"import": { "tyrano": { "source": "../my_tyrano_project" } }`}</code></pre>
+    </li>
+    <li>In Studio, press Import again above the scenario to reimport without copying assets. Or run <code>lim import</code> in the project folder. Add <code>--assets</code> to copy assets into matching folders under <code>assets</code> without overwriting existing files.</li>
+  </ol>
+  <p>The results are written to <code>import-report.md</code> in the project (in Japanese). The “本文の一致” (text match) line at the top is the number of files whose text came out the same as the original <code>.ks</code>.</p>
+  <pre lang="ja"><code>{`# 取り込みの報告（3 ファイル）
+| mapped  | 63 | 94.03% |
+| dropped |  3 |  4.48% |
+| generic |  0 |  0.00% |
+| manual  |  1 |  1.49% |
+- 本文の一致: 3 / 3 ファイル（11 ページ）`}</code></pre>
+
+  <h2 id="table">Side-by-side table</h2>
+  <p>These are real results of converting with <code>lim import</code>. In <code>.lim</code>, parameters that match Liminalia's defaults aren't written.</p>
+  <table>
+    <thead><tr><th>TyranoScript</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>#アカリ</code> followed by <code>「おかえり」[p]</code> on the next line</td><td><code>アカリ「おかえり」</code></td></tr>
+      <tr><td><code>窓の外は雨だった。[p]</code></td><td><code>窓の外は雨だった。</code> (one line is one click)</td></tr>
+      <tr><td><code>一行目[l]続き[r]二行目[p]</code></td><td><code>{"一行目{click}続き{br}二行目"}</code></td></tr>
+      <tr><td><code>[cm]</code>, <code>[er]</code>, <code>[ct]</code></td><td><code>@clear</code></td></tr>
+      <tr><td><code>[ruby text="かさ"]傘</code></td><td><code>{"{r 傘|かさ}"}</code></td></tr>
+      <tr><td><code>[font color="0xff0000"]赤[resetfont]</code></td><td><code>{"{c #ff0000 赤}"}</code></td></tr>
+      <tr><td><code>[emb exp="f.trust"]</code></td><td><code>{"{= game.trust}"}</code></td></tr>
+      <tr><td><code>[bg storage="room.jpg" time="1000"]</code></td><td><code>@bg room.jpg time=1s</code></td></tr>
+      <tr><td><code>[playbgm storage="main.ogg"]</code></td><td><code>@bgm main.ogg</code></td></tr>
+      <tr><td><code>[fadeoutbgm time="1000"]</code></td><td><code>@stop-bgm time=1s</code></td></tr>
+      <tr><td><code>[playse storage="door.ogg"]</code>, <code>[stopse]</code></td><td><code>@se door.ogg</code>, <code>@stop-se</code></td></tr>
+      <tr><td><code>[chara_new]</code>, <code>[chara_face]</code></td><td>Characters and variants in <code>cast.json</code></td></tr>
+      <tr><td><code>[chara_show name="akari" time="500"]</code></td><td><code>@chara akari default at=auto time=500ms wait=true if-hidden=true</code></td></tr>
+      <tr><td><code>[chara_mod name="akari" face="smile"]</code></td><td><code>@chara akari smile time=600ms wait=true</code></td></tr>
+      <tr><td><code>[chara_hide name="akari"]</code></td><td><code>@chara-hide akari time=1s wait=true</code></td></tr>
+      <tr><td><code>[mask time="500"]</code>, <code>[mask_off time="500"]</code></td><td><code>@mask time=500ms</code>, <code>@mask-off time=500ms</code></td></tr>
+      <tr><td><code>[wait time="500"]</code></td><td><code>@wait 500ms</code></td></tr>
+      <tr><td><code>[eval exp="f.trust = 1"]</code></td><td><code>@set game.trust = 1</code></td></tr>
+      <tr><td><code>f.</code>, <code>sf.</code> and <code>tf.</code> variables</td><td><code>game.</code>, <code>system.</code>, <code>temp.</code></td></tr>
+      <tr><td><code>[if exp="…"]</code>, <code>[elsif]</code>, <code>[else]</code>, <code>[endif]</code></td><td><code>@if …</code>, <code>@elif</code>, <code>@else</code>, <code>@end</code></td></tr>
+      <tr><td><code>*go</code></td><td><code># go</code></td></tr>
+      <tr><td><code>[jump target="*end"]</code></td><td><code>@jump #end</code></td></tr>
+      <tr><td><code>[call storage="sub.ks" target="*memo"]</code>, <code>[return]</code></td><td><code>@call sub#memo</code>, <code>@return</code></td></tr>
+      <tr><td><code>[macro name="greet"]</code> … <code>[endmacro]</code></td><td><code>@define greet(…)</code> … <code>@end</code> in <code>macros.lim</code></td></tr>
+    </tbody>
+  </table>
+  <p>A run of <code>[glink]</code> tags followed by <code>[s]</code> becomes an <code>@choice</code> block. <code>cond=</code> becomes <code>if=</code> on that choice's line.</p>
+  <div class="pair">
+    <figure>
+      <figcaption>TyranoScript</figcaption>
+      <pre><code>{`[glink text="出かける" target="*go" cond="f.trust >= 1"]
+[glink text="家にいる" target="*stay"]
+[s]`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`@choice
+  - 出かける -> #go if=(game.trust >= 1)
+  - 家にいる -> #stay
+@end`}</code></pre>
+    </figure>
+  </div>
+  <p>How each tag is handled is listed in <a href="/en/docs/import/#tyrano-import">TyranoScript import</a> in the technical docs.</p>
+
+  <h2 id="unsupported">Tags that can't be imported, and what to use instead</h2>
+  <p>The following tags aren't converted. The report lists how many there are and why, under the sections for places that need manual work and for tags this engine doesn't handle.</p>
+  <table>
+    <thead><tr><th>TyranoScript</th><th>What to use in Liminalia</th></tr></thead>
+    <tbody>
+      <tr><td><code>[iscript]</code> … <code>[endscript]</code></td><td>Kept as <code>@script</code> … <code>@end</code>. The contents of <code>@script</code> don't run (it can only be written in projects that set <code>"allowScript": true</code> in <code>liminalia.json</code>), so rewrite it as a plugin command</td></tr>
+      <tr><td><code>[loadjs]</code>, <code>[loadcss]</code>, plugin JavaScript</td><td>Make the commands and rendering with a plugin (<a href="/en/howto/plugin-command/">Make your first command</a>)</td></tr>
+      <tr><td><code>[html]</code> containing JavaScript</td><td>If it only displays something, remove the JavaScript and write it with <code>@html</code></td></tr>
+      <tr><td><code>[button fix=true]</code>, <code>[button role=…]</code></td><td>Make always-visible buttons and system buttons with the system screens</td></tr>
+      <tr><td><code>[position]</code>, <code>[message_config]</code>, <code>[deffont]</code></td><td>Set the message window and the look of the text in Game settings in Studio or in <code>ui</code> in <code>liminalia.json</code>. <code>[position vertical=true]</code> becomes <code>@vertical on</code></td></tr>
+      <tr><td><code>[glyph]</code>, <code>[glink_config]</code>, <code>[cursor]</code></td><td>Set the look of the click-wait icon, choice buttons and cursor in Game settings or with CSS</td></tr>
+      <tr><td><code>[erasemacro]</code></td><td>Macros can't be erased. Simply stop calling the macros you don't use</td></tr>
+      <tr><td><code>[graph]</code></td><td>Images can't be placed inside the text. Show them on screen with <code>@image</code> or similar</td></tr>
+      <tr><td><code>[wb]</code>, <code>[wait_cancel]</code></td><td>There's no mechanism for waiting on events. To wait for an effect to finish, use <code>wait=true</code> on that command</td></tr>
+      <tr><td><code>[speak_on]</code>, <code>[speak_off]</code></td><td>Read aloud is chosen by the player on the Display tab in Settings</td></tr>
+      <tr><td><code>[tb_replay_image_button]</code>, <code>[tb_cg_image_button]</code></td><td>Use the standard Extras screen for the gallery and scene replay (<a href="/en/howto/extra-gallery/">Make extras: gallery, scene replay and music room</a>)</td></tr>
+    </tbody>
+  </table>
+  <p>Display timing differs too. <code>@wait</code> and effects jump to their end state as soon as the player clicks (TyranoScript's <code>[wait]</code> keeps waiting even after a click). To match TyranoScript, set <code>ui.input.skipEffects</code> in <code>liminalia.json</code> to <code>false</code>, or write <code>skip=false</code> on the command.</p>
+
+  <h2 id="after">What to check after importing</h2>
+  <ul>
+    <li>Fix the places the report says need manual work, using the table above.</li>
+    <li>A line becomes dialogue only when the line after the speaker line (<code>#アカリ</code>) starts with a bracket such as <code>「」</code> or a quotation mark (<code>"</code> or <code>“</code>). Lines that don't start with a bracket become narration and appear in the diagnostics breakdown in the report as <code>speaker-without-bracket</code>.</li>
+    <li>On the Check screen in Studio, or with <code>lim check</code>, look for missing assets and characters.</li>
+    <li>Use the all-routes test to check for scenes that can't be reached, and test play to check effect timings.</li>
+  </ul>
+
+  <h2 id="source">Which one is the source of truth</h2>
+  <p>While <code>liminalia.json</code> has <code>import.tyrano</code>, the <code>.ks</code> files are the source of truth. In Studio, the <code>.lim</code> files made by the import are read-only, and they're rebuilt from the <code>.ks</code> files each time you import again or export. This is for when you keep writing in TyranoScript and use Liminalia to check how it runs.</p>
+  <p>When you continue writing in Liminalia, make the <code>.lim</code> files the source of truth. First make a base for writing back, then delete <code>import</code> from <code>liminalia.json</code>.</p>
+
+  <h2 id="backport">Writing back to .ks</h2>
+  <p>If you want to go back to TyranoScript after making the <code>.lim</code> files the source of truth, <code>lim backport</code> writes the changes you made in <code>.lim</code> back to <code>.ks</code>.</p>
+  <pre><code>{`# 1. When you make .lim the source of truth, make a base once
+lim backport --make-base backport-base --tyrano ../my_tyrano_project
+
+# 2. Write the .ks files back into .liminalia/backport/scenario and check the report
+lim backport --base backport-base
+
+# 3. If it looks right, write them into data/scenario of the import source
+lim backport --base backport-base --write`}</code></pre>
+  <p>Check the written-back <code>.ks</code> files by importing them again and comparing with your current <code>.lim</code> files. Things TyranoScript doesn't have, such as <code>@while</code> or added macros, can't be written back and appear in the report. For details, see <a href="/en/docs/import/#tyrano-backport">Writing back to TyranoScript</a>.</p>
+</MigratePage>

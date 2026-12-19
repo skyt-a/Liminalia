@@ -1,0 +1,39 @@
+// 図書室の栞
+// 「はじめから」はこのファイルの先頭から始まる（liminalia.json の entry）。
+
+# start
+@bgm quiet_night.wav volume=40
+@bg library.webp
+　放課後の図書室は、いつもより静かだった。
+　返却の棚の前で、見慣れない女の子が本を抱えている。
+@se chime.wav
+　扉の鈴が小さく鳴って、女の子が顔を上げた。
+@chara 栞 normal
+栞「こんにちは。この図書室ははじめてですか？」
+@chara 栞 smile
+栞「わたしは栞。ここで本の整理を手伝っています」
+栞「よかったら、一冊借りていきませんか」
+@choice
+- 星の図鑑を借りる -> #stars
+- 古い童話集を借りる -> #tales
+@end
+
+# stars
+@set game.book = "星の図鑑"
+@chara 栞 surprised
+栞「星の図鑑ですか。今夜は晴れるそうですよ」
+@jump #ending
+
+# tales
+@set game.book = "童話集"
+@chara 栞 think
+栞「童話集……。わたしも小さいころ、よく読みました」
+
+# ending
+@se chime.wav
+　下校のチャイムが鳴った。
+@chara 栞 smile
+栞「{= game.book}、返しに来たときに感想を聞かせてくださいね」
+@scene-change hill_dusk.webp
+　帰り道、借りた{= game.book}を胸に抱えて、坂をくだった。
+@title-screen ending=good title=帰り道

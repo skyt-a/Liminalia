@@ -1,0 +1,130 @@
+/* 「キャラクターに聞く」UI（agent-character-view.tsx / agents-inline.tsx）。右 AI パネルでの対話スレッドとシナリオ行下のインライン質問欄 */
+.ca-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ca-ait { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.ca-aic { flex: none; padding: 0 12px 12px; }
+
+/* 行レイアウトとタイポグラフィ補助クラス */
+.ca-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ca-row.g6 { gap: 6px; }
+.ca-row.wrap { flex-wrap: wrap; }
+.ca-col { display: flex; flex-direction: column; min-width: 0; }
+.ca-col.g2 { gap: 2px; }
+.ca-col.g6 { gap: 6px; }
+.ca-row .spacer, .ca-bar .spacer, .ca-opt .spacer { flex: 1 1 0; min-width: 0; }
+.ca-s { font-size: var(--fs-s); }
+.ca-mut { color: var(--ink2); }
+.ca-tn { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ca-err { color: var(--mark); }
+.ca-mono { font-family: var(--mono); }
+.ca-tt2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.5; }
+.ca-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* キャラクター顔アイコンサイズバリエーション（14 / 18 / 20 / 28px） */
+.ca-face { display: inline-flex; flex: none; }
+.ca-face > .face, .ca-face-dot { width: 100%; height: 100%; border-radius: 50%; }
+.ca-face-dot { display: block; background: var(--bg3); }
+.ca-face.s14 { width: 14px; height: 14px; }
+.ca-face.s18 { width: 18px; height: 18px; }
+.ca-face.s20 { width: 20px; height: 20px; }
+.ca-face.s28 { width: 28px; height: 28px; }
+/* 依頼一覧の行内ではステータスドット列（14px 幅）に顔アイコンを配置する */
+.agents-item > .ca-face { grid-row: 1; justify-self: center; }
+
+/* ユーザー側の質問吹き出しカード */
+.ca-me { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg0); }
+.ca-me-text { margin: 0; font-size: var(--fs-m); line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ca-me .ca-row { align-items: center; }
+
+/* キャラクターの台詞回答行（左に 28px 顔アイコン、右に台詞テキストとシナリオ適用ボタン） */
+.ca-say { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; align-items: start; min-width: 0; }
+.ca-sp-h { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-right: 6px; font-weight: 700; white-space: nowrap; }
+.ca-sp-h::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.ca-thinking { padding: 4px 0; }
+.ca-lnw { display: flex; flex-direction: column; min-width: 0; border-radius: 6px; }
+.ca-lnw:focus-visible { outline: 2px solid var(--ac-solid); outline-offset: 1px; }
+.ca-ln { min-width: 0; padding: 3px 8px; border-radius: 6px; font-size: var(--fs-m); line-height: 1.7; overflow-wrap: anywhere; }
+.ca-lnw:hover > .ca-ln, .ca-lnw:focus-within > .ca-ln { background: var(--bg2); }
+.ca-ln.on, .ca-lnw:hover > .ca-ln.on { background: var(--ac-soft); outline: 1.5px solid var(--ac-solid); outline-offset: -1px; }
+.ca-ln-acts { display: none; padding: 2px 0 0 8px; }
+.ca-lnw:hover > .ca-ln-acts, .ca-lnw:focus-within > .ca-ln-acts { display: flex; }
+.ca-prop { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 10px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); min-width: 0; }
+.ca-prop.is-applied { padding: 8px 10px; }
+.ca-prop-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* エラー・キャンセル時のステータスカード */
+.ca-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); }
+.ca-card.is-err { border-color: var(--mark-line); }
+.ca-fail { font-size: var(--fs-m); overflow-wrap: anywhere; }
+.ca-pill { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--bg3); font-size: var(--fs-s); line-height: 20px; color: var(--ink2); white-space: nowrap; }
+.ca-pill.is-err { background: var(--mark-wash); color: var(--mark); }
+.ca-pill.is-ac { background: var(--ac-soft); color: var(--ac); }
+
+/* 操作ボタン（通常ボタンは標準ウェイト、プライマリのみ太字） */
+button.ca-btn { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+button.ca-btn:not(.primary) { font-weight: 400; }
+button.ca-btn.sm { height: calc(28px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); }
+button.ca-btn .icon { width: 14px; height: 14px; }
+
+/* 下部質問コンポーザ入力枠 */
+.ca-cmp { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg1); }
+.ca-cmp:focus-within { border-color: var(--cue-focus); }
+.ca-cmp.is-unreachable, .ca-cmp.is-unreachable:focus-within { border-color: var(--mark-line); }
+.ca-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ca-prompt.agents-prompt { min-height: calc(24px * var(--zoom)); line-height: 1.7; }
+.ca-tgt { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 100%; height: calc(26px * var(--zoom)); padding: 0 4px 0 8px; border: var(--line) solid var(--ac-line); border-radius: var(--r-m); background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); white-space: nowrap; }
+.ca-tgt .icon { flex: none; width: 14px; height: 14px; }
+button.ca-tgt-btn { padding: 0 6px 0 8px; font-weight: 400; cursor: pointer; }
+button.ca-tgt-open { display: inline-flex; align-items: center; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+button.ca-tgt-open:hover { text-decoration: underline; }
+button.ca-tgt-btn:hover { border-color: var(--ac-solid); }
+/* クリック可能な選択チップは 14px テキスト色、静的ステータスチップは 12px ピル表示にする */
+.ca-cmp button.agents-chip, .ca-inl button.agents-chip { font-weight: 400; font-size: var(--fs-m); line-height: 1.6; color: var(--ink); }
+.ca-cmp button.agents-chip:hover, .ca-inl button.agents-chip:hover { background: var(--bg2); border-color: var(--ln2); }
+.agents-chip.is-err, .ca-cmp button.agents-chip.is-err { border-color: var(--mark-line); background: var(--mark-wash); color: var(--mark); font-size: var(--fs-s); }
+.ca-cmp button.agents-chip.is-err:hover { background: var(--mark-wash); border-color: var(--mark-line); }
+.ca-cmp .agents-chip, .ca-inl .agents-chip, .ca-head-chips .agents-chip { max-width: 100%; }
+.ca-head-chips .agents-chip.agent { max-width: 220px; }
+/* 未到達行などで送信不可の間はアクセント色を保ったまま半透明にする */
+.ca-cmp button.ca-send:disabled, .ca-inl button.ca-send:disabled { background: var(--ac-solid); border-color: var(--ac-solid); color: var(--on-solid); opacity: 0.5; }
+.ca-picking { min-height: calc(28px * var(--zoom)); }
+
+/* 物語知識範囲（「どこまでの話を知っているか」）の選択ポップオーバー */
+.ca-pop { position: absolute; z-index: 30; left: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; min-width: 300px; max-width: calc(100% + 24px); overflow: hidden; border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg1); }
+/* 右ペイン下部のコンポーザから開く場合はコンポーザ全幅に揃える */
+.ca-cmp > .ca-pop { left: calc(-1 * var(--line)); right: calc(-1 * var(--line)); max-width: none; }
+button.ca-opt { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; padding: 7px 12px; border: 0; border-radius: 0; background: transparent; font-size: var(--fs-m); font-weight: 400; line-height: 1.6; text-align: left; color: var(--ink); }
+button.ca-opt:hover:not(:disabled) { background: var(--bg2); border: 0; }
+button.ca-opt.on, button.ca-opt.on:hover { background: var(--ac-soft); }
+button.ca-opt:disabled { opacity: 0.5; background: transparent; border: 0; color: var(--ink); }
+.ca-rd { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; border: var(--line) solid var(--ln2); border-radius: 50%; background: var(--bg1); }
+.ca-rd.on { border: 1.5px solid var(--ac-solid); }
+.ca-rd.on::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ac-solid); }
+
+/* シナリオエディタ内の選択行直下に開くインライン質問ボックス */
+.ca-inl { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; border: var(--line) solid var(--ac-focus); border-radius: var(--r-l); background: var(--bg1); }
+.ca-inl.is-unreachable { border-color: var(--mark-line); }
+/* CodeMirror の .cm-draft-hunk.accent 内に配置される場合は外枠のボーダーとパディングを親コンテナ側に委ねる */
+.ca-inl-range { flex: 0 1 auto; }
+.ca-ops { display: flex; flex-wrap: wrap; gap: 6px; }
+button.ca-op.agents-chip { height: calc(26px * var(--zoom)); font-size: var(--fs-s); line-height: 1; color: var(--ink2); }
+button.ca-op.agents-chip.on { color: var(--ac); border-color: var(--ac-line); background: var(--ac-soft); }
+.ca-inl button.agents-chip.agent:not(.sm) { height: calc(26px * var(--zoom)); }
+button.ca-x { flex: none; width: calc(28px * var(--zoom)); height: calc(28px * var(--zoom)); padding: 0; display: inline-grid; place-items: center; color: var(--ink); }
+button.ca-x .icon { width: 14px; height: 14px; }
+.ca-kbd { padding: 1px 6px; border: var(--line) solid rgb(255 255 255 / 0.5); border-radius: var(--r-s); background: transparent; font: 400 var(--fs-s) var(--mono); color: #fff; white-space: nowrap; }
+
+/* キャラクター選択ポップオーバー（character-picker.tsx） */
+.char-pop { position: fixed; z-index: 1000; display: flex; flex-direction: column; width: min(260px, calc(100vw - 16px)); max-height: min(360px, calc(100dvh - 16px)); border: var(--line) solid var(--ln2); border-radius: var(--r-l); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-pop); overflow: hidden; }
+.char-pop-search { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: var(--line) solid var(--rule); color: var(--ink2); }
+.char-pop-search .icon { flex: none; width: 14px; height: 14px; }
+.char-pop-input { flex: 1; min-width: 0; height: calc(24px * var(--zoom)); padding: 0; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-m); outline: none; }
+.char-pop-input::placeholder { color: var(--ink-soft); }
+.char-pop-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; padding: 4px; }
+.char-pop-group { flex: none; padding: 6px 8px 4px; font-size: var(--fs-s); color: var(--ink2); }
+.char-pop-group:not(:first-child) { margin-top: 4px; border-top: var(--line) solid var(--rule); padding-top: 8px; }
+.char-pop-item { flex: none; display: flex; align-items: center; gap: 8px; width: 100%; height: calc(32px * var(--zoom)); padding: 0 8px; border: 0; border-radius: var(--r-m); background: transparent; color: var(--ink); font-size: var(--fs-m); font-weight: 400; text-align: left; box-shadow: none; cursor: pointer; }
+.char-pop-item.is-active, .char-pop-item:hover { background: var(--el-hover); }
+.char-pop-item.is-current { color: var(--ac); font-weight: 700; }
+.char-pop-item .icon { flex: none; width: 14px; height: 14px; color: var(--ac); }
+.char-pop-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.char-pop-empty { padding: 14px 10px; text-align: center; font-size: var(--fs-s); color: var(--ink2); }

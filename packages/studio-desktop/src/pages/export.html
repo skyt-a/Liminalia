@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-en="Export">書き出し</title>
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body class="export">
+    <header class="export-head">
+      <h1 id="title" data-en="Export">書き出し</h1>
+    </header>
+    <main class="export-body">
+      <div class="export-form" id="form">
+        <div id="game-form">
+        <fieldset class="export-section">
+          <legend class="export-label" data-en="Platforms">プラットフォーム</legend>
+          <div class="export-rows" id="targets"></div>
+        </fieldset>
+        <div class="export-section" id="names" hidden>
+          <p class="error" id="names-problem"></p>
+          <label class="export-field">
+            <span class="export-label" data-en="Output file name">書き出すファイル名</span>
+            <input type="text" id="name" spellcheck="false" autocomplete="off" />
+          </label>
+          <span class="hint export-name-error" id="name-error"></span>
+        </div>
+        <div class="export-section export-rows" id="choices">
+          <label class="export-row" id="feedback-field" title="プレイしながら、そのシーンにフィードバックを残せるようにします。公開用の書き出しには含めません" data-en-title="Lets players leave feedback on the scene while they play. Not included in release exports">
+            <span class="export-row-name" data-en="Test build">テスト版</span>
+            <input type="checkbox" id="feedback" />
+          </label>
+          <label class="export-row" id="edition-field" hidden>
+            <span class="export-row-name" data-en="Edition">エディション</span>
+            <select id="edition"></select>
+          </label>
+          <label class="export-row" id="steam-field" hidden>
+            <span class="export-row-name">Steam</span>
+            <select id="steam"></select>
+          </label>
+          <div class="export-row" id="steam-plugin" hidden>
+            <span class="export-row-name" data-en="Steam integration">Steam 連携</span>
+            <button type="button" class="export-row-action" id="install-steam" data-en="Install on this computer">この端末に追加</button>
+          </div>
+        </div>
+        <section class="export-section">
+          <h2 class="export-label" data-en="Project settings">プロジェクト設定</h2>
+          <div class="export-rows" id="settings"></div>
+        </section>
+        <section class="export-section">
+          <h2 class="export-label" data-en="Output folder">書き出し先</h2>
+          <div class="export-rows">
+            <div class="export-row">
+              <span class="export-path" id="where"></span>
+              <button type="button" class="export-row-action" id="open-out" hidden data-en="Open">開く</button>
+            </div>
+          </div>
+        </section>
+        </div>
+        <section class="export-section" id="video-form" hidden>
+          <h2 class="export-label" data-en="Recording settings">録画の設定</h2>
+          <p id="video-scenes-error" class="error" role="alert" hidden></p>
+          <div class="export-rows">
+            <label class="export-row"><span class="export-row-name" data-en="Start script">開始シナリオ</span><select id="video-start"></select></label>
+            <label class="export-row"><span class="export-row-name" data-en="Start label">開始ラベル</span><select id="video-start-label"></select></label>
+            <label class="export-row"><span class="export-row-name" data-en="Output name">出力名</span><input id="video-out" value="video" /></label>
+            <label class="export-row"><span class="export-row-name" data-en="Split">分割</span><select id="video-split"><option value="none" data-en="One video">1 本</option><option value="file" data-en="By file">ファイルごと</option><option value="chapter" data-en="By chapter">章ごと</option></select></label>
+            <label class="export-row" id="video-mode-row" hidden><span class="export-row-name" data-en="Operation">録画の方法</span><select id="video-mode"><option value="new" data-en="New recording">新しく録画</option><option value="resume" data-en="Resume">続きから</option><option value="redo" data-en="Redo a segment">区切りを録り直す</option></select></label>
+            <label class="export-row" id="video-redo-row" hidden><span class="export-row-name" data-en="Segment number (redo)">区切りの番号（録り直し）</span><input id="video-redo" type="number" min="1" value="1" /></label>
+            <label class="export-row"><span class="export-row-name" data-en="Recording range">録画範囲</span><select id="video-range"><option value="end" data-en="To a chosen script">終了地点を指定</option><option value="pages" data-en="Number of pages">ページ数</option><option value="all" data-en="To the end of the game">ゲームの最後まで</option></select></label>
+            <label class="export-row" id="video-pages-row" hidden><span class="export-row-name" data-en="Pages">ページ数</span><input id="video-pages" type="number" min="1" value="20" /></label>
+            <label class="export-row" id="video-end-row"><span class="export-row-name" data-en="End script">終了シナリオ</span><select id="video-end"></select></label>
+            <label class="export-row" id="video-until-row"><span class="export-row-name" data-en="End label">終了ラベル</span><select id="video-until"></select></label>
+            <label class="export-row"><span class="export-row-name" data-en="Choice numbers or text, comma-separated">選択肢の番号または文（カンマ区切り）</span><input id="video-choose" /></label>
+            <label class="export-row"><span class="export-row-name" data-en="Time per page (ms, 1000 = 1 s)">1 ページの表示時間（ミリ秒、1000 で 1 秒）</span><input id="video-read" type="number" min="0" value="1800" /></label>
+            <label class="export-row" title="ほかに選べるものがある場合、バッドエンドにしか進めない選択肢を避けます。選択肢を手動で指定した場合はその指定を優先します" data-en-title="Avoid choices that can only lead to a bad ending when another option is available. Explicit choices take priority"><span class="export-row-name" data-en="Avoid bad endings">バッドエンドを避ける</span><input id="video-avoid-bad" type="checkbox" checked /></label>
+            <label class="export-row"><span class="export-row-name" data-en="Use game auto mode">ゲームのオートで送る</span><input id="video-auto" type="checkbox" /></label>
+            <label class="export-row"><span class="export-row-name" data-en="Show script position in video">動画にシナリオ位置を表示</span><input id="video-show-line" type="checkbox" /></label>
+            <label class="export-row"><span class="export-row-name" data-en="Include audio">音声を含める</span><input id="video-audio" type="checkbox" checked /></label>
+          </div>
+        </section>
+      </div>
+      <section class="export-result" id="progress" hidden>
+        <p class="export-status" id="status" role="status"></p>
+        <p class="export-what" id="what"></p>
+        <div class="export-bar" id="bar" hidden><span></span></div>
+        <details class="export-warnings" id="warnings" hidden>
+          <summary id="warnings-count"></summary>
+          <ul id="warnings-list"></ul>
+        </details>
+        <ul class="export-rows export-outputs" id="outputs" hidden></ul>
+        <details class="export-log-box" id="log-box">
+          <summary data-en="Log">ログ</summary>
+          <pre class="export-log" id="log"></pre>
+        </details>
+      </section>
+    </main>
+    <footer class="export-foot">
+      <button type="button" id="patch" data-en="Make a patch…">パッチを作る…</button>
+      <button type="button" id="back" hidden data-en="Back">戻る</button>
+      <span class="export-foot-gap"></span>
+      <button type="button" id="cancel" hidden data-en="Stop">中止</button>
+      <button type="button" class="primary" id="force" hidden data-en="Content only…">中身だけで作る…</button>
+      <button type="button" class="primary" id="close" hidden data-en="Close">閉じる</button>
+      <button type="button" class="primary" id="video-record" hidden data-en="Start recording">録画を始める</button>
+      <button type="button" class="primary" id="start" data-en="Export">書き出す</button>
+    </footer>
+    <script src="export.js"></script>
+  </body>
+</html>

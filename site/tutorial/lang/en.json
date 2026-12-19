@@ -1,0 +1,89 @@
+{
+  "$schema": "https://liminalia.skyta.dev/schemas/lang.schema.json",
+  "language": "en",
+  "speakers": {
+    "栞": "Shiori"
+  },
+  "lines": {
+    "start:lb9b82326": {
+      "source": "　放課後の図書室は、いつもより静かだった。",
+      "text": "After school, the library was quieter than usual."
+    },
+    "start:l7f676a2b": {
+      "source": "　返却の棚の前で、見慣れない女の子が本を抱えている。",
+      "text": "By the returns shelf stood a girl I had never seen before, with an armful of books."
+    },
+    "start:lb959bf83": {
+      "source": "　扉の鈴が小さく鳴って、女の子が顔を上げた。",
+      "text": "The bell on the door gave a small ring, and the girl looked up."
+    },
+    "start:l0fbed858": {
+      "source": "「こんにちは。この図書室ははじめてですか？」",
+      "text": "“Hello. Is this your first time in the library?”",
+      "speaker": "栞"
+    },
+    "start:l37c1e9d1": {
+      "source": "「わたしは栞。ここで本の整理を手伝っています」",
+      "text": "“I'm Shiori. I help keep the books in order here.”",
+      "speaker": "栞"
+    },
+    "start:l44ff7d1e": {
+      "source": "「よかったら、一冊借りていきませんか」",
+      "text": "“Would you like to borrow a book before you go?”",
+      "speaker": "栞"
+    },
+    "start:ccde57800": {
+      "source": "星の図鑑を借りる",
+      "text": "Borrow the star atlas",
+      "speaker": "choice"
+    },
+    "start:c3d837dd7": {
+      "source": "古い童話集を借りる",
+      "text": "Borrow the old book of fairy tales",
+      "speaker": "choice"
+    },
+    "start:a99e473c8": {
+      "source": "星の図鑑",
+      "text": "star atlas",
+      "note": "@set game.book"
+    },
+    "start:l4061ff53": {
+      "source": "「星の図鑑ですか。今夜は晴れるそうですよ」",
+      "text": "“The star atlas? I hear the sky will be clear tonight.”",
+      "speaker": "栞"
+    },
+    "start:ac8113cdf": {
+      "source": "童話集",
+      "text": "book of fairy tales",
+      "note": "@set game.book"
+    },
+    "start:le36e094f": {
+      "source": "「童話集……。わたしも小さいころ、よく読みました」",
+      "text": "“Fairy tales... I read them all the time when I was little.”",
+      "speaker": "栞"
+    },
+    "start:l5fa04aed": {
+      "source": "　下校のチャイムが鳴った。",
+      "text": "The chime rang to send everyone home."
+    },
+    "start:l7d4384c4": {
+      "source": "「{= game.book}、返しに来たときに感想を聞かせてくださいね」",
+      "text": "“When you bring back the {= game.book}, tell me what you thought.”",
+      "speaker": "栞"
+    },
+    "start:la0cdda87": {
+      "source": "　帰り道、借りた{= game.book}を胸に抱えて、坂をくだった。",
+      "text": "On the way home, I walked down the hill, holding the {= game.book} to my chest."
+    },
+    "start:a8c63a204": {
+      "source": "帰り道",
+      "text": "The Way Home",
+      "note": "@title-screen"
+    },
+    "liminalia.json:t3c117aca": {
+      "source": "図書室の栞",
+      "text": "Shiori of the Library",
+      "note": "title"
+    }
+  }
+}

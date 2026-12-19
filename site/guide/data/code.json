@@ -1,0 +1,69 @@
+{
+  "hello": {
+    "file": "scenario/start.lim",
+    "lines": [
+      "@bg hill_dusk.webp time=1s",
+      "@chara 栞 smile at=right",
+      "栞「はじめまして。案内役の{r 栞|しおり}です」",
+      "@chara 栞 normal",
+      "栞「いま動いているこの画面も、Liminalia で作った……」"
+    ]
+  },
+  "ruby": {
+    "file": "テキストの装飾",
+    "lines": [
+      "名前には{r 栞|しおり}とルビを振って",
+      "大事なところには{dot 傍点}を打って",
+      "{fx wave ゆらゆら揺れる文字}",
+      "{c #ff9592 色の変わる文字}、{b 太字}"
+    ]
+  },
+  "check": {
+    "file": "lim check（Studio では「チェック」）",
+    "lines": [
+      "start:12 error ラベル #mneu がこのファイルにありません",
+      "    → #menu のことですか？",
+      "start:20 error 栞 の default に差分 smil はありません",
+      "    → smile のことですか？"
+    ]
+  },
+  "chara": {
+    "file": "立ち絵",
+    "lines": [
+      "@chara 栞 surprised",
+      "@chara 栞 normal at=left time=500ms",
+      "@tone night time=1s",
+      "@dof sprites blur=6",
+      "@chara 栞 smile+blush   // パーツ合成ならパーツを重ねる"
+    ]
+  },
+  "effects": {
+    "file": "演出と音",
+    "lines": [
+      "@bg library.webp time=1500ms pattern=circle-out",
+      "@quake count=4 vertical=12",
+      "@camera zoom=1.35 y=-40 time=900ms",
+      "@particles snow wind=15",
+      "@effect ripple strength=8",
+      "@se chime.wav"
+    ]
+  },
+  "branch": {
+    "file": "選択肢",
+    "lines": [
+      "@choice timeout=10s default=2",
+      "- 紅茶にする -> #tea",
+      "- コーヒーにする -> #coffee",
+      "- まだ決められない -> #tea locked=(true)",
+      "@end"
+    ]
+  },
+  "export": {
+    "file": "書き出し",
+    "lines": [
+      "lim build browser",
+      "lim build mac windows",
+      "lim patch --base dist/mac/前の書き出し"
+    ]
+  }
+}

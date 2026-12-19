@@ -1,0 +1,95 @@
+/*
+ * ブラウザプレイグラウンド（pages/try.astro、pages/en/try.astro 用スタイル）。
+ * エディタ領域はテーマを問わずダーク背景（--night）固定とし、CodeMirror 内の配色は try/editor.ts の theme で定義する。
+ */
+.page.try-page { padding-top: clamp(36px, 4vw, 52px); }
+.try-head { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 40px; }
+.try-head > * { flex: 1 1 420px; }
+.try-intro { color: var(--sub); font-size: 15px; line-height: 1.8; }
+.try { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 20px; align-items: start; margin-top: 24px; }
+
+/* ---- シナリオエディタ領域 ---- */
+.try-write { min-width: 0; border-radius: var(--r-big); overflow: hidden; background: var(--night); color: var(--stage-12); border: var(--line) solid var(--night-border); box-shadow: 0 26px 60px -28px rgba(2, 6, 16, 0.70), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.try-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 20px; border-bottom: var(--line) solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03); font-size: 13px; line-height: 1.6; }
+.try-file { font-family: var(--mono); color: var(--stage-11); }
+/* 構文チェック結果バッジ（正常時はティール、エラー・警告時はアンバー） */
+.try-summary { margin-left: auto; padding: 2px 12px; border-radius: 999px; background: #2dd4bf; color: #060913; font-weight: 700; white-space: nowrap; }
+.try-summary:empty { display: none; }
+.try-summary[data-state="error"], .try-summary[data-state="warning"] { background: var(--amber); }
+.try-editor { height: 560px; }
+.try-editor .cm-editor { height: 100%; }
+/* CodeMirror 初期化完了までのフォールバック表示 */
+.try-fallback { height: 100%; margin: 0; padding: 14px 20px 14px 56px; overflow: auto; border-radius: 0; border: 0; box-shadow: none; background: none; color: var(--stage-12); font-size: 14px; line-height: 26px; white-space: pre-wrap; }
+
+/* 診断リスト（エラーや警告があるときのみ表示） */
+.try-diags { list-style: none; margin: 0; padding: 14px 20px 18px; max-height: 280px; overflow-y: auto; overscroll-behavior: contain; border-top: var(--line) solid rgba(255, 255, 255, 0.14); font: 13px/1.8 var(--mono); }
+.try-diags:empty { display: none; }
+.try-diag { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.try-diag + .try-diag { margin-top: 6px; }
+.try-diag-go { display: block; min-width: 0; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--stage-12); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) { .try-diag-go:hover .try-diag-message { text-decoration: underline; text-decoration-thickness: var(--line); text-underline-offset: 3px; } }
+.try-diag-line { color: var(--stage-11); }
+.try-diag-severity { margin: 0 0.6em; color: var(--amber); white-space: nowrap; }
+.try-diag[data-severity="info"] .try-diag-severity { color: var(--stage-11); }
+.try-diag-hint { display: block; color: var(--stage-11); }
+/* クイックフィックスボタン（「→ ◯◯ に直す」） */
+.try-diag-fix { padding: 2px 12px; border: var(--line) solid #2dd4bf; border-radius: 999px; background: none; color: #2dd4bf; font: 12px/1.6 var(--mono); cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+@media (hover: hover) and (pointer: fine) { .try-diag-fix:hover { background: #2dd4bf; color: #060913; } }
+.try-diag-fix:active { background: #2dd4bf; color: #060913; }
+.try-diag-fix:focus-visible { border-radius: 999px; }
+
+/* ---- プレイヤーとボタン ---- */
+.try-play { min-width: 0; }
+.try-frame { aspect-ratio: 16 / 9; border-radius: var(--r-big); overflow: hidden; background: var(--stage-1); border: var(--line) solid var(--night-border); box-shadow: 0 26px 60px -28px rgba(2, 6, 16, 0.62); }
+.try-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.try-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.try-actions .btn { min-height: 44px; padding: 0 20px; font-size: 14px; font-weight: 700; }
+.try-actions .btn.primary { padding: 0 24px; }
+.try-actions .btn:focus-visible { border-radius: 999px; }
+.try-note { min-height: 1.8em; margin-top: 8px; font-size: 13px; color: var(--sub); }
+.try-note:empty { min-height: 0; margin: 0; }
+.try-share-url { width: 100%; height: 44px; margin-top: 8px; padding: 0 16px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--bg2); color: var(--ink); font: 13px var(--mono); }
+
+/* ---- 利用可能なアセットとキャラクター一覧 ---- */
+.try-kit { margin-top: 20px; padding: 22px 24px; border-radius: var(--r-big); background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: var(--line) solid var(--hair); box-shadow: var(--card-shadow); }
+.try-kit-title { font-size: 15px; font-weight: 900; line-height: 1.6; }
+.try-kit-sub { display: inline-block; margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--sub); }
+.try-kit-list > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 6px 12px; align-items: baseline; margin-top: 14px; font-size: 13px; }
+.try-kit-list dt { color: var(--sub); line-height: 30px; }
+.try-kit-list dt code { margin-left: 0.5em; font-size: 13px; }
+.try-kit-list dd { display: grid; gap: 6px; min-width: 0; margin: 0; }
+.try-cast { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.try-who { min-width: 3em; font-weight: 700; line-height: 30px; }
+.try-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.try-chip { min-height: 30px; padding: 0 12px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--bg2); color: var(--ink); font: 13px/1 var(--mono); cursor: pointer; transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .try-chip:hover { border-color: var(--fill); background: var(--tint); color: var(--acc); } }
+.try-chip:active { border-color: var(--fill); color: var(--acc); }
+.try-chip:focus-visible { border-radius: 999px; }
+.try-more { margin-top: 14px; font-size: 13px; line-height: 1.8; color: var(--sub); }
+
+/* ---- ブラウザ版 Studio 案内バナー（保存したプロジェクトを開いて続きを制作する導線） ---- */
+.try-studio { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40px; margin-top: 40px; padding: 24px 28px; border-radius: var(--r-big); background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: var(--line) solid var(--hair); box-shadow: var(--card-shadow); }
+.try-studio-text { flex: 1 1 420px; min-width: 0; }
+.try-studio-title { font-size: 16px; font-weight: 900; line-height: 1.6; }
+.try-studio-text p { margin-top: 4px; font-size: 14px; line-height: 1.8; color: var(--sub); }
+.try-studio-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.try-studio-actions .btn:focus-visible { border-radius: 999px; }
+
+@media (max-width: 960px) {
+  .try-editor { height: min(62vh, 520px); min-height: 320px; }
+}
+@media (max-width: 640px) {
+  .page.try-page { padding-top: 32px; }
+  .try-bar { padding: 10px 16px; }
+  .try-kit { padding: 20px 18px; }
+  .try-studio { padding: 20px 18px; }
+  .try-studio-actions .btn { flex: 1 1 auto; }
+  .try-kit-list > div { grid-template-columns: minmax(0, 1fr); }
+  .try-actions .btn { flex: 1 1 auto; }
+}
+/* タッチデバイスではタップ領域の高さを 44px 以上確保する */
+@media (pointer: coarse) {
+  .try-chip { min-height: 44px; }
+  .try-diag-fix { min-height: 44px; }
+  .try-kit-list dt, .try-who { line-height: 44px; }
+}

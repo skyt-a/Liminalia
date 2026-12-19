@@ -1,0 +1,28 @@
+---
+import Base from "../layouts/Base.astro";
+import { RELEASES } from "../data/version";
+---
+<Base title="お問い合わせ" description="Liminalia の不具合報告、質問、利用条件の相談窓口。不具合は GitHub の Issues または Studio の「問題を報告」、それ以外は X の @skyt_a で受け付けています。">
+  <div class="wrap page">
+    <article class="prose">
+      <h1>お問い合わせ</h1>
+      <p>Liminalia は個人開発者の skyta が提供しています。窓口は次の二つで、電話や郵便では受け付けていません。</p>
+
+      <h2>不具合の報告</h2>
+      <p>不具合は、<a href={`${RELEASES}/issues`}>GitHub の Issues</a> でお知らせください。Liminalia Studio からは「ヘルプ」→「問題を報告…」で、バージョンや環境の情報を添えた報告を作れます。送信前に内容が表示され、選んだ情報だけが渡されます。</p>
+      <p>報告に次の情報を添えていただくと、原因を特定しやすくなります。</p>
+      <ul>
+        <li>使用中の Liminalia Studio のバージョンと OS（Mac または Windows とそのバージョン）</li>
+        <li>実行した操作、起きた現象、期待していた動作</li>
+        <li>問題が起きたシナリオの行やスクリーンショット（作品の内容を伏せたい場合は省略できます）</li>
+      </ul>
+
+      <h2>質問、要望、利用条件の相談</h2>
+      <p>使い方の質問、機能の要望、利用条件についての相談は、X の <a href="https://x.com/skyt_a">@skyt_a</a> にお寄せください。家庭用ゲーム機向けの移植など、<a href="/license/">ライセンスと利用条件</a>で個別の許諾が必要としている内容も、こちらで受け付けます。</p>
+      <p>質問の前に、<a href="/faq/">よくある質問</a>、<a href="/docs/">技術資料</a>、サイト内検索も確認してみてください。</p>
+
+      <h2>返信について</h2>
+      <p>個人で開発しているため、返信に時間がかかる場合があります。すべてのお問い合わせに回答できるとは限りません。</p>
+    </article>
+  </div>
+</Base>

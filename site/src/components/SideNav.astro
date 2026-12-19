@@ -1,0 +1,42 @@
+---
+/**
+ * 左の一覧（技術資料、章、やりたいこと別）。広い画面では本文の横にいつも開いて置き、
+ * 1 列になる狭い画面（759px 以下。site.css のドキュメントの枠と同じ境目）では本文の前に畳んで置く。
+ * 開け閉めは下のスクリプトが画面の幅に合わせる（スクリプトが無ければ開いたまま）。
+ */
+import { splitLang } from "../i18n/ui";
+interface Props {
+  /** 一覧の名前（ナビゲーションの名前と、畳んだときの見出し）。 */
+  label: string;
+  /** 畳んだときに添える、今いるページの名前。 */
+  current?: string;
+  /** 一覧の名前から開く目次のページ。 */
+  href?: string;
+}
+const { label, current, href } = Astro.props;
+// 区切りは、英語のページ（/en/ の下）では半角のコロンと空白
+const sep = splitLang(Astro.url.pathname).lang === "en" ? ": " : "：";
+---
+<details class="doc-side" open data-side-nav>
+  <summary><span class="side-label">{label}</span>{current && <span class:list={["side-current", sep !== "：" && "side-current-en"]} title={current}>{sep}{current}</span>}</summary>
+  <nav class="side-body" aria-label={label} data-search-ignore>
+    {href ? <a class="side-title" href={href}>{label}</a> : <p class="side-title">{label}</p>}
+    <slot />
+  </nav>
+</details>
+<script is:inline>
+  // 1 列の画面では畳み、列のある画面ではいつも開く（一覧のすぐ後で動かし、開いたまま描かれないようにする）
+  (() => {
+    const narrow = matchMedia("(max-width: 759px)");
+    const sync = () => document.querySelectorAll("details[data-side-nav]").forEach((d) => (d.open = !narrow.matches));
+    sync();
+    narrow.addEventListener("change", sync);
+  })();
+</script>
+<style>
+  /* 一覧の名前は折らずに、今いるページの名前のほうを省く（全文は title と開いた一覧にある） */
+  .side-label { flex: none; white-space: nowrap; }
+  .side-current { min-width: 0; color: var(--sub); font-weight: 400; margin-left: -6px; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+  /* 英語の区切り（": "）は詰めない */
+  .side-current-en { margin-left: 0; }
+</style>

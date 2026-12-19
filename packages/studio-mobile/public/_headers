@@ -1,0 +1,13 @@
+# Cloudflare の静的配信のヘッダー（dist/ の直下に写る）。Worker と Service Worker が作る応答には付かない。
+# 導入した Service Worker はページを自分の写しから返すので、ページの CSP は HTML の <meta> に入れている（scripts/page-csp.ts）。
+# ここの CSP は frame-ancestors だけにする（/sw.js にも付いて Service Worker のポリシーになるので、script-src などを足すと
+# 同意済みプラグインの命令の new Function が止まる）。制作画面は自分のプレイヤーを枠に入れるので 'self'。
+# Referrer-Policy は、同じオリジンの referrer をページからの操作かの判定に使うので same-origin。
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+# 第三者のライセンスの一覧（日本語を含む）
+/THIRD-PARTY-NOTICES.txt
+  Content-Type: text/plain; charset=utf-8

@@ -1,0 +1,31 @@
+{
+  "id": "liminalia_guide",
+  "title": "Liminalia のご案内",
+  "version": "1.0.0",
+  "format": 4,
+  "entry": "start",
+  "titleScreen": false,
+  "languages": ["ja", "en"],
+  "screen": { "width": 1280, "height": 720 },
+  "plugins": ["./plugins/guide"],
+  "build": { "browser": { "offline": false } },
+  "ui": {
+    "text": { "size": 24 },
+    "message": { "background": "rgba(26, 25, 27, 0.86)", "borderColor": "#49474e", "radius": 12 },
+    "name": { "color": "#baa7ff" },
+    "choice": {
+      "position": "bottom",
+      "width": 460,
+      "size": 21,
+      "gap": 10,
+      "padding": "9px 26px",
+      "radius": 8,
+      "background": "rgba(22, 20, 30, 0.88)",
+      "hoverBackground": "rgba(58, 47, 88, 0.92)",
+      "borderColor": "rgba(186, 167, 255, 0.34)",
+      "hoverBorderColor": "#baa7ff",
+      "blur": 10
+    },
+    "menuBar": { "items": ["backlog", "auto", "skip", "config", "hide"] }
+  }
+}

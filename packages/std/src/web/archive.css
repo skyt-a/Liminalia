@@ -1,0 +1,359 @@
+/* 図鑑画面（@archive / メニュー / おまけ）。標準システム画面のクラス（lm-screen / lm-tab / lm-button）を使うためテーマの配色が反映される */
+@layer liminalia {
+  /* カスタム画面枠で開かれるため親から標準画面の文字色を継承しない。テーマの文字色変数を明示的に指定する */
+  .lm-archive {
+    color: var(--lm-fg);
+  }
+
+  .lm-archive-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(200px, 30%) 1fr;
+    gap: 24px;
+  }
+
+  .lm-archive-list,
+  .lm-archive-detail {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lm-border) transparent;
+  }
+
+  .lm-archive-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 8px;
+    border-right: 0.5px solid var(--lm-border);
+  }
+
+  .lm-archive-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-size: calc(16px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    text-align: left;
+    color: inherit;
+    background: transparent;
+    border: 0.5px solid transparent;
+    border-radius: var(--lm-radius);
+    cursor: pointer;
+  }
+
+  .lm-archive-item:hover,
+  .lm-archive-item:focus-visible {
+    background: var(--lm-control-hover);
+    outline: none;
+  }
+
+  .lm-archive-item[aria-pressed="true"] {
+    background: var(--lm-control-active);
+    border-color: var(--lm-accent);
+  }
+
+  .lm-archive-item-title {
+    flex: 1;
+  }
+
+  /* 新規解放バッジ（未読状態） */
+  .lm-archive-fresh {
+    padding: 0 6px;
+    font-size: calc(12px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    color: var(--lm-accent);
+    border: 0.5px solid var(--lm-accent);
+    border-radius: var(--lm-radius);
+  }
+
+  .lm-archive-section[data-fresh="true"] {
+    padding-left: 12px;
+    border-left: 2px solid var(--lm-accent);
+  }
+
+  .lm-archive-detail {
+    padding-right: 8px;
+  }
+
+  .lm-archive-image {
+    float: right;
+    max-width: 36%;
+    max-height: 360px;
+    margin: 0 0 12px 16px;
+    object-fit: contain;
+  }
+
+  .lm-archive-title {
+    margin: 0 0 4px;
+    font: 400 calc(24px * var(--lm-text-scale, 1) * var(--lm-touch, 1)) var(--lm-text-font);
+    letter-spacing: 0.06em;
+  }
+
+  .lm-archive-reading,
+  .lm-archive-related-label {
+    margin: 0 0 12px;
+    font-size: calc(13px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    color: var(--lm-fg-muted);
+  }
+
+  .lm-archive-summary,
+  .lm-archive-text {
+    margin: 0 0 10px;
+    font-size: calc(16px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    line-height: 1.8;
+  }
+
+  .lm-archive-section {
+    margin-bottom: 14px;
+  }
+
+  .lm-archive-section-title {
+    margin: 0 0 6px;
+    font-size: calc(15px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    color: var(--lm-fg-muted);
+  }
+
+  .lm-archive-related {
+    clear: both;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 0.5px solid var(--lm-border-faint, var(--lm-border));
+  }
+
+  .lm-archive-related-label {
+    margin: 0;
+  }
+
+  .lm-archive-link {
+    padding: 4px 12px;
+    font-size: calc(14px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+  }
+
+  .lm-archive-empty {
+    color: var(--lm-fg-muted);
+    font-size: calc(15px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+  }
+
+  /* 年表表示: 日付とタイトルを縦軸に沿って並べる */
+  .lm-archive-body[data-type="timeline"] .lm-archive-list {
+    gap: 0;
+  }
+
+  .lm-archive-event {
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin-left: 12px;
+    padding-left: 20px;
+    border-left: 0.5px solid var(--lm-border);
+    border-radius: 0 var(--lm-radius) var(--lm-radius) 0;
+  }
+
+  .lm-archive-event::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 14px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--lm-accent);
+  }
+
+  .lm-archive-event-date {
+    font-size: calc(13px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    color: var(--lm-fg-muted);
+  }
+
+  .lm-archive-event .lm-archive-item-title {
+    flex: none;
+  }
+
+  /* 相関図・マップ表示: 左ペインを広くとり、ボード上にノードを配置する */
+  .lm-archive-body[data-type="relations"],
+  .lm-archive-body[data-type="map"] {
+    grid-template-columns: minmax(0, 62%) 1fr;
+  }
+
+  .lm-archive-body[data-type="relations"] .lm-archive-list,
+  .lm-archive-body[data-type="map"] .lm-archive-list {
+    overflow: hidden;
+    padding-right: 0;
+  }
+
+  .lm-archive-board {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+  }
+
+  .lm-archive-board-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 背景画像があるボードは画像のアスペクト比に合わせた枠にする（ノード座標は画像サイズに対する %） */
+  .lm-archive-board-inner[data-image="true"] {
+    width: min(100cqw, calc(100cqh * var(--lm-archive-ratio, 1.7778)));
+    height: auto;
+    aspect-ratio: var(--lm-archive-ratio, 1.7778);
+  }
+
+  .lm-archive-board-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .lm-archive-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .lm-archive-line {
+    stroke: var(--lm-fg-muted);
+    stroke-width: 1.5;
+  }
+
+  .lm-archive-line--positive {
+    stroke: var(--lm-accent);
+  }
+
+  /* 対立関係のエッジは色だけに依存せず破線で区別する */
+  .lm-archive-line--negative {
+    stroke: var(--lm-fg);
+    stroke-dasharray: 4 3;
+  }
+
+  .lm-archive-line-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 1px 6px;
+    font-size: calc(12px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    white-space: nowrap;
+    color: var(--lm-fg-muted);
+    background: var(--lm-screen-bg);
+    border-radius: var(--lm-radius);
+    pointer-events: none;
+  }
+
+  .lm-archive-node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    color: inherit;
+    background: transparent;
+    border: 0.5px solid transparent;
+    border-radius: var(--lm-radius);
+    cursor: pointer;
+  }
+
+  .lm-archive-node:hover,
+  .lm-archive-node:focus-visible,
+  .lm-archive-node[aria-pressed="true"] {
+    border-color: var(--lm-accent);
+    background: var(--lm-control-hover);
+    outline: none;
+  }
+
+  .lm-archive-node-image {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 0.5px solid var(--lm-border);
+    background: var(--lm-screen-bg);
+  }
+
+  .lm-archive-node-title {
+    padding: 0 6px;
+    font-size: calc(14px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    white-space: nowrap;
+    background: var(--lm-screen-bg);
+    border-radius: var(--lm-radius);
+  }
+
+  /* 「新」バッジはノード名の外側（右上）に配置し、ラベル文字と重ならないようにする */
+  .lm-archive-node .lm-archive-fresh {
+    position: absolute;
+    bottom: 100%;
+    left: 100%;
+    margin: 0 0 -4px -4px;
+    background: var(--lm-screen-bg);
+  }
+
+  .lm-archive-marker {
+    flex-direction: row;
+  }
+
+  .lm-archive-marker-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--lm-accent);
+    border: 0.5px solid var(--lm-screen-bg);
+  }
+
+  .stage.lm-portrait .lm-archive-body,
+  .stage.lm-portrait .lm-archive-body[data-type] {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(120px, 35%) 1fr;
+  }
+
+  .stage.lm-portrait .lm-archive-list {
+    border-right: none;
+    border-bottom: 0.5px solid var(--lm-border);
+  }
+
+  /*
+   * タッチ端末および縦画面レイアウト（ステージの .lm-touch / style.css の --lm-touch, --lm-touch-target）:
+   * 見出し・バッジ・ボタンを拡大し、タップ領域を確保する。デスクトップ横画面では標準サイズのままにする。
+   */
+  .lm-touch .lm-archive .lm-screen-title {
+    font-size: calc(30px * var(--lm-text-scale, 1) * var(--lm-touch));
+  }
+
+  .lm-touch .lm-archive .lm-tab {
+    font-size: calc(16px * var(--lm-text-scale, 1) * var(--lm-touch));
+  }
+
+  .lm-touch .lm-archive .lm-button {
+    font-size: calc(17px * var(--lm-text-scale, 1) * var(--lm-touch));
+  }
+
+  .lm-touch .lm-archive :is(.lm-tab, .lm-button, .lm-archive-item, .lm-archive-node) {
+    min-height: var(--lm-touch-target);
+  }
+
+  .lm-touch .lm-archive .lm-tabs {
+    flex-wrap: wrap;
+  }
+
+  .lm-touch .lm-archive-node-image {
+    width: calc(56px * var(--lm-touch));
+    height: calc(56px * var(--lm-touch));
+  }
+
+  .lm-touch .lm-archive-marker-dot {
+    width: calc(12px * var(--lm-touch));
+    height: calc(12px * var(--lm-touch));
+  }
+}

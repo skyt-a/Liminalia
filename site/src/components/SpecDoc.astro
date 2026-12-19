@@ -1,0 +1,57 @@
+---
+import Doc from "../layouts/Doc.astro";
+import SpecBlocks from "./SpecBlocks.astro";
+import type { Lang } from "../i18n/ui";
+import { chapterHeadings, renderInlineHtml, type SpecChapter } from "../data/specs/types";
+
+interface Props {
+  chapter: SpecChapter;
+  lang?: Lang;
+}
+const { chapter, lang = "ja" } = Astro.props;
+const en = lang === "en";
+const headings = chapterHeadings(chapter, lang);
+---
+<Doc id={chapter.id} title={chapter.title[lang]} description={chapter.summary[lang]} headings={headings} lang={lang}>
+  <p class="spec-lead" set:html={renderInlineHtml(chapter.lead[lang], lang)} />
+  <p class="spec-packages">
+    <span class="spec-packages-label">{en ? "Packages:" : "実装パッケージ："}</span>
+    {chapter.packages.map((pkg, idx) => (
+      <>
+        {idx > 0 && (en ? ", " : "、")}
+        <code>{pkg}</code>
+      </>
+    ))}
+  </p>
+  {chapter.sections.map((sec) => (
+    <>
+      <h2 id={sec.id}>
+        {sec.title[lang]}
+        <a href={`#${sec.id}`} class="h-anchor" aria-hidden="true" tabindex="-1"></a>
+      </h2>
+      {sec.blocks && <SpecBlocks blocks={sec.blocks} lang={lang} />}
+      {(sec.subsections ?? []).map((sub) => (
+        <>
+          <h3 id={sub.id}>
+            {sub.title[lang]}
+            <a href={`#${sub.id}`} class="h-anchor" aria-hidden="true" tabindex="-1"></a>
+          </h3>
+          <SpecBlocks blocks={sub.blocks} lang={lang} />
+        </>
+      ))}
+    </>
+  ))}
+</Doc>
+<style>
+  .spec-lead { font-size: 16px; line-height: 1.85; color: var(--ink); }
+  .spec-packages { margin-top: 12px; font-size: 13.5px; line-height: 1.7; color: var(--sub); }
+  .spec-packages-label { font-weight: 500; }
+  :global(.spec-defs) { margin: 18px 0 0; border-top: var(--line) solid var(--hair); }
+  :global(.spec-def-row) { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 8px 24px; padding: 14px 0; border-bottom: var(--line) solid var(--hair); align-items: baseline; }
+  :global(.spec-def-row dt) { display: flex; flex-direction: column; gap: 2px; font-weight: 700; color: var(--ink); font-size: 14.5px; line-height: 1.55; }
+  :global(.spec-def-meta) { font: 400 12.5px/1.5 var(--mono); color: var(--sub); }
+  :global(.spec-def-row dd) { margin: 0; font-size: 15px; line-height: 1.8; color: var(--ink); }
+  @media (max-width: 640px) {
+    :global(.spec-def-row) { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  }
+</style>

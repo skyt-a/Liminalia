@@ -1,0 +1,369 @@
+---
+/**
+ * 作品紹介とブラウザ試遊ハブ（日本語 pages/showcase.astro と英語 pages/en/showcase.astro が共有）。
+ * 上部にその場で切り替えて遊べる 16:9 ステージを置き、下に制作事例と見本作品一覧、ブラウザ試し書きへの導線を並べる。
+ */
+import Base from "../layouts/Base.astro";
+import { EXAMPLES, WORKS } from "../data/showcase";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const en = lang === "en";
+const p = (path: string) => (en ? `/en${path}` : path);
+
+const LANG_LABEL: Record<string, string> = en
+  ? { ja: "Japanese", en: "English" }
+  : { ja: "日本語", en: "英語" };
+
+const SIZES = "(max-width: 860px) calc(100vw - 48px), 560px";
+
+interface PlayableItem {
+  id: string;
+  title: string;
+  titleLang?: string;
+  badge: string;
+  summary: string;
+  shot: string;
+  alt: string;
+  playUrl: string;
+  subUrl: string;
+  subLabel: string;
+  subDownload?: boolean;
+}
+
+const tutorialDemo: PlayableItem = en
+  ? {
+      id: "tutorial",
+      title: "Shiori of the Library",
+      badge: "Tutorial",
+      summary: "The finished short game you build in the tutorial, with backgrounds, sprite expressions, choices, and audio.",
+      shot: "/shots/en/g4-smile.webp",
+      alt: "A screen from the tutorial game Shiori of the Library",
+      playUrl: "/play-tutorial/index.html?lang=en",
+      subUrl: "/en/tutorial/",
+      subLabel: "Read the tutorial",
+    }
+  : {
+      id: "tutorial",
+      title: "図書室の栞",
+      badge: "チュートリアル完成版",
+      summary: "チュートリアルで作る短編ゲームの完成版。背景、表情差分、選択肢、BGM や効果音を入れた構成をそのまま遊べます。",
+      shot: "/shots/g4-smile.webp",
+      alt: "チュートリアルで作る短編ゲーム「図書室の栞」の画面",
+      playUrl: "/play-tutorial/index.html",
+      subUrl: "/tutorial/",
+      subLabel: "作り方を見る",
+    };
+
+const exampleItems: PlayableItem[] = EXAMPLES.map((e) => ({
+  id: e.name,
+  title: e.title,
+  titleLang: e.language,
+  badge: LANG_LABEL[e.language] ?? e.language,
+  summary: en ? e.summaryEn : e.summary,
+  shot: e.shot,
+  alt: en ? e.altEn : e.alt,
+  playUrl: `/play-examples/${e.name}/index.html`,
+  subUrl: `/downloads/example-${e.name}.zip`,
+  subLabel: en ? "Download project (zip)" : "プロジェクトをダウンロード（zip）",
+  subDownload: true,
+}));
+
+// 表示言語に合う見本を先頭にし、次にチュートリアル完成版、最後に他言語版を並べる
+const orderedDemos: PlayableItem[] = en
+  ? [exampleItems[1]!, tutorialDemo, exampleItems[0]!]
+  : [exampleItems[0]!, tutorialDemo, exampleItems[1]!];
+
+const firstDemo = orderedDemos[0]!;
+
+const T = en
+  ? {
+      title: "Showcase",
+      description: "Play example visual novels built with Liminalia right in the browser, or download their projects to open in Studio.",
+      lead: "Play the example games and the finished tutorial game right here in the browser, or download a project zip to inspect and edit in Studio.",
+      stageHeading: "Play right here",
+      stageTabsLabel: "Choose a playable demo",
+      playHere: "Play here",
+      openFull: "Open full screen",
+      stopHere: "Close player",
+      worksHeading: "Games made with Liminalia",
+      examplesHeading: "Playable examples",
+      examplesNote: "The art and sound in the Lighthouse examples were drawn by scripts, without AI.",
+      playInBrowser: "Open in new view",
+      tryHeading: "Write and run your own scene",
+      tryLead: "Open the browser playground to edit a .lim script, see live syntax checks, and play it immediately without installing anything.",
+      tryBtn: "Try it in the browser",
+    }
+  : {
+      title: "作品紹介",
+      description: "Liminalia で作られた作品と、ブラウザですぐ遊べる見本作品。プロジェクトをダウンロードして Studio で開くこともできます。",
+      lead: "見本の作品やチュートリアル完成版をこの場で遊べるほか、プロジェクトの zip をダウンロードして Studio で中身を確認できます。",
+      stageHeading: "ブラウザで遊ぶ",
+      stageTabsLabel: "遊ぶ見本を選ぶ",
+      playHere: "この場で遊ぶ",
+      openFull: "別画面で開く",
+      stopHere: "閉じる",
+      worksHeading: "Liminalia で作られた作品",
+      examplesHeading: "見本の作品",
+      examplesNote: "「灯台の最後の夜」シリーズの絵と音はスクリプトで描いたもので、AI は使っていません。",
+      playInBrowser: "別画面で遊ぶ",
+      tryHeading: "自分で書いてすぐ動かす",
+      tryLead: "インストール不要で .lim のシナリオを書き、リアルタイムの構文チェックを見ながら右のプレビューでそのままテストプレイできます。",
+      tryBtn: "ブラウザで試す",
+    };
+---
+<Base title={T.title} current={p("/showcase/")} lang={lang} description={T.description}>
+  <div class="wrap page">
+    <h1 class="page-title">{T.title}</h1>
+    <p class="lead">{T.lead}</p>
+
+    <section class="section instant" id="instant-play" aria-labelledby="instant-title" data-instant-stage>
+      <div class="instant-head">
+        <h2 class="section-title" id="instant-title">{T.stageHeading}</h2>
+        <div class="instant-tabs" role="tablist" aria-label={T.stageTabsLabel}>
+          {orderedDemos.map((d, i) => (
+            <button
+              type="button"
+              role="tab"
+              class="instant-tab"
+              aria-selected={i === 0 ? "true" : "false"}
+              data-demo-tab={d.id}
+              data-demo-title={d.title}
+              data-demo-summary={d.summary}
+              data-demo-shot={d.shot}
+              data-demo-alt={d.alt}
+              data-demo-play={d.playUrl}
+              data-demo-sub={d.subUrl}
+              data-demo-sub-label={d.subLabel}
+              data-demo-sub-download={d.subDownload ? "1" : ""}
+            >
+              <span lang={d.titleLang}>{d.title}</span>
+              <span class="instant-badge">{d.badge}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="instant-box" data-instant-box>
+        <img class="instant-poster" data-instant-poster src={firstDemo.shot} alt={firstDemo.alt} width="1280" height="720" fetchpriority="high" />
+        <div class="instant-overlay" data-instant-overlay>
+          <button type="button" class="btn primary instant-start" data-instant-start>{T.playHere}</button>
+        </div>
+        <button type="button" class="instant-close" data-instant-close hidden>{T.stopHere}</button>
+      </div>
+
+      <div class="instant-bar">
+        <div class="instant-info">
+          <h3 data-instant-caption>{firstDemo.title}</h3>
+          <p data-instant-desc>{firstDemo.summary}</p>
+        </div>
+        <div class="instant-actions">
+          <a class="btn" data-instant-full href={firstDemo.playUrl}>{T.openFull}</a>
+          <a class="btn soft" data-instant-sub href={firstDemo.subUrl} download={firstDemo.subDownload || undefined}>{firstDemo.subLabel}</a>
+        </div>
+      </div>
+    </section>
+
+    {WORKS.length > 0 && (
+      <section class="section showcase" aria-labelledby="works-title">
+        <h2 class="section-title" id="works-title">{T.worksHeading}</h2>
+        <ul class="showcase-list">
+          {WORKS.map((w) => (
+            <li class="showcase-item">
+              <img src={`/showcase/${w.image}`} alt={en ? (w.altEn ?? w.alt) : w.alt} width="1280" height="720" loading="lazy" decoding="async" sizes={SIZES} />
+              <h3><a href={w.url}>{en ? (w.titleEn ?? w.title) : w.title}</a></h3>
+              <p class="showcase-meta">{w.author}<span>{w.languages.map((l) => LANG_LABEL[l] ?? l).join(en ? ", " : "、")}</span><span>{w.platforms.join(en ? ", " : "、")}</span></p>
+              <p>{en ? (w.summaryEn ?? w.summary) : w.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section class="section showcase" aria-labelledby="examples-title">
+      <h2 class="section-title" id="examples-title">{T.examplesHeading}</h2>
+      <p class="showcase-note">{T.examplesNote}</p>
+      <ul class="showcase-list">
+        {orderedDemos.map((d) => (
+          <li class="showcase-item">
+            <img src={d.shot} alt={d.alt} width="1280" height="720" loading="lazy" decoding="async" sizes={SIZES} />
+            <h3 lang={d.titleLang}>{d.title}</h3>
+            <p class="showcase-meta"><span>{d.badge}</span></p>
+            <p>{d.summary}</p>
+            <p class="btns">
+              <button type="button" class="btn primary" data-demo-launch={d.id}>{T.playHere}</button>
+              <a class="btn" href={d.playUrl}>{T.playInBrowser}</a>
+              <a class="btn soft" href={d.subUrl} download={d.subDownload || undefined}>{d.subLabel}</a>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="section showcase-try" aria-labelledby="showcase-try-title">
+      <div>
+        <h2 class="section-title" id="showcase-try-title">{T.tryHeading}</h2>
+        <p>{T.tryLead}</p>
+      </div>
+      <a class="btn primary" href={p("/try/")}>{T.tryBtn}</a>
+    </section>
+  </div>
+</Base>
+<script>
+  {
+    const stage = document.querySelector<HTMLElement>("[data-instant-stage]");
+    if (stage) {
+      const box = stage.querySelector<HTMLElement>("[data-instant-box]")!;
+      const poster = stage.querySelector<HTMLImageElement>("[data-instant-poster]")!;
+      const overlay = stage.querySelector<HTMLElement>("[data-instant-overlay]")!;
+      const startBtn = stage.querySelector<HTMLButtonElement>("[data-instant-start]")!;
+      const closeBtn = stage.querySelector<HTMLButtonElement>("[data-instant-close]")!;
+      const caption = stage.querySelector<HTMLElement>("[data-instant-caption]")!;
+      const desc = stage.querySelector<HTMLElement>("[data-instant-desc]")!;
+      const fullLink = stage.querySelector<HTMLAnchorElement>("[data-instant-full]")!;
+      const subLink = stage.querySelector<HTMLAnchorElement>("[data-instant-sub]")!;
+      const tabs = [...stage.querySelectorAll<HTMLButtonElement>("[data-demo-tab]")];
+      let activeTab = tabs[0]!;
+      let iframe: HTMLIFrameElement | null = null;
+
+      const mountFrame = (tab: HTMLButtonElement) => {
+        if (iframe) iframe.remove();
+        iframe = document.createElement("iframe");
+        iframe.className = "instant-frame";
+        iframe.title = tab.dataset.demoTitle ?? "";
+        iframe.allow = "autoplay; fullscreen";
+        iframe.src = tab.dataset.demoPlay ?? "";
+        box.append(iframe);
+        overlay.hidden = true;
+        closeBtn.hidden = false;
+        iframe.focus();
+      };
+
+      const closeFrame = () => {
+        if (iframe) {
+          iframe.remove();
+          iframe = null;
+        }
+        overlay.hidden = false;
+        closeBtn.hidden = true;
+      };
+
+      const selectTab = (tab: HTMLButtonElement, autoPlay: boolean) => {
+        activeTab = tab;
+        for (const t of tabs) t.setAttribute("aria-selected", String(t === tab));
+        poster.src = tab.dataset.demoShot ?? "";
+        poster.alt = tab.dataset.demoAlt ?? "";
+        caption.textContent = tab.dataset.demoTitle ?? "";
+        desc.textContent = tab.dataset.demoSummary ?? "";
+        fullLink.href = tab.dataset.demoPlay ?? "";
+        subLink.href = tab.dataset.demoSub ?? "";
+        subLink.textContent = tab.dataset.demoSubLabel ?? "";
+        if (tab.dataset.demoSubDownload === "1") subLink.setAttribute("download", "");
+        else subLink.removeAttribute("download");
+        if (autoPlay || iframe) mountFrame(tab);
+      };
+
+      for (const tab of tabs) {
+        tab.addEventListener("click", () => selectTab(tab, false));
+      }
+      startBtn.addEventListener("click", () => mountFrame(activeTab));
+      closeBtn.addEventListener("click", closeFrame);
+
+      for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-demo-launch]")) {
+        btn.addEventListener("click", () => {
+          const target = tabs.find((t) => t.dataset.demoTab === btn.dataset.demoLaunch);
+          if (!target) return;
+          selectTab(target, true);
+          stage.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    }
+  }
+</script>
+<style>
+  .instant {
+    margin-top: 36px;
+    padding: clamp(20px, 3vw, 32px);
+    border-radius: var(--r-big);
+    background:
+      radial-gradient(ellipse 68% 54% at 18% 0%, rgba(56, 189, 248, 0.24) 0%, transparent 72%),
+      radial-gradient(ellipse 64% 52% at 84% 12%, rgba(99, 102, 241, 0.26) 0%, transparent 72%),
+      linear-gradient(180deg, #060913 0%, #0d162c 100%);
+    border: var(--line) solid var(--night-border);
+    box-shadow: 0 32px 72px -28px rgba(2, 6, 16, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    color: #f1f5f9;
+  }
+  .instant-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+  .instant-head .section-title { color: #fff; font-size: clamp(20px, 2.2vw, 26px); }
+  .instant-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: var(--line) solid rgba(226, 232, 240, 0.16); }
+  .instant-tab { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 14px; border-radius: 999px; border: 0; background: transparent; color: rgba(226, 232, 240, 0.84); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .instant-tab:hover:not([aria-selected="true"]) { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  }
+  .instant-tab[aria-selected="true"] { background: #fff; color: #0f172a; }
+  .instant-tab[aria-selected="true"] .instant-badge { background: rgba(91, 118, 245, 0.14); color: var(--acc); }
+  .instant-badge { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: rgba(226, 232, 240, 0.84); font-size: 12px; font-weight: 500; }
+  .instant-box { position: relative; aspect-ratio: 16 / 9; margin-top: 18px; border-radius: var(--r-box); overflow: hidden; background: #060913; border: var(--line) solid rgba(226, 232, 240, 0.20); box-shadow: 0 20px 48px -20px rgba(0, 0, 0, 0.65); }
+  .instant-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .instant-overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6, 9, 19, 0.36); }
+  .instant-overlay[hidden] { display: none; }
+  .instant-start { min-height: 50px; padding: 0 32px; background: linear-gradient(135deg, var(--fill), var(--prism)); border-color: transparent; color: #fff; font-size: 16px; box-shadow: var(--primary-shadow); }
+  @media (hover: hover) and (pointer: fine) {
+    .instant-start:hover { filter: brightness(1.10); border-color: transparent; color: #fff; }
+  }
+  .instant-box :global(.instant-frame) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #060913; z-index: 2; }
+  .instant-close { position: absolute; top: 12px; right: 12px; z-index: 3; min-height: 40px; padding: 0 16px; border-radius: 999px; border: var(--line) solid rgba(226, 232, 240, 0.36); background: rgba(8, 13, 26, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .instant-close[hidden] { display: none; }
+  .instant-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 16px; padding: 16px 20px; border-radius: var(--r-box); background: rgba(255, 255, 255, 0.06); border: var(--line) solid rgba(226, 232, 240, 0.14); }
+  .instant-info { min-width: 0; flex: 1 1 320px; }
+  .instant-info h3 { font-size: var(--fs-m); font-weight: 700; color: #fff; }
+  .instant-info p { margin-top: 4px; color: rgba(226, 232, 240, 0.80); font-size: 14px; }
+  .instant-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .instant-actions .btn { border-color: rgba(226, 232, 240, 0.32); color: #fff; background: transparent; }
+  .instant-actions .btn.soft { background: rgba(255, 255, 255, 0.1); border-color: rgba(226, 232, 240, 0.18); box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .instant-actions .btn:hover { background: #fff; border-color: #fff; color: #0f172a; }
+  }
+
+  .showcase { margin-top: 80px; }
+  .showcase-note { margin-top: 8px; color: var(--sub); font-size: 14px; }
+  .showcase-list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 24px; }
+  .showcase-item { display: flex; flex-direction: column; padding: 18px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: var(--card-shadow); }
+  .showcase-item img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-box); border: var(--line) solid var(--hair); }
+  .showcase-item h3 { margin-top: 16px; font-size: 18px; font-weight: 700; }
+  .showcase-item p { margin-top: 6px; color: var(--sub); font-size: 15px; line-height: 1.75; }
+  .showcase-meta { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; color: var(--acc) !important; font-weight: 500; }
+  .showcase-item .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 18px; }
+  .showcase-item .btn { min-height: 40px; padding: 0 18px; font-size: 14px; }
+
+  .showcase-try {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    margin-top: 80px;
+    padding: clamp(28px, 4vw, 40px);
+    border-radius: var(--r-big);
+    background:
+      radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 18% 85%, rgba(45, 212, 191, 0.16) 0%, transparent 45%),
+      linear-gradient(135deg, #060913 0%, #102040 100%);
+    border: var(--line) solid var(--night-border);
+    box-shadow: 0 24px 60px -24px rgba(2, 6, 16, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    color: #f1f5f9;
+  }
+  .showcase-try .section-title { color: #fff; }
+  .showcase-try p { margin-top: 8px; max-width: 44em; color: rgba(226, 232, 240, 0.84); }
+  .showcase-try .btn.primary { background: linear-gradient(135deg, var(--fill), var(--prism)); border-color: transparent; color: #fff; box-shadow: var(--primary-shadow); }
+  @media (hover: hover) and (pointer: fine) {
+    .showcase-try .btn.primary:hover { filter: brightness(1.10); border-color: transparent; color: #fff; }
+  }
+  @media (max-width: 720px) {
+    .instant-tabs { border-radius: var(--r-box); width: 100%; }
+  }
+</style>

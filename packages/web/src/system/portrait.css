@@ -1,0 +1,423 @@
+/*
+ * エンジン標準 CSS はカスケードレイヤー liminalia に配置する。プロジェクト側のカスタム CSS（レイヤー外）から詳細度を競わずに上書きできる。
+ */
+@layer liminalia {
+/*
+ * 縦長プロジェクト向けの既定レイアウト（dom-host.ts がステージに付与する .lm-portrait）および非基準解像度プロジェクトの UI スケーリング（.lm-ui-scaled）。
+ * 横長プロジェクト（.lm-portrait なし）には影響しない。
+ * 配色や画像変数は横長と共通の --lm-* をそのまま使用し、サイズと配置のみ縦長向けに調整する（ui 設定のインライン指定が優先される）。
+ */
+
+/* ---- 基準解像度と異なるプロジェクトの UI スケーリング（1920×1080 / 1024×768 / 1080×1920 等） ---- */
+
+/* テキストや UI コンポーネントは基準解像度の座標系で設計されているため --lm-ui-scale で等比ズームする（背景・立ち絵・画像はステージ座標系のまま） */
+.stage.lm-ui-scaled > :is(.message, .choices, .lm-sys, .lm-captions),
+.stage.lm-ui-scaled > .overlay > .lm-panel {
+  zoom: var(--lm-ui-scale);
+}
+
+/* 横長プロジェクトの縦持ちリーダーモード。描画レイヤーは横長比率のまま上部に配置し、メッセージ枠と標準画面は縦長レイアウトで配置する */
+.stage.lm-portrait-reader > .lm-scene-frame {
+  top: 17%;
+  bottom: auto;
+  height: var(--lm-scene-height);
+}
+
+.stage.lm-portrait-reader > .message:not(.balloon, .vertical, .nvl) {
+  min-height: 36%;
+  box-sizing: border-box;
+}
+
+/* ---- メッセージウィンドウ・本文・選択肢 ---- */
+
+.stage.lm-portrait {
+  --text-size: 28px;
+  --text-line: 1.7;
+  --text-letter-spacing: 0.02em;
+  --name-size: 24px;
+  --nvl-padding: 88px 44px 110px;
+  --vertical-width: 480px;
+  --choice-width: 600px;
+  --choice-size: 26px;
+  --choice-gap: 22px;
+  --choice-padding: 20px 28px;
+}
+
+/* メッセージ枠は下部いっぱいに広げ、立ち絵の胸元より下に収まる高さでメニューバー分の下部余白を空ける（ui-style.ts の PORTRAIT_MESSAGE_* と一致）。NVL・吹き出し・縦書きは個別レイアウトを使用 */
+.stage.lm-portrait .message:not(.nvl, .balloon, .vertical) {
+  left: var(--message-left, 24px);
+  right: var(--message-right, 24px);
+  bottom: var(--message-bottom, 64px);
+  min-height: var(--message-min-height, 250px);
+  padding: var(--message-padding, 30px 32px);
+}
+
+.stage.lm-portrait .message.has-backdrop:not(.nvl, .balloon, .vertical)::before {
+  left: calc(-1 * var(--message-left, 24px));
+  right: calc(-1 * var(--message-right, 24px));
+  bottom: calc(-1 * var(--message-bottom, 64px));
+  height: var(--message-backdrop-height, calc(100% + var(--message-bottom, 64px) + 72px));
+}
+
+.stage.lm-portrait .message.vertical:not(.balloon):not(.nvl) {
+  right: var(--message-right, 24px);
+  bottom: var(--message-bottom, 64px);
+}
+
+/* 横長向けの固定幅設定（ui.choice.width 等）が指定されていてもステージ幅内に収め、テキストを折り返す */
+.stage.lm-portrait .choices {
+  padding-inline: 24px;
+  box-sizing: border-box;
+}
+
+.stage.lm-portrait .choices > button {
+  max-width: 100%;
+  min-width: min(var(--choice-fixed-width, var(--choice-width)), 100%);
+  box-sizing: border-box;
+}
+
+.stage.lm-portrait .choices .choice-timer {
+  max-width: 100%;
+}
+
+/* 吹き出しメッセージがステージ幅からはみ出さないよう上限を設定する（基準幅は dom-host.ts 側で算出） */
+.stage.lm-portrait .message.balloon {
+  max-width: calc(100% - 32px);
+}
+
+.stage.lm-portrait .lm-panel-box {
+  min-width: 0;
+  max-width: calc(100% - 48px);
+  box-sizing: border-box;
+}
+
+/* ---- ゲート画面・タイトル画面 ---- */
+
+.stage.lm-portrait .lm-title {
+  gap: 72px;
+  padding-inline: 48px;
+}
+
+.stage.lm-portrait .lm-title-name {
+  font-size: 54px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.stage.lm-portrait .lm-title-logo {
+  max-width: 88%;
+  max-height: 34%;
+}
+
+/* 横並び設定（ui.title.menu.direction）でもステージ幅を超える場合は折り返して中央寄せにする */
+.stage.lm-portrait .lm-title-menu {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+/* 624px は縦長基準ステージ幅から .lm-title の左右パディングを除いた幅（shrink-to-fit コンテナ内では % 指定が効かないため px で指定） */
+.stage.lm-portrait .lm-title-button {
+  min-width: min(var(--lm-title-button-width, 400px), 624px);
+  padding: 18px 24px;
+  font-size: calc(26px * var(--lm-text-scale, 1));
+}
+
+/* ---- モーダル画面共通 ---- */
+
+.stage.lm-portrait .lm-screen:not(.lm-menu) {
+  padding: 44px 28px 40px;
+}
+
+.stage.lm-portrait .lm-screen-header {
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.stage.lm-portrait .lm-screen-title {
+  min-width: 0;
+  font-size: calc(34px * var(--lm-text-scale, 1));
+}
+
+/* モバイルでの縮小表示でもタップしやすいようボタンのヒット領域を広げる */
+.stage.lm-portrait .lm-button,
+.stage.lm-portrait .lm-toggle {
+  padding: 12px 20px;
+  font-size: calc(22px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-tab {
+  min-width: 56px;
+  padding: 10px 10px;
+  font-size: calc(20px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-tabs {
+  flex-wrap: wrap;
+  order: 3;
+  flex-basis: 100%;
+}
+
+/* ---- セーブ／ロード画面: 1列 8スロット構成 ---- */
+
+.stage.lm-portrait .lm-slots {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stage.lm-portrait .lm-slot {
+  gap: 14px;
+  padding: 8px;
+}
+
+/* 縦長サムネイルをそのまま並べると行高が大きくなりすぎるため 4:3 でトリミング表示する（顔が入りやすいよう上寄りに配置） */
+.stage.lm-portrait .lm-slot-thumb {
+  aspect-ratio: 4 / 3;
+}
+
+.stage.lm-portrait .lm-slot-thumb img {
+  object-position: 50% 30%;
+}
+
+.stage.lm-portrait .lm-slot-meta {
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.stage.lm-portrait .lm-slot-head {
+  font-size: calc(17px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-slot-text {
+  font-size: calc(19px * var(--lm-text-scale, 1));
+  line-height: 1.4;
+}
+
+.stage.lm-portrait .lm-slot-tool {
+  padding: 4px 10px;
+  font-size: calc(15px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-slot-tools,
+.stage.lm-portrait .lm-slot-delete {
+  right: 8px;
+  bottom: 8px;
+}
+
+/* ---- バックログ画面: 話者名を本文の上に配置 ---- */
+
+.stage.lm-portrait .lm-log-entry {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 16px 0;
+}
+
+.stage.lm-portrait .lm-log-speaker {
+  grid-column: 1 / -1;
+  text-align: left;
+  font-size: calc(21px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-log-text {
+  font-size: calc(24px * var(--lm-text-scale, 1));
+  line-height: 1.7;
+}
+
+.stage.lm-portrait .lm-log-find {
+  order: 3;
+  flex-basis: 100%;
+  margin-left: 0;
+}
+
+.stage.lm-portrait .lm-log-search {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  font-size: calc(20px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-log-count {
+  font-size: calc(18px * var(--lm-text-scale, 1));
+}
+
+/* ---- 設定画面: ラベルをコントロールの上に配置 ---- */
+
+/* 各行の高さはコンテンツ量に合わせ、画面高を超える場合は縮めずにコンテナ内でスクロールさせる */
+.stage.lm-portrait .lm-config-rows {
+  grid-auto-rows: max-content;
+}
+
+.stage.lm-portrait .lm-config-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.stage.lm-portrait .lm-config-label {
+  font-size: calc(22px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-config-control {
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stage.lm-portrait .lm-range {
+  min-width: 0;
+}
+
+.stage.lm-portrait .lm-config-value {
+  font-size: calc(20px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-config-end {
+  font-size: calc(18px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stage.lm-portrait .lm-config-footer {
+  flex-wrap: wrap;
+}
+
+.stage.lm-portrait .lm-config-footer .lm-button {
+  flex: 1 1 auto;
+  padding-inline: 12px;
+  font-size: calc(19px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-preview {
+  margin-top: 22px;
+  padding: 24px 24px 20px;
+  min-height: 0;
+}
+
+.stage.lm-portrait .lm-preview-text {
+  font-size: calc(24px * var(--text-scale, 1));
+}
+
+/* ---- システムメニュー・確認ダイアログ: 1列のタップしやすい高さで配置 ---- */
+
+.stage.lm-portrait .lm-menu-panel {
+  width: min(600px, calc(100% - 48px));
+  padding: 32px 32px 36px;
+  /* フレーム画像（ui.system.images.frame）の再適用。default.css 側では border ショートハンドより前に記述されてリセットされるためここで再設定する */
+  border-image: var(--lm-frame-border-image, none);
+}
+
+.stage.lm-portrait .lm-menu-list {
+  gap: 12px;
+}
+
+.stage.lm-portrait .lm-menu-button,
+.stage.lm-portrait .lm-menu-resume {
+  min-height: 72px;
+}
+
+.stage.lm-portrait .lm-dialog {
+  border-image: var(--lm-frame-border-image, none);
+  min-width: 0;
+  width: calc(100% - 64px);
+  max-width: 620px;
+  padding: 32px 32px 30px;
+}
+
+.stage.lm-portrait .lm-dialog-message {
+  font-size: calc(24px * var(--lm-text-scale, 1));
+}
+
+.stage.lm-portrait .lm-dialog-buttons .lm-button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* ---- クイックメニューバー ---- */
+
+.stage.lm-portrait .lm-menubar {
+  right: 16px;
+  bottom: 14px;
+}
+
+.stage.lm-portrait .lm-menubar-at-bottom-left {
+  left: 16px;
+  right: auto;
+}
+
+.stage.lm-portrait .lm-menubar-at-bottom-center {
+  left: 50%;
+  right: auto;
+}
+
+.stage.lm-portrait .lm-menubar-at-top-left {
+  left: 16px;
+  right: auto;
+}
+
+.stage.lm-portrait .lm-menubar-at-top-left,
+.stage.lm-portrait .lm-menubar-at-top-right {
+  bottom: auto;
+}
+
+.stage.lm-portrait .lm-menubar-button {
+  gap: calc(5px * var(--lm-menubar-fit, 1));
+  padding: calc(6px * var(--lm-menubar-fit, 1)) calc(9px * var(--lm-menubar-fit, 1));
+  font-size: calc(17px * var(--lm-menubar-fit, 1));
+}
+
+.stage.lm-portrait .lm-menubar-icon {
+  width: calc(15px * var(--lm-menubar-fit, 1));
+  height: calc(15px * var(--lm-menubar-fit, 1));
+}
+
+/* ---- おまけ（Extra）画面 ---- */
+
+.stage.lm-portrait .lm-extra-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stage.lm-portrait .lm-extra-chapter-thumb {
+  width: 72px;
+}
+
+.stage.lm-portrait .lm-term-pop {
+  width: min(420px, calc(100% - 32px));
+}
+
+.stage.lm-portrait .lm-warning-panel {
+  max-width: 100%;
+}
+
+/* ---- 字幕（クローズドキャプション） ---- */
+
+.stage.lm-portrait .lm-captions {
+  max-width: calc(100% - 48px);
+}
+}
+
+/* default.css 末尾のレイヤー外ルールに合わせてレイヤー外で上書きする */
+
+.stage.lm-portrait .lm-items-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
+}
+
+.stage.lm-portrait .lm-chars {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.stage.lm-portrait .lm-chars-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.stage.lm-portrait .lm-chars-main {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}

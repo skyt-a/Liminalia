@@ -1,0 +1,13 @@
+User-agent: *
+# 検索、AI が答えるときの読み込み、AI の学習のどれに使ってもよい（Cloudflare の Content Signals）
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Disallow: /search/
+Disallow: /en/search/
+Disallow: /play/
+Disallow: /play-tutorial
+Disallow: /play-ref/
+Disallow: /try/play/
+Disallow: /en/try/play/
+Disallow: /play-examples/
+
+Sitemap: https://liminalia.skyta.dev/sitemap.xml

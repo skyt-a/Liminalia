@@ -1,0 +1,33 @@
+{
+  "name": "@liminalia/web",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "description": "ブラウザで .lim を再生する描画側（DOM と CSS、Web Audio）と、プラグインを読み込むプレイヤー",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@liminalia/editor": "workspace:*",
+    "@liminalia/lang": "workspace:*",
+    "@liminalia/plugin-host": "workspace:*",
+    "@liminalia/runtime": "workspace:*",
+    "@liminalia/screens": "workspace:*",
+    "@liminalia/sdk": "workspace:*",
+    "@radix-ui/colors": "3.0.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0",
+    "@liminalia/studio": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./caster-server": "./src/caster/server.ts",
+    "./pwa-icons": "./pwa-icons.ts",
+    "./ui-strings": "./src/system/ui-strings.ts",
+    "./screen-table": "./src/screen-preview/table.ts",
+    "./screen-rules": "./src/system/screens/rules.ts",
+    "./play-data": "./src/play-data.ts"
+  }
+}

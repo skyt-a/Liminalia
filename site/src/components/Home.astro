@@ -1,0 +1,2083 @@
+---
+/**
+ * トップページ（日本語 pages/index.astro と英語 pages/en/index.astro 共用）。
+ * 画面構成と操作の方針は site/DESIGN.md を参照。表示順はこのファイルの section 要素に従う。
+ */
+import Base from "../layouts/Base.astro";
+import { chapters } from "../data/chapters";
+import { UI, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const en = lang === "en";
+const p = (path: string) => (en ? `/en${path}` : path);
+
+// 章の一覧（英語の章がまだ無いあいだは日本語の章を出す）
+const tutorial = (await chapters("tutorial", lang)).length ? await chapters("tutorial", lang) : await chapters("tutorial");
+
+const T = en
+  ? {
+      title: "Talk your visual novel through with AI",
+      sublead: "Liminalia Studio is a free visual novel editor with live preview, syntax checks, AI test play, and export to web, desktop, and mobile.",
+      routesLabel: "Start by goal",
+      routes: [
+        ["/en/start/", "Getting started"],
+        ["/en/tutorial/", "Tutorial"],
+        ["/en/try/", "Try in browser"],
+        ["/en/showcase/", "Showcase"],
+        ["/en/migrate/", "Move from another engine"],
+      ],
+      start: "Play the guide game here",
+      playPill: "Click to play guide game",
+      resumePill: "Click to resume game",
+      soundOn: "Turn sound on",
+      soundOff: "Turn sound off",
+      gameTitle: "A guide to Liminalia (a playable game)",
+      posterAlt: "The first screen of the game. On a hill at dusk with an observatory behind her, Shiori, the guide, holds out her hand and says “Nice to meet you. I'm Shiori, and I'll be your guide.”",
+
+      studioTitle: "Write scripts and catch errors in one window",
+      studioLead: "Write your script while the preview shows the scene at that line, and catch mistakes before test play. Try it right in the sample below.",
+      wbGroupLabel: "Studio sample mode",
+      wbDeskTab: "Script editor",
+      wbCheckTab: "Syntax check",
+      wbDeskHint: "Click a line to show its scene, rewrite dialogue, or click the variant name on an @chara line to switch expressions.",
+      wbCheckHint: "Unknown variants and labels, and times without a unit, are found before you run the game, with the line and a suggested fix. Try fixing them with the buttons.",
+      studioLabel: "Sample of the Liminalia Studio script screen",
+      checkLabel: "Sample of the Liminalia Studio check screen",
+      checkAnchorTitle: "Catch errors before test play",
+      studioNote: "The desktop app also has the flowchart, all-routes test, AI test play, and change history.",
+      studioMore: "Explore the Studio guide →",
+
+      agentsTitle: "Let AI rewrite, and decide what to keep",
+      agentsLead: "Ask Claude Code, Codex, Gemini CLI, or another agent on your computer about selected lines. Rewrites happen in an isolated working copy so you can inspect the inline diff and adopt only the changes you want.",
+      agentsPoints: [
+        ["Ask in context", "Select lines or scenes and consult your local agent without copying files around."],
+        ["Review inline diffs", "Compare removed and added lines right inside the script, preview the draft, and undo anytime."],
+      ],
+      agentsNote: "No AI model is bundled. Agents run directly with your existing sign-in and plan.",
+      agentsMore: "How to work with AI →",
+      agentsConsultAlt: "Two of Shiori's lines selected in the script. Right below them is the agent's answer, a new line for Shiori, with “Add after,” “Replace” and “Another take.”",
+      agentsReviewAlt: "An agent's rewrite shown in the script. The two removed lines are struck through, the rewritten lines sit beneath them, and the bar above reads “Adopt 1 selected change.”",
+
+      playtestTitle: "Run an AI test play and see where readers react",
+      playtestLead: "On the Check screen, an AI reader plays your game in order, chooses what to do, and records reactions and impressions. The AI reads the project with read-only access.",
+      playtestPoints: [
+        ["Choose the player and show the screen", "Pick Plays now and then or Rarely plays as the player. Show the screen sends game screenshots to agents that can receive images."],
+        ["Reactions right beside your script", "Reactions such as Moved, Funny, Surprised, Bored, Confused, Off, and Guess appear next to line numbers, and findings open directly in Fix with AI."],
+      ],
+      playtestMore: "Learn more about AI test play →",
+      playtestCardTitle: "Sample AI test play",
+      playtestMeta: "Plays now and then, 28 pages, Show the screen",
+      playtestStatus: "Finished",
+      playtestLog: [
+        { badge: "Surprised", kind: "pos", place: "start.lim line 14", line: "Radio: “A once-in-a-century meteor shower is expected tonight.”", note: "Clear hook right at the opening. Makes me want to head up to the observatory." },
+        { badge: "Choice", kind: "choice", place: "start.lim line 37", line: "Chose “Borrow the star atlas”", note: "Reason: Shiori mentioned the hilltop earlier, so checking the constellations first feels natural." },
+        { badge: "Confused", kind: "warn", place: "night.lim line 52", line: "“Wait by the old gate until the bell rings.”", note: "The old gate has not been introduced yet, so its location relative to the observatory is unclear." },
+      ],
+      playtestFix: "Fix with AI",
+
+      aiTitle: "AI-written scripts go through the same syntax check",
+      aiLead: ["Connect Claude or Codex over MCP with ", "lim mcp", " so your assistant can write scripts, run syntax checks, capture screenshots, and auto-play exported builds."],
+      aiNoAi: "No AI is required. You can write and ship the entire game on your own.",
+      aiMore: "Connect an AI assistant →",
+      aiAsk: "Write a short story about waiting for shooting stars at the hilltop observatory",
+      tools: [
+        ["write_scenario", "Write the script and run syntax checks across the project"],
+        ["screenshot", "Capture a scene screenshot to verify layout and sprites"],
+        ["coverage", "Run the all-routes test and report unreached lines"],
+        ["playtest", "Auto-play the exported browser build to the end in Chromium"],
+        ["build", "Export packages for web, Mac, Windows, and Linux"],
+      ],
+
+      playTitle: "Built-in system screens ready to play",
+      playLead: "Save and load, the log, Settings, extras, and text-to-speech work out of the box. Saves survive script edits and file splits, and multi-device cloud sync keeps read history and unlocks intact.",
+      saveCaption: "Save and load slots with chapter titles, play time, and scene thumbnails",
+      configCaption: "Settings for text speed, auto delay, skip rules, and audio",
+      saveAlt: "The game's Save screen. Three slots show the chapter names “Chapter 1: Waiting for Stars”, “Chapter 2: The Night the Stars Fall” and “Epilogue: The Morning Slope”, with play times of 12m, 38m and 1h 5m",
+      configAlt: "The Text tab of the game's Settings screen, with Text speed, Auto delay, Skip, Auto after choices, Skip after choices and Choice time limits",
+
+      demosTitle: "Play and edit right in the browser",
+      demosLead: "Try short branching games built with Liminalia or edit a live .lim script directly in your browser before installing anything.",
+      demosMore: "Open the full showcase →",
+      demos: [
+        {
+          title: "The Last Night at the Lighthouse",
+          meta: "Branching story, 3 endings, about 5 min",
+          summary: "A short story on a dusk cape showing branching choices, sprite transitions, and built-in system screens.",
+          img: "/shots/showcase-lighthouse-en.webp",
+          srcset: "/shots/w900/showcase-lighthouse-en.webp 900w, /shots/showcase-lighthouse-en.webp 1280w",
+          alt: "Yuika and Haru stand side by side in front of the lighthouse on the cape at dusk.",
+          playHref: "/play-examples/lighthouse-en/index.html",
+          playLabel: "Play in browser →",
+          subHref: "/downloads/example-lighthouse-en.zip",
+          subLabel: "Download project zip",
+          subDownload: true,
+        },
+        {
+          title: "Shiori of the Library",
+          meta: "Tutorial project, sprites and audio",
+          summary: "The complete short game built step by step in the tutorial, with expressions, backgrounds, choices, and sound.",
+          img: "/shots/en/g4-smile.webp",
+          srcset: "/shots/w900/en/g4-smile.webp 900w, /shots/en/g4-smile.webp 1800w",
+          alt: "A scene from Shiori of the Library in the browser player.",
+          playHref: "/play-tutorial/index.html?lang=en",
+          playLabel: "Play in browser →",
+          subHref: "/en/tutorial/",
+          subLabel: "Read tutorial",
+          subDownload: false,
+        },
+        {
+          title: "Browser script playground",
+          meta: "No install, live syntax check, shareable URL",
+          summary: "Edit a .lim script, see syntax checks as you type, test play beside your code, and share a scene link.",
+          img: "/shots/en/home-try.webp",
+          srcset: "/shots/w900/en/home-try.webp 900w, /shots/en/home-try.webp 1280w",
+          alt: "The browser playground with a script on the left and the game on the right.",
+          playHref: "/en/try/",
+          playLabel: "Open playground →",
+          subHref: "/en/reference/",
+          subLabel: "Command reference",
+          subDownload: false,
+        },
+      ],
+
+      shipTitle: "Bring in a script and export your game",
+      shipLead: "Import existing scripts, extend with external runtimes or custom plugins, and export your finished game.",
+      shipCards: [
+        {
+          title: "Extend with Live2D, Spine, and custom plugins",
+          href: "/en/plugins/",
+          scope: "Live2D, Spine, Remote Studio, @liminalia/sdk",
+          text: [["Install Live2D, Spine, and remote Studio connection from the official catalog, or scaffold your own commands and minigame screens with ", ""], ["", "lim plugin new"], [".", ""]],
+          cta: "Browse official plugins →",
+        },
+        {
+          title: "Export to web, desktop, and mobile",
+          href: "/en/platforms/",
+          scope: "Browser, Mac, Windows, Linux, Android, iOS",
+          text: [["Export from the desktop app or ", ""], ["", "lim build"], [", and verify save compatibility, text overflow, and full playthroughs with ", ""], ["", "lim test"], [", ", ""], ["", "lim overflow"], [", and ", ""], ["", "lim playtest"], [".", ""]],
+          cta: "See export targets →",
+        },
+        {
+          title: "Move from other engines",
+          href: "/en/migrate/",
+          scope: "TyranoScript, Ren'Py, Ink, Yarn Spinner, Twine",
+          text: [["Import existing scripts straight into Studio. TyranoScript projects include line-by-line text verification and optional .ks write-back.", ""]],
+          cta: "Read migration guides →",
+        },
+      ],
+
+      learnTitle: "Learn by building a short game",
+      learnLead: (n: number) => `Follow ${n} concise chapters to build “Shiori of the Library” from an empty folder to a finished package.`,
+      learnAll: "Start from chapter 1 →",
+
+      endTitle: "Start building with Liminalia Studio",
+      endLead: "Free beta for Mac and Windows, with a browser edition ready with zero setup.",
+      endBtn: "Go to download",
+    }
+  : {
+      title: "AI と相談して書ける、ノベルゲームの制作ツール",
+      sublead: "Liminalia Studio は無料のノベルゲーム制作ツールです。ライブプレビューを見ながらシナリオを書き、構文チェックや AI でテストプレイを済ませて、Web、PC、スマートフォン向けに書き出せます。",
+      routesLabel: "目的から始める",
+      routes: [
+        ["/start/", "はじめての方へ"],
+        ["/tutorial/", "チュートリアル"],
+        ["/try/", "ブラウザで試す"],
+        ["/showcase/", "作品紹介"],
+        ["/migrate/", "他エンジンから移行"],
+      ],
+      start: "案内ゲームを遊ぶ",
+      playPill: "クリックで案内ゲームを遊ぶ",
+      resumePill: "クリックで再開",
+      soundOn: "音声をオンにする",
+      soundOff: "音声をオフにする",
+      gameTitle: "Liminalia の案内ゲーム",
+      posterAlt: "ゲームの最初の画面。夕暮れの丘の天文台を背に、案内役の栞が手を差し出して「はじめまして。案内役の栞です」と話している",
+
+      studioTitle: "シナリオ編集と構文チェックを同じ画面で",
+      studioLead: "シナリオを書きながらプレビューで見た目を確認でき、テストプレイの前にエラーを検出します。下の見本をそのまま操作できます。",
+      wbGroupLabel: "Studio 見本の切り替え",
+      wbDeskTab: "シナリオ編集",
+      wbCheckTab: "構文チェック",
+      wbDeskHint: "行をクリックするとそのシーンをプレビューに表示します。台詞の書き換えや、@chara 行の差分名クリックによる表情の切り替えを試せます。",
+      wbCheckHint: "存在しない差分名やラベル、単位のない時間指定を実行前に検出し、該当行と修正案を示します。クリックで修正する流れを試せます。",
+      studioLabel: "Liminalia Studio のシナリオ編集画面の見本",
+      checkLabel: "Liminalia Studio のチェック画面の見本",
+      checkAnchorTitle: "テストプレイの前にエラーを自動検出",
+      studioNote: "デスクトップ版ではフローチャート、全ルートテスト、AI でテストプレイ、変更履歴も利用できます。",
+      studioMore: "Studio ガイドを見る →",
+
+      agentsTitle: "書き直しは AI に任せ、反映するかは自分で決める",
+      agentsLead: "ローカルの Claude Code、Codex、Gemini CLI などのエージェントに、選択した行の相談や書き直しを依頼できます。変更は作業コピーに書き出されるため、シナリオ上の差分を確認してから、必要な箇所だけ反映できます。",
+      agentsPoints: [
+        ["選択した行を文脈ごと相談", "選択した行やシーンの前後の流れを含めて、ローカルのエージェントに相談できます。"],
+        ["シナリオ内の差分を確認して反映", "削除行と追加行をシナリオ上で比較し、変更案をプレビューで確認してから反映できます。反映後も元に戻せます。"],
+      ],
+      agentsNote: "AI モデルは同梱していません。ローカルのエージェントが持つログイン状態と契約をそのまま使います。",
+      agentsMore: "AI に任せる使い方 →",
+      agentsConsultAlt: "シナリオで栞の台詞を 2 行選んだところ。そのすぐ下に、エージェントの回答として栞の台詞の案と「後ろに追加」「置き換える」「別案」が出ている",
+      agentsReviewAlt: "エージェントの書き直しをシナリオの中に表示したところ。削除される 2 行に取り消し線、その下に書き直した 2 行があり、上のバーに「選んだ 1 か所を反映」とある",
+
+      playtestTitle: "AI でテストプレイして、読者の反応を確認する",
+      playtestLead: "「チェック」画面の「AI でテストプレイ」では、AI がプレイヤーと同じ順に作品を読み進め、選択肢を選びながらページごとの反応と感想を記録します。AI に渡す権限は読み取り専用です。",
+      playtestPoints: [
+        ["プレイヤーを選び、画面も見せる", "「ときどき遊ぶ人」「ふだん遊ばない人」からプレイヤーを選べます。「画面を見せる」をオンにすると、画像に対応するエージェントにゲームの画面を渡します。"],
+        ["行ごとの反応表示と AI で修正", "感動、笑い、驚き、退屈、分かりにくい、違和感、予想などの反応が行番号の横に並び、指摘箇所はそのまま「AI で修正」へ渡せます。"],
+      ],
+      playtestMore: "AI でテストプレイを詳しく見る →",
+      playtestCardTitle: "AI でテストプレイの記録例",
+      playtestMeta: "ときどき遊ぶ人、28 ページ、画面を見せる",
+      playtestStatus: "最後まで",
+      playtestLog: [
+        { badge: "驚き", kind: "pos", place: "start.lim 14 行", line: "ラジオ「今夜は、百年に一度の流星群が見られる見込みです」", note: "冒頭で目的がはっきり伝わり、夜の天文台へ向かう動機に自然に入り込めます。" },
+        { badge: "選択肢", kind: "choice", place: "start.lim 37 行", line: "選んだ選択肢　星の図鑑を借りる", note: "理由: 直前に天文台の話題が出ていたため、星座を調べておく流れが自然に感じられました。" },
+        { badge: "分かりにくい", kind: "warn", place: "night.lim 52 行", line: "「鐘が鳴るまで、古い門の前で待っていよう」", note: "古い門がこれまでのシーンに出ておらず、天文台との位置関係がつかみにくいです。" },
+      ],
+      playtestFix: "AI で修正",
+
+      aiTitle: "AI が書いたシナリオも、同じ構文チェックで検証",
+      aiLead: ["Claude や Codex を MCP サーバー（", "lim mcp", "）で接続すると、シナリオの執筆、構文チェック、スクリーンショット確認、書き出し後の自動プレイによる検証まで任せられます。"],
+      aiNoAi: "AI を使わず、すべて手作業で制作して書き出すこともできます。",
+      aiMore: "AI アシスタントの接続方法 →",
+      aiAsk: "丘の天文台で流れ星を待つ、短い話を作って",
+      tools: [
+        ["write_scenario", "シナリオを書き込み、プロジェクト全体を構文チェックする"],
+        ["screenshot", "指定したシーンのスクリーンショットを撮って見た目を確認する"],
+        ["coverage", "全ルートテストを実行し、未到達の行を報告する"],
+        ["playtest", "書き出したブラウザ版を Chromium で最後まで自動プレイして検証する"],
+        ["build", "ブラウザ、Mac、Windows、Linux 向けに書き出す"],
+      ],
+
+      playTitle: "セーブやバックログなどのシステム画面を標準搭載",
+      playLead: "セーブとロード、バックログ、コンフィグ、おまけ、テキスト読み上げを最初から組み込んでいます。シナリオの加筆や分割後もセーブから再開でき、複数端末のクラウド同期でも既読と解放記録を保ちます。",
+      saveCaption: "章題、プレイ時間、サムネイル付きのセーブとロード画面",
+      configCaption: "テキスト速度、オートの待ち時間、スキップの対象を調整できるコンフィグ画面",
+      saveAlt: "ゲームのセーブ画面。3 つのセーブスロットに「第一章 星を待つ丘」「第二章 星の降る夜」「終章 朝の坂道」と、それぞれのプレイ時間が表示されている",
+      configAlt: "ゲームのコンフィグ画面の「テキスト」のタブ。テキスト速度、オートの待ち時間、スキップの対象、選択肢のあとのオート、選択肢のあとのスキップ、選択肢の制限時間の欄が並ぶ",
+
+      demosTitle: "ダウンロードの前に、ブラウザですぐ試す",
+      demosLead: "Liminalia で作った短編ノベルゲームと、その場でシナリオを書き換えてテストプレイできるブラウザ版エディタを用意しています。",
+      demosMore: "作品紹介をすべて見る →",
+      demos: [
+        {
+          title: "灯台の最後の夜",
+          meta: "選択肢分岐、3つの結末、約5分",
+          summary: "二つの選択肢で結末が分かれる短編。立ち絵の切り替えや標準システム画面の動作をブラウザで確認できます。",
+          img: "/shots/showcase-lighthouse.webp",
+          srcset: "/shots/w900/showcase-lighthouse.webp 900w, /shots/showcase-lighthouse.webp 1280w",
+          alt: "夕方の岬の灯台を背に、ユイカとハルが並んでいる画面",
+          playHref: "/play-examples/lighthouse/index.html",
+          playLabel: "ブラウザで遊ぶ →",
+          subHref: "/downloads/example-lighthouse.zip",
+          subLabel: "プロジェクト (zip)",
+          subDownload: true,
+        },
+        {
+          title: "図書室の栞",
+          meta: "チュートリアル完成版、立ち絵演出、BGM と効果音付き",
+          summary: "チュートリアルで作る短編ゲームの完成版。背景の切り替え、表情差分、BGM や効果音を入れた構成をそのまま遊べます。",
+          img: "/shots/g4-smile.webp",
+          srcset: "/shots/w900/g4-smile.webp 900w, /shots/g4-smile.webp 1800w",
+          alt: "チュートリアルで作る短編ゲーム「図書室の栞」の画面",
+          playHref: "/play-tutorial/index.html",
+          playLabel: "ブラウザで遊ぶ →",
+          subHref: "/tutorial/",
+          subLabel: "作り方を見る",
+          subDownload: false,
+        },
+        {
+          title: "ブラウザで試す",
+          meta: "インストール不要、リアルタイム構文チェック、URL共有",
+          summary: "シナリオ（.lim）を書きながらその場で構文チェックし、右のプレビューですぐにテストプレイできます。",
+          img: "/shots/home-try.webp",
+          srcset: "/shots/w900/home-try.webp 900w, /shots/home-try.webp 1280w",
+          alt: "ブラウザ上でシナリオを編集してテストプレイする画面",
+          playHref: "/try/",
+          playLabel: "エディタを開く →",
+          subHref: "/reference/",
+          subLabel: "コマンド一覧",
+          subDownload: false,
+        },
+      ],
+
+      shipTitle: "既存シナリオのインポートとゲームの書き出し",
+      shipLead: "既存のシナリオをインポートし、完成したゲームを各プラットフォームへ書き出せます。",
+      shipCards: [
+        {
+          title: "Live2D、Spine、独自プラグインで拡張する",
+          href: "/plugins/",
+          scope: "Live2D、Spine、外出先から接続、@liminalia/sdk",
+          text: [["Live2D や Spine の立ち絵表示、外出先からの接続を公式プラグインで追加できるほか、", ""], ["", "lim plugin new"], [" から独自のコマンドやミニゲーム画面も作れます。", ""]],
+          cta: "公式プラグインを見る →",
+        },
+        {
+          title: "ブラウザ、PC、スマホへ書き出す",
+          href: "/platforms/",
+          scope: "ブラウザ、Mac、Windows、Linux、Android、iOS",
+          text: [["デスクトップ版 Studio または ", ""], ["", "lim build"], [" で書き出し、", ""], ["", "lim test"], [" や ", ""], ["", "lim overflow"], ["、", ""], ["", "lim playtest"], [" で更新後のセーブ互換や多言語のはみ出し、通しプレイまで検証できます。", ""]],
+          cta: "書き出し先を見る →",
+        },
+        {
+          title: "既存のシナリオをインポートする",
+          href: "/migrate/",
+          scope: "TyranoScript、Ren'Py、Ink、Yarn Spinner、Twine",
+          text: [["他エンジンのシナリオを .lim 形式に変換してインポートできます。TyranoScript 形式は .ks への書き戻しにも対応します。", ""]],
+          cta: "移行ガイドを見る →",
+        },
+      ],
+
+      learnTitle: "短編ゲームを作りながら学ぶ",
+      learnLead: (n: number) => `全 ${n} 章のチュートリアルで、空のプロジェクトから短編ゲーム「図書室の栞」を完成させます。`,
+      learnAll: "第 1 章から始める →",
+
+      endTitle: "Liminalia Studio を試す",
+      endLead: "Mac と Windows 向けのベータ版を無料で配布しています。インストール不要のブラウザ版もすぐに開けます。",
+      endBtn: "ダウンロードへ",
+    };
+
+const shot = (name: string) => (en ? `/shots/en/${name}` : `/shots/${name}`);
+const w = (dir: string, name: string) => (en ? `/shots/${dir}/en/${name}` : `/shots/${dir}/${name}`);
+const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
+---
+<Base current="/" stageHead lang={lang}>
+  {/* 1. 宵の境界ステージ（y = 0 から全面に広がる背景 + 中央の大見出し + 透過ガラス枠の案内ゲーム） */}
+  <section class="stage" id="play" aria-labelledby="stage-title" data-stage>
+    <div class="stage-glow" aria-hidden="true"></div>
+    <div class="stage-wrap">
+      <div class="stage-copy" data-stage-head>
+        <h1 id="stage-title">{T.title}</h1>
+        <p class="stage-sub">{T.sublead}</p>
+        <div class="stage-actions">
+          <a class="stage-cta" href={UI[lang].download[0]}>{UI[lang].download[1]}</a>
+        </div>
+      </div>
+
+      <div class="stage-glass">
+        <div class="stage-game" data-stage-game>
+          <img
+            class="stage-poster"
+            src={shot("demo-guide-start.webp")}
+            srcset={`${w("w640", "demo-guide-start.webp")} 640w, ${w("w900", "demo-guide-start.webp")} 900w, ${shot("demo-guide-start.webp")} 1280w`}
+            sizes="(max-width: 1280px) calc(100vw - 40px), 1200px"
+            alt={T.posterAlt}
+            width="1280"
+            height="720"
+            fetchpriority="high"
+          />
+          <button
+            type="button"
+            class="stage-start"
+            data-stage-start
+            data-src={`/play/index.html?autostart=1&lang=${lang}`}
+            data-title={T.gameTitle}
+            data-resume={T.resumePill}
+            aria-label={T.start}
+          >
+            <span class="stage-play-pill" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8a.8.8 0 0 1 1.22-.68l7.4 4.7a.8.8 0 0 1 0 1.36l-7.4 4.7A.8.8 0 0 1 4.5 12.2V2.8Z" /></svg>
+              <span data-stage-pill-text>{T.playPill}</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="stage-sound"
+            data-stage-sound
+            aria-pressed="false"
+            aria-label={T.soundOn}
+            data-on={T.soundOff}
+            data-off={T.soundOn}
+            hidden
+          >
+            <svg class="sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></svg>
+            <svg class="sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="stage-paths" aria-label={T.routesLabel}>
+        {T.routes.map(([href, label]) => (
+          <a href={href}><span>{label}</span><span class="arr" aria-hidden="true">→</span></a>
+        ))}
+      </nav>
+    </div>
+  </section>
+
+  {/* 2. インタラクティブ Studio ワークベンチ（シナリオ編集 / 構文チェックのセグメント切替） */}
+  <section class="sec workbench" id="studio" aria-labelledby="studio-title" data-wb data-wb-mode="desk" data-rv>
+    <div class="home-wrap">
+      <div class="wb-head">
+        <div class="wb-copy">
+          <h2 id="studio-title">{T.studioTitle}</h2>
+          <p class="sec-lead">{T.studioLead}</p>
+        </div>
+        <div class="wb-switch" role="group" aria-label={T.wbGroupLabel}>
+          <button type="button" class="wb-seg is-on" data-wb-btn="desk" aria-pressed="true">{T.wbDeskTab}</button>
+          <button type="button" class="wb-seg" data-wb-btn="check" aria-pressed="false">{T.wbCheckTab}</button>
+        </div>
+      </div>
+
+      <p class="wb-hint" data-wb-hint="desk">{T.wbDeskHint}</p>
+      <div class="wb-check-meta" id="check" data-wb-hint="check">
+        <h3 class="visually-hidden">{T.checkAnchorTitle}</h3>
+        <p class="wb-hint">{T.wbCheckHint}</p>
+      </div>
+
+      <div class="sm-stand">
+        <div class="wb-pane is-active" data-wb-pane="desk">
+          <div class="sm-fit" data-sm-fit>
+            <div class="sm" data-sm data-lang={lang} data-src={`/studio-mock/${lang}.json`} role="group" aria-label={T.studioLabel}>
+              <img class="sm-poster" src={`/studio-mock/${lang}.webp`} alt="" width="1280" height="760" loading="lazy" decoding="async" />
+            </div>
+          </div>
+        </div>
+        <div class="wb-pane" data-wb-pane="check">
+          <div class="sm-fit" data-sm-fit>
+            <div class="sm" data-sm-check data-src={`/studio-mock/check-${lang}.json`} role="group" aria-label={T.checkLabel}>
+              <img class="sm-poster" src={`/studio-mock/check-${lang}.webp`} alt="" width="1280" height="760" loading="lazy" decoding="async" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="sec-foot">{T.studioNote} <a href={p("/guide/")}>{T.studioMore}</a></p>
+    </div>
+  </section>
+
+  {/* 3. 非対称エディトリアル: ローカル AI エージェントとの共同編集 */}
+  <section class="sec" id="agents" aria-labelledby="agents-title" data-rv>
+    <div class="home-wrap split-editorial">
+      <div class="split-sticky">
+        <h2 id="agents-title">{T.agentsTitle}</h2>
+        <p class="sec-lead">{T.agentsLead}</p>
+        <dl class="hair-points">
+          {T.agentsPoints.map(([dt, dd]) => (
+            <div>
+              <dt>{dt}</dt>
+              <dd>{dd}</dd>
+            </div>
+          ))}
+        </dl>
+        <p class="sec-note">{T.agentsNote}</p>
+        <p class="sec-more"><a href={p("/guide/ai/")}>{T.agentsMore}</a></p>
+      </div>
+      <div class="agent-frames">
+        <figure class="glass-shot">
+          <img
+            src={shot("home-ai-consult.webp")}
+            srcset={`${w("w900", "home-ai-consult.webp")} 900w, ${shot("home-ai-consult.webp")} 1794w`}
+            sizes={HALF}
+            alt={T.agentsConsultAlt}
+            width="1794"
+            height="344"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+        <figure class="glass-shot">
+          <img
+            src={shot("home-ai-review.webp")}
+            srcset={`${w("w900", "home-ai-review.webp")} 900w, ${shot("home-ai-review.webp")} 1794w`}
+            sizes={HALF}
+            alt={T.agentsReviewAlt}
+            width="1794"
+            height="502"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  {/* 3.5 AI でテストプレイ: 読者視点での通しプレイと反応の記録 */}
+  <section class="sec" id="ai-playtest" aria-labelledby="playtest-title" data-rv>
+    <div class="home-wrap playtest-split">
+      <div class="playtest-copy">
+        <h2 id="playtest-title">{T.playtestTitle}</h2>
+        <p class="sec-lead">{T.playtestLead}</p>
+        <dl class="hair-points">
+          {T.playtestPoints.map(([dt, dd]) => (
+            <div>
+              <dt>{dt}</dt>
+              <dd>{dd}</dd>
+            </div>
+          ))}
+        </dl>
+        <p class="sec-more"><a href={p("/ai-test-play/")}>{T.playtestMore}</a></p>
+      </div>
+
+      <div class="pt-log-card" aria-label={T.playtestCardTitle}>
+        <div class="pt-head">
+          <div>
+            <p class="pt-title">{T.playtestCardTitle}</p>
+            <p class="pt-meta">{T.playtestMeta}</p>
+          </div>
+          <span class="pt-done">{T.playtestStatus}</span>
+        </div>
+        <ol class="pt-entries">
+          {T.playtestLog.map((item) => (
+            <li class:list={["pt-entry", `is-${item.kind}`]}>
+              <div class="pt-row-top">
+                <span class="pt-kind">{item.badge}</span>
+                <code class="pt-place">{item.place}</code>
+              </div>
+              <p class="pt-quote">{item.line}</p>
+              <p class="pt-note">{item.note}</p>
+              {item.kind === "warn" && <span class="pt-fix">{T.playtestFix} →</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  {/* 4. 全面ダークガラス面: MCP による執筆と自動検証パイプライン */}
+  <section class="mcp-stage" id="ai" aria-labelledby="ai-title" data-rv>
+    <div class="home-wrap mcp-grid">
+      <div class="mcp-copy">
+        <h2 id="ai-title">{T.aiTitle}</h2>
+        <p class="mcp-lead">{T.aiLead[0]}<code>{T.aiLead[1]}</code>{T.aiLead[2]}</p>
+        <p class="mcp-note">{T.aiNoAi}</p>
+        <p class="mcp-more"><a href={p("/howto/ai-connect/")}>{T.aiMore}</a></p>
+      </div>
+      <div class="mcp-panel">
+        <p class="mcp-prompt">{T.aiAsk}</p>
+        <ol class="mcp-tools">
+          {T.tools.map(([name, desc]) => (
+            <li>
+              <code>{name}</code>
+              <span>{desc}</span>
+              <span class="mcp-ok" aria-hidden="true">✓</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  {/* 5. 標準搭載のシステム画面 */}
+  <section class="sec" id="player" aria-labelledby="play-title" data-rv>
+    <div class="home-wrap">
+      <div class="sec-head">
+        <h2 id="play-title">{T.playTitle}</h2>
+        <p class="sec-lead">{T.playLead}</p>
+      </div>
+      <div class="cinema-pair">
+        <figure>
+          <img
+            src={shot("p-save.webp")}
+            srcset={`${w("w900", "p-save.webp")} 900w, ${shot("p-save.webp")} 1600w`}
+            sizes={HALF}
+            alt={T.saveAlt}
+            width="1600"
+            height="900"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>{T.saveCaption}</figcaption>
+        </figure>
+        <figure>
+          <img
+            src={shot("p-config.webp")}
+            srcset={`${w("w900", "p-config.webp")} 900w, ${shot("p-config.webp")} 1600w`}
+            sizes={HALF}
+            alt={T.configAlt}
+            width="1600"
+            height="900"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>{T.configCaption}</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  {/* 6. ブラウザで試せる短編ゲームとエディタ（飾りチップなしの 3 列エディトリアル） */}
+  <section class="sec" id="demos" aria-labelledby="demos-title" data-rv>
+    <div class="home-wrap">
+      <div class="sec-head-row">
+        <div>
+          <h2 id="demos-title">{T.demosTitle}</h2>
+          <p class="sec-lead">{T.demosLead}</p>
+        </div>
+        <a class="sec-inline-link" href={p("/showcase/")}>{T.demosMore}</a>
+      </div>
+      <div class="demo-ledger">
+        {T.demos.map((d) => (
+          <article class="demo-col">
+            <a class="demo-media" href={d.playHref}>
+              <img
+                src={d.img}
+                srcset={d.srcset || undefined}
+                sizes={d.srcset ? "(max-width: 960px) calc(100vw - 40px), 420px" : undefined}
+                alt={d.alt}
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <h3>{d.title}</h3>
+            <p class="demo-meta">{d.meta}</p>
+            <p class="demo-desc">{d.summary}</p>
+            <div class="demo-actions">
+              <a class="demo-primary" href={d.playHref}>{d.playLabel}</a>
+              <a class="demo-secondary" href={d.subHref} download={d.subDownload || undefined}>{d.subLabel}</a>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* 7. 拡張性とマルチプラットフォーム書き出し（ヘアライン台帳） */}
+  <section class="sec" id="ship" aria-labelledby="ship-title" data-rv>
+    <div class="home-wrap">
+      <div class="sec-head">
+        <h2 id="ship-title">{T.shipTitle}</h2>
+        <p class="sec-lead">{T.shipLead}</p>
+      </div>
+      <div class="ship-ledger">
+        {T.shipCards.map((c) => (
+          <a class="ship-col" href={c.href}>
+            <h3>{c.title}</h3>
+            <p class="ship-scope">{c.scope}</p>
+            <p class="ship-desc">{c.text.map(([a, code]) => <>{a}{code && <code>{code}</code>}</>)}</p>
+            <span class="ship-cta">{c.cta}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* 8. チュートリアル全章シラバス */}
+  <section class="sec" id="learn" aria-labelledby="learn-title" data-rv>
+    <div class="home-wrap learn-split">
+      <div class="learn-intro">
+        <h2 id="learn-title">{T.learnTitle}</h2>
+        <p class="sec-lead">{T.learnLead(tutorial.length)}</p>
+        <p class="sec-more"><a href={p("/tutorial/")}>{T.learnAll}</a></p>
+      </div>
+      <ol class="chapter-list">
+        {tutorial.map((c) => (
+          <li>
+            <a href={p(`/tutorial/${c.slug}/`)}>
+              <span class="ch-num">{String(c.number).padStart(2, "0")}</span>
+              <span class="ch-title">{c.title}</span>
+              <span class="ch-arr" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {/* 9. クロージングホライゾン */}
+  <section class="end" aria-labelledby="end-title">
+    <img src="/play/assets/backgrounds/hill_dusk.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+    <div class="end-glass" data-rv>
+      <h2 id="end-title">{T.endTitle}</h2>
+      <p>{T.endLead}</p>
+      <a class="end-cta" href={en ? "/en/download/" : "/download/"}>{T.endBtn}</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { mountCheckMock, mountStudioMock, type Lang } from "../scripts/studio-mock";
+
+  // ---- 1. 冒頭の案内ゲーム（クリックするまで操作を奪わず、操作中もホイールはページスクロールを優先） ----
+  {
+    const stage = document.querySelector<HTMLElement>("[data-stage]");
+    const button = document.querySelector<HTMLButtonElement>("[data-stage-start]");
+    const pillText = document.querySelector<HTMLElement>("[data-stage-pill-text]");
+    const sound = document.querySelector<HTMLButtonElement>("[data-stage-sound]");
+    if (stage && button && sound) {
+      const box = stage.querySelector<HTMLElement>("[data-stage-game]")!;
+      const glass = stage.querySelector<HTMLElement>(".stage-glass") ?? box;
+      let iframe: HTMLIFrameElement | null = null;
+      let on = false;
+      let everPlayed = false;
+      let wantEngage = false;
+      type Game = {
+        host: { waiting: boolean; choosing: boolean; advance(): void; audio: { setMuted(m: boolean): void; unlock(): Promise<void> } };
+        screen?: () => { mode: string; screen: string | null };
+      };
+      const game = (): Game | null => {
+        try {
+          return (iframe?.contentWindow as (Window & { __liminalia?: Game }) | null)?.__liminalia ?? null;
+        } catch {
+          return null;
+        }
+      };
+      const applySound = () => game()?.host.audio.setMuted(!on);
+
+      const engage = () => {
+        const g = game();
+        if (!iframe || !g) {
+          wantEngage = true;
+          boot();
+          return;
+        }
+        wantEngage = false;
+        const firstTime = !everPlayed;
+        everPlayed = true;
+        stage.classList.add("playing", "started");
+        button.hidden = true;
+        sound.hidden = false;
+        if (pillText && button.dataset.resume) pillText.textContent = button.dataset.resume;
+        iframe.focus({ preventScroll: true });
+        if (firstTime && g.host.waiting && !g.host.choosing) g.host.advance();
+      };
+
+      const disengage = () => {
+        if (!stage.classList.contains("playing")) return;
+        stage.classList.remove("playing");
+        button.hidden = false;
+      };
+
+      const boot = async () => {
+        if (iframe) return;
+        iframe = document.createElement("iframe");
+        if ("serviceWorker" in navigator) {
+          try {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.filter((r) => r.scope.includes("/play/")).map((r) => r.unregister()));
+          } catch {}
+        }
+        iframe.title = button.dataset.title!;
+        iframe.allow = "autoplay; fullscreen";
+        iframe.src = button.dataset.src!;
+        iframe.className = "stage-frame";
+        iframe.tabIndex = -1;
+        box.append(iframe);
+        const wait = () => {
+          const g = game();
+          if (g) applySound();
+          if (g && (g.host.waiting || g.host.choosing)) {
+            stage.classList.add("live");
+            const doc = iframe!.contentDocument;
+            if (doc) {
+              // 単独タブ用の overscroll-behavior: none を解除し、iframe 上のホイールが親ページのスクロールへ自然に抜けるようにする
+              const style = doc.createElement("style");
+              style.textContent = 'html, body { overscroll-behavior: auto !important; } [role="dialog"], [role="alertdialog"] { overscroll-behavior: contain; }';
+              doc.head.append(style);
+              // ゲーム内でモーダル（バックログやコンフィグ等）が開いていない限り、ホイールでの台詞送り・バックログ起動を止める
+              doc.addEventListener(
+                "wheel",
+                (e) => {
+                  const openModal = g.screen?.().screen;
+                  if (!openModal && !(e.target as Element | null)?.closest?.('[role="dialog"], [role="alertdialog"], .message.scroll .text')) {
+                    e.stopImmediatePropagation();
+                  }
+                },
+                { capture: true, passive: true },
+              );
+            }
+            if (wantEngage) engage();
+          } else setTimeout(wait, 100);
+        };
+        wait();
+      };
+
+      button.addEventListener("click", () => engage());
+      // ゲーム枠の外を押したときはオーバーレイを戻し、ページ操作を優先する
+      document.addEventListener("pointerdown", (e) => {
+        if (!glass.contains(e.target as Node)) disengage();
+      });
+      // タッチ端末でゲーム枠が画面外へ出たときもオーバーレイを戻す
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(
+          ([e]) => {
+            if (!e.isIntersecting) disengage();
+          },
+          { threshold: 0.1 },
+        ).observe(box);
+      }
+
+      sound.addEventListener("click", () => {
+        on = !on;
+        sound.setAttribute("aria-pressed", String(on));
+        sound.setAttribute("aria-label", on ? sound.dataset.on! : sound.dataset.off!);
+        applySound();
+        if (on) void game()?.host.audio.unlock();
+      });
+      const soon = () => boot();
+      for (const ev of ["pointermove", "pointerdown", "touchstart", "keydown"]) addEventListener(ev, soon, { once: true, passive: true });
+      if (document.readyState === "complete") soon();
+      else addEventListener("load", soon, { once: true });
+    }
+  }
+
+  // ---- 2. Studio ワークベンチ（シナリオ編集 / 構文チェックの切り替えと拡大縮小） ----
+  {
+    const wb = document.querySelector<HTMLElement>("[data-wb]");
+    const mounts: [string, (root: HTMLElement) => Promise<void>][] = [
+      ["[data-sm]", (root) => mountStudioMock(root, root.dataset.src!, root.dataset.lang as Lang)],
+      ["[data-sm-check]", (root) => mountCheckMock(root, root.dataset.src!)],
+    ];
+    const resizers: (() => void)[] = [];
+    const loaders = new Map<string, () => void>();
+
+    for (const [sel, mount] of mounts) {
+      const root = document.querySelector<HTMLElement>(sel);
+      if (!root) continue;
+      const fit = root.closest<HTMLElement>("[data-sm-fit]")!;
+      const pane = root.closest<HTMLElement>("[data-wb-pane]")?.dataset.wbPane ?? "";
+      const resize = () => {
+        if (fit.clientWidth > 0) root.style.zoom = String(Math.max(0.5, Math.min(1, fit.clientWidth / 1280)));
+      };
+      resize();
+      resizers.push(resize);
+      new ResizeObserver(resize).observe(fit);
+
+      let loaded = false;
+      const load = () => {
+        if (loaded) return;
+        loaded = true;
+        void mount(root).catch(() => {});
+      };
+      loaders.set(pane, load);
+
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver((entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          load();
+        }, { rootMargin: "160px 0px" });
+        io.observe(wb ?? root);
+      } else load();
+    }
+
+    if (wb) {
+      const btns = [...wb.querySelectorAll<HTMLButtonElement>("[data-wb-btn]")];
+      const panes = [...wb.querySelectorAll<HTMLElement>("[data-wb-pane]")];
+      const setMode = (mode: "desk" | "check") => {
+        wb.dataset.wbMode = mode;
+        for (const b of btns) {
+          const on = b.dataset.wbBtn === mode;
+          b.classList.toggle("is-on", on);
+          b.setAttribute("aria-pressed", String(on));
+        }
+        for (const pane of panes) pane.classList.toggle("is-active", pane.dataset.wbPane === mode);
+        loaders.get(mode)?.();
+        requestAnimationFrame(() => resizers.forEach((fn) => fn()));
+      };
+      for (const b of btns) {
+        b.addEventListener("click", () => setMode(b.dataset.wbBtn === "check" ? "check" : "desk"));
+      }
+      // Studio 見本から操作を始めたときだけ、内部の縦スクロールを有効にする。
+      const stand = wb.querySelector(".sm-stand");
+      const updateEngagement = (e: Event) => stand?.classList.toggle("sm-engaged", stand.contains(e.target as Node));
+      document.addEventListener("pointerdown", updateEngagement);
+      document.addEventListener("focusin", updateEngagement);
+      const syncHash = () => {
+        if (location.hash === "#check") setMode("check");
+      };
+      syncHash();
+      addEventListener("hashchange", syncHash);
+    }
+  }
+
+  // ---- 3. スクロール連動の表示（CSS Scroll-Driven Animations 非対応ブラウザ向けのフォールバック） ----
+  {
+    const supportsViewTimeline = typeof CSS !== "undefined" && CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
+    const allowMotion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    if (!supportsViewTimeline && allowMotion && document.visibilityState === "visible" && "IntersectionObserver" in window) {
+      const items = [...document.querySelectorAll<HTMLElement>("[data-rv]")];
+      const show = (el: HTMLElement) => el.classList.add("rv-in");
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          show(e.target as HTMLElement);
+          io.unobserve(e.target);
+        }
+      }, { threshold: 0.06 });
+      for (const el of items) {
+        const r = el.getBoundingClientRect();
+        if (r.top < innerHeight && r.bottom > 0) continue;
+        el.classList.add("rv");
+        io.observe(el);
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") items.forEach(show);
+      });
+    }
+  }
+</script>
+
+<style>
+  /*
+   * ヒーローの h1 を除き、ページ全体で 3 段階（--t-h2、--t-body、--t-sm）に統一する。
+   * h3、ボタン、リンクの階層はサイズを増やさず、太さ（700）と色で表現する。
+   */
+  :global(main) {
+    --t-h2: clamp(1.75rem, 3.1vw, 2.5rem);
+    --t-body: 1rem;
+    --t-sm: 0.875rem;
+  }
+
+  .home-wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 var(--px);
+  }
+  @supports (padding: max(0px)) {
+    .home-wrap {
+      padding-left: max(var(--px), env(safe-area-inset-left, 0px));
+      padding-right: max(var(--px), env(safe-area-inset-right, 0px));
+    }
+  }
+
+  /* ---- 1. 大気光ステージ（白基調 × ペリウィンクル #5b76f5 → オーキッド #b878ae） ---- */
+  .stage {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 68% 54% at 14% 8%, rgba(91, 118, 245, 0.22) 0%, transparent 70%),
+      radial-gradient(ellipse 66% 56% at 86% 14%, rgba(184, 120, 174, 0.24) 0%, transparent 70%),
+      radial-gradient(ellipse 58% 46% at 50% 90%, rgba(138, 119, 210, 0.14) 0%, transparent 72%),
+      linear-gradient(180deg, #ffffff 0%, #faf9fe 58%, #f4f2fb 100%);
+    color: var(--ink);
+    --focus: var(--fill);
+    padding: calc(var(--head-h) + clamp(36px, 5vw, 68px)) 0 clamp(40px, 5vw, 64px);
+  }
+  .stage-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 22% 24%, rgba(91, 118, 245, 0.14) 0, transparent 32%),
+      radial-gradient(circle at 78% 28%, rgba(184, 120, 174, 0.16) 0, transparent 36%);
+  }
+  .stage-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 var(--px);
+  }
+  .stage-copy {
+    max-width: 960px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .stage h1 {
+    font-weight: 900;
+    font-size: clamp(2.35rem, 5.1vw, 4.35rem);
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .stage h1:lang(en) {
+    font-size: clamp(2.6rem, 5.8vw, 4.9rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+  .stage-sub {
+    max-width: 56ch;
+    margin: 20px auto 0;
+    color: var(--sub);
+    font-size: var(--t-body);
+    line-height: 1.75;
+  }
+  .stage-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+  }
+  .stage-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 32px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--fill), var(--prism));
+    color: #fff;
+    font-size: var(--t-body);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: var(--primary-shadow);
+    transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stage-cta:hover {
+      filter: brightness(1.07);
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 14px 34px -6px rgba(91, 118, 245, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    }
+  }
+  .stage-cta:active {
+    filter: brightness(0.95);
+    color: #fff;
+  }
+
+  /* Atmospheric Glass ゲームフレーム */
+  .stage-glass {
+    margin-top: clamp(32px, 4vw, 48px);
+    padding: clamp(6px, 1vw, 12px);
+    border-radius: calc(var(--r-big) + 4px);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 244, 252, 0.78) 100%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    backdrop-filter: blur(20px) saturate(145%);
+    border: var(--line) solid rgba(91, 118, 245, 0.22);
+    box-shadow: 0 28px 68px -24px rgba(42, 36, 92, 0.24), 0 4px 14px -4px rgba(28, 25, 58, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  }
+  .stage-game {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: calc(var(--r-big) - 4px);
+    overflow: hidden;
+    background: #060913;
+  }
+  .stage-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .stage-start {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 14px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+  .stage-start[hidden] {
+    display: none;
+  }
+  .stage-start:focus-visible {
+    outline: 2px solid var(--fill);
+    outline-offset: -6px;
+    border-radius: calc(var(--r-big) - 4px);
+  }
+  .stage-play-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: rgba(8, 13, 26, 0.74);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: var(--line) solid rgba(226, 232, 240, 0.26);
+    color: #fff;
+    font-size: var(--t-sm);
+    font-weight: 700;
+    transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), color 180ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stage-start:hover .stage-play-pill {
+      background: rgba(15, 23, 42, 0.90);
+      border-color: var(--fill);
+      color: var(--stage-accent);
+    }
+  }
+  .stage-game :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #060913;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 420ms var(--ease-out);
+  }
+  .stage.live .stage-game :global(iframe) {
+    opacity: 1;
+  }
+  .stage.playing .stage-game :global(iframe) {
+    pointer-events: auto;
+  }
+  .stage-sound {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: var(--line) solid rgba(226, 232, 240, 0.34);
+    border-radius: 50%;
+    background: rgba(8, 13, 26, 0.72);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  @media (pointer: coarse) {
+    .stage-sound {
+      width: 48px;
+      height: 48px;
+    }
+  }
+  .stage-sound[hidden] {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stage-sound:hover {
+      border-color: var(--fill);
+      color: var(--stage-accent);
+    }
+  }
+  .stage-sound:focus-visible {
+    outline: 2px solid var(--fill);
+    outline-offset: 2px;
+  }
+  .stage-sound .sound-on { display: none; }
+  .stage-sound[aria-pressed="true"] .sound-on { display: block; }
+  .stage-sound[aria-pressed="true"] .sound-off { display: none; }
+
+  /* 目的別ナビゲーション（セル枠線を持たないフレックス横並びで、折り返し時も端が欠けない構成） */
+  .stage-paths {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 28px;
+    margin-top: 22px;
+    padding: 6px 20px;
+    border-radius: 999px;
+    background: var(--surface-glass);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+  }
+  .stage-paths a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 4px;
+    color: var(--ink);
+    font-size: var(--t-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 160ms var(--ease-out);
+  }
+  .stage-paths .arr {
+    color: var(--sub);
+    transition: transform 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stage-paths a:hover {
+      color: var(--acc);
+    }
+    .stage-paths a:hover .arr {
+      color: var(--acc);
+      transform: translateX(2px);
+    }
+  }
+  .stage-paths a:active {
+    color: var(--acc);
+  }
+
+  /* ダークモード時の大気光ステージ */
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .stage {
+      background:
+        radial-gradient(ellipse 66% 52% at 14% 12%, rgba(91, 118, 245, 0.28) 0%, transparent 70%),
+        radial-gradient(ellipse 64% 54% at 86% 18%, rgba(184, 120, 174, 0.26) 0%, transparent 70%),
+        radial-gradient(ellipse 56% 44% at 50% 84%, rgba(138, 119, 210, 0.16) 0%, transparent 72%),
+        linear-gradient(180deg, #0b0c18 0%, #121327 56%, #181732 100%);
+    }
+    :global(:root:not([data-theme="light"])) .stage-glass {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(18, 19, 38, 0.42) 100%);
+      border-color: rgba(232, 230, 250, 0.20);
+      box-shadow: 0 32px 80px -24px rgba(4, 4, 14, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+  }
+  :global(:root[data-theme="dark"]) .stage {
+    background:
+      radial-gradient(ellipse 66% 52% at 14% 12%, rgba(91, 118, 245, 0.28) 0%, transparent 70%),
+      radial-gradient(ellipse 64% 54% at 86% 18%, rgba(184, 120, 174, 0.26) 0%, transparent 70%),
+      radial-gradient(ellipse 56% 44% at 50% 84%, rgba(138, 119, 210, 0.16) 0%, transparent 72%),
+      linear-gradient(180deg, #0b0c18 0%, #121327 56%, #181732 100%);
+  }
+  :global(:root[data-theme="dark"]) .stage-glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(18, 19, 38, 0.42) 100%);
+    border-color: rgba(232, 230, 250, 0.20);
+    box-shadow: 0 32px 80px -24px rgba(4, 4, 14, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* ---- 共通セクション骨格 ---- */
+  .sec {
+    padding-top: clamp(88px, 10vw, 136px);
+    scroll-margin-top: 24px;
+  }
+  .mcp-stage,
+  .wb-check-meta {
+    scroll-margin-top: calc(var(--head-h) + 24px);
+  }
+  h2 {
+    font-weight: 900;
+    font-size: var(--t-h2);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-weight: 700;
+    font-size: var(--t-body);
+    line-height: 1.5;
+  }
+  .sec-head {
+    max-width: 62ch;
+  }
+  .sec-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+  }
+  .sec-head-row > div {
+    max-width: 60ch;
+  }
+  .sec-lead {
+    margin-top: 16px;
+    max-width: 60ch;
+    color: var(--sub);
+    font-size: var(--t-body);
+    line-height: 1.8;
+  }
+  .sec-note {
+    margin-top: 20px;
+    color: var(--sub);
+    font-size: var(--t-sm);
+    line-height: 1.7;
+  }
+  .sec-more {
+    margin-top: 16px;
+  }
+  .sec-more a,
+  .sec-foot a,
+  .sec-inline-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--acc);
+    font-size: var(--t-body);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sec-more a:hover,
+    .sec-foot a:hover,
+    .sec-inline-link:hover {
+      text-decoration: underline;
+      color: var(--acc);
+    }
+  }
+  .sec-foot {
+    margin-top: 20px;
+    color: var(--sub);
+    font-size: var(--t-sm);
+  }
+  .sec-foot a {
+    margin-left: 8px;
+    font-size: var(--t-sm);
+  }
+
+  /* ---- 2. Studio ワークベンチ（連結セグメントスイッチ） ---- */
+  .wb-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+  }
+  .wb-copy {
+    max-width: 60ch;
+  }
+  .wb-switch {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+  }
+  .wb-seg {
+    min-height: 40px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sub);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+  @media (pointer: coarse) {
+    .wb-seg { min-height: 44px; }
+  }
+  .wb-seg.is-on {
+    background: var(--bg2);
+    color: var(--acc);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.10), inset 0 1px 0 var(--glass-specular);
+  }
+  .wb-hint {
+    margin-top: 18px;
+    max-width: 65ch;
+    color: var(--sub);
+    font-size: var(--t-sm);
+    line-height: 1.7;
+  }
+  .workbench[data-wb-mode="desk"] [data-wb-hint="check"],
+  .workbench[data-wb-mode="check"] [data-wb-hint="desk"] {
+    display: none;
+  }
+  .wb-pane {
+    display: none;
+  }
+  .wb-pane.is-active {
+    display: block;
+  }
+
+  .sm-stand {
+    margin-top: 28px;
+    padding: clamp(10px, 1.8vw, 20px);
+    border-radius: var(--r-big);
+    background:
+      radial-gradient(ellipse 72% 65% at 84% 12%, rgba(56, 189, 248, 0.34), transparent 64%),
+      radial-gradient(ellipse 64% 62% at 14% 88%, rgba(45, 212, 191, 0.22), transparent 64%),
+      linear-gradient(145deg, #0b1428 0%, #162b54 52%, #24458a 100%);
+    border: var(--line) solid rgba(147, 197, 253, 0.26);
+    box-shadow: 0 36px 76px -40px rgba(15, 23, 42, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .sm-fit {
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 12px;
+    box-shadow: 0 0 0 var(--line) rgba(255, 255, 255, 0.28);
+  }
+  .sm {
+    position: relative;
+    width: 1280px;
+    height: 760px;
+    overflow: hidden;
+    text-align: left;
+  }
+  .sm-poster {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .sm :global(.sm-stage) { position: absolute; inset: 0; overflow: hidden; background: #121113; }
+  .sm :global(.sm-bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .sm :global(.sm-sprite) { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-50%); }
+  .sm :global(.sm-bg[hidden]), .sm :global(.sm-sprite[hidden]), .sm :global(.fact[hidden]) { display: none; }
+  .sm :global(.sm-msg) { position: absolute; left: 4.7%; right: 4.7%; bottom: 4%; min-height: 21%; padding: 10px 12px; border-radius: 3px; background: rgba(10, 12, 18, 0.78); color: #f3eee2; font: 10px/1.8 var(--serif); letter-spacing: 0.04em; }
+  .sm :global(.sm-msg[hidden]) { display: none; }
+  .sm :global(.sm-msg-name) { position: absolute; left: 8px; top: -9px; padding: 1px 6px; background: rgba(10, 12, 18, 0.92); border: 0.5px solid rgba(232, 217, 176, 0.4); font-size: 8px; }
+  .sm :global(.sm-msg-wait) { margin-left: 4px; color: #c9b27c; font-size: 7px; }
+  .sm :global([contenteditable]) { outline: none; }
+  .sm :global([data-mock="expr"]) { cursor: pointer; border-radius: 3px; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .sm :global([data-mock="expr"]:hover), .sm :global([data-mock="expr"]:focus-visible) { background: rgba(91, 118, 245, 0.14); outline: none; }
+  .sm-stand:not(.sm-engaged) .sm :global(.cm-scroller),
+  .sm-stand:not(.sm-engaged) .sm :global(.check-scroll) {
+    overflow-y: hidden;
+  }
+
+  /* ---- 3. 非対称エディトリアル（AI エージェント） ---- */
+  .split-editorial {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px clamp(32px, 5vw, 64px);
+    align-items: start;
+  }
+  .split-sticky {
+    position: sticky;
+    top: calc(var(--head-h) + 36px);
+  }
+  .hair-points {
+    margin-top: 28px;
+  }
+  .hair-points > div {
+    padding: 16px 0;
+    border-top: var(--line) solid var(--hair);
+  }
+  .hair-points > div:last-child {
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .hair-points dt {
+    font-size: var(--t-body);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .hair-points dd {
+    margin-top: 4px;
+    font-size: var(--t-body);
+    color: var(--sub);
+    line-height: 1.75;
+  }
+  .agent-frames {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .glass-shot {
+    padding: 10px;
+    border-radius: var(--r-big);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+  }
+  .glass-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    background: var(--bg2);
+  }
+
+  /* ---- 3.5 AI でテストプレイ ---- */
+  .playtest-split {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px clamp(32px, 5vw, 64px);
+    align-items: start;
+  }
+  .pt-log-card {
+    border-radius: var(--r-big);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  .pt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 26px;
+    background: var(--tint);
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .pt-title {
+    font-size: var(--t-body);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .pt-meta {
+    margin-top: 2px;
+    font-size: var(--t-sm);
+    color: var(--sub);
+  }
+  .pt-done {
+    font-size: var(--t-sm);
+    font-weight: 700;
+    color: var(--teal);
+  }
+  .pt-entries {
+    margin: 0;
+    padding: 0 26px;
+    list-style: none;
+  }
+  .pt-entry {
+    padding: 20px 0;
+  }
+  .pt-entry + .pt-entry {
+    border-top: var(--line) solid var(--hair);
+  }
+  .pt-row-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pt-kind {
+    font-size: var(--t-sm);
+    font-weight: 700;
+    color: var(--acc);
+  }
+  .pt-entry.is-pos .pt-kind {
+    color: var(--teal);
+  }
+  .pt-entry.is-warn .pt-kind {
+    color: #c25100;
+  }
+  :global(:root[data-theme="dark"]) .pt-entry.is-warn .pt-kind {
+    color: var(--amber);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .pt-entry.is-warn .pt-kind {
+      color: var(--amber);
+    }
+  }
+  .pt-place {
+    font: 500 var(--t-sm) var(--mono);
+    color: var(--sub);
+    background: none;
+    padding: 0;
+  }
+  .pt-quote {
+    margin-top: 6px;
+    color: var(--ink);
+    font-size: var(--t-body);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  .pt-note {
+    margin-top: 6px;
+    color: var(--sub);
+    font-size: var(--t-body);
+    line-height: 1.75;
+  }
+  .pt-fix {
+    display: inline-block;
+    margin-top: 8px;
+    color: var(--acc);
+    font-size: var(--t-sm);
+    font-weight: 700;
+  }
+
+  /* ---- 4. 全面ダークガラス面（MCP 連携） ---- */
+  .mcp-stage {
+    margin-top: clamp(96px, 11vw, 148px);
+    padding: clamp(72px, 9vw, 120px) 0;
+    background:
+      radial-gradient(ellipse 60% 72% at 84% 22%, rgba(56, 189, 248, 0.24) 0%, transparent 68%),
+      radial-gradient(ellipse 54% 66% at 18% 82%, rgba(45, 212, 191, 0.16) 0%, transparent 68%),
+      radial-gradient(ellipse 50% 60% at 52% 10%, rgba(99, 102, 241, 0.22) 0%, transparent 68%),
+      linear-gradient(180deg, #0c0d18 0%, #15162b 100%);
+    color: #f4f3fc;
+    --focus: #859aff;
+  }
+  .mcp-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px clamp(32px, 5vw, 64px);
+    align-items: center;
+  }
+  .mcp-copy h2 {
+    color: #fff;
+  }
+  .mcp-lead {
+    margin-top: 18px;
+    color: rgba(226, 232, 240, 0.86);
+    font-size: var(--t-body);
+    line-height: 1.8;
+  }
+  .mcp-lead code {
+    font: 500 var(--t-sm) var(--mono);
+    color: #7dd3fc;
+    background: none;
+    padding: 0;
+  }
+  .mcp-note {
+    margin-top: 16px;
+    color: rgba(148, 163, 184, 0.92);
+    font-size: var(--t-sm);
+    line-height: 1.7;
+  }
+  .mcp-more {
+    margin-top: 20px;
+  }
+  .mcp-more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #93c5fd;
+    font-size: var(--t-body);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mcp-more a:hover {
+      text-decoration: underline;
+    }
+  }
+  .mcp-panel {
+    border-radius: var(--r-big);
+    background: rgba(15, 22, 38, 0.72);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+    border: var(--line) solid rgba(226, 232, 240, 0.18);
+    overflow: hidden;
+    box-shadow: 0 28px 64px -24px rgba(2, 6, 16, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  .mcp-prompt {
+    padding: 20px 26px;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.24), rgba(99, 102, 241, 0.22));
+    border-bottom: var(--line) solid rgba(226, 232, 240, 0.14);
+    color: #fff;
+    font-size: var(--t-body);
+    font-weight: 500;
+    line-height: 1.65;
+  }
+  .mcp-tools {
+    margin: 0;
+    padding: 6px 26px;
+    list-style: none;
+  }
+  .mcp-tools li {
+    display: grid;
+    grid-template-columns: 9.5em minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: baseline;
+    padding: 15px 0;
+    font-size: var(--t-body);
+    line-height: 1.65;
+  }
+  .mcp-tools li + li {
+    border-top: var(--line) solid rgba(226, 232, 240, 0.12);
+  }
+  .mcp-tools code {
+    font: 500 var(--t-sm) var(--mono);
+    color: #93c5fd;
+    background: none;
+    padding: 0;
+  }
+  .mcp-tools span {
+    color: rgba(226, 232, 240, 0.86);
+  }
+  .mcp-tools .mcp-ok {
+    color: #2dd4bf;
+    font-weight: 700;
+  }
+
+  /* ---- 5. システム画面 ---- */
+  .cinema-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 36px;
+  }
+  .cinema-pair figure {
+    margin: 0;
+  }
+  .cinema-pair img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+    border: var(--line) solid var(--hair);
+    background: var(--stage-1);
+  }
+  .cinema-pair figcaption {
+    margin-top: 12px;
+    color: var(--sub);
+    font-size: var(--t-sm);
+    line-height: 1.6;
+  }
+
+  /* ---- 6. ブラウザで試す・短編デモ（ヘアライン 3 列、飾りチップなし） ---- */
+  .demo-ledger {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 28px;
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: var(--line) solid var(--hair);
+  }
+  .demo-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .demo-media {
+    display: block;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #121113;
+    border: var(--line) solid var(--hair);
+  }
+  .demo-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 220ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .demo-media:hover img {
+      transform: scale(1.025);
+    }
+  }
+  .demo-col h3 {
+    margin-top: 18px;
+    color: var(--ink);
+  }
+  .demo-meta {
+    margin-top: 4px;
+    color: var(--acc);
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  .demo-desc {
+    margin-top: 10px;
+    color: var(--sub);
+    font-size: var(--t-body);
+    line-height: 1.75;
+  }
+  .demo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  .demo-primary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: var(--t-body);
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 160ms var(--ease-out);
+  }
+  .demo-secondary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--sub);
+    font-size: var(--t-sm);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: var(--line);
+    text-underline-offset: 4px;
+    transition: color 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .demo-primary:hover,
+    .demo-secondary:hover {
+      color: var(--acc);
+    }
+  }
+
+  /* ---- 7. プラグイン・書き出し・移行（ヘアライン台帳） ---- */
+  .ship-ledger {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 36px;
+    border-top: var(--line) solid var(--hair);
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .ship-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 32px 28px 32px 0;
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 160ms var(--ease-out);
+  }
+  .ship-col + .ship-col {
+    padding-left: 28px;
+    border-left: var(--line) solid var(--hair);
+  }
+  .ship-col:last-child {
+    padding-right: 0;
+  }
+  .ship-scope {
+    margin-top: 6px;
+    color: var(--sub);
+    font-size: var(--t-sm);
+    line-height: 1.65;
+  }
+  .ship-desc {
+    margin-top: 14px;
+    color: var(--sub);
+    font-size: var(--t-body);
+    line-height: 1.8;
+  }
+  .ship-desc code {
+    font: 500 var(--t-sm) var(--mono);
+    color: var(--acc);
+    background: none;
+    padding: 0;
+  }
+  .ship-cta {
+    margin-top: auto;
+    padding-top: 20px;
+    color: var(--acc);
+    font-size: var(--t-sm);
+    font-weight: 700;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ship-col:hover h3 {
+      color: var(--acc);
+    }
+    .ship-col:hover .ship-cta {
+      text-decoration: underline;
+    }
+  }
+
+  /* ---- 8. チュートリアル全章リスト ---- */
+  .learn-split {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 32px clamp(32px, 5vw, 64px);
+    align-items: start;
+  }
+  .chapter-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .chapter-list li {
+    border-top: var(--line) solid var(--hair);
+  }
+  .chapter-list a {
+    display: grid;
+    grid-template-columns: 2.2em minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 10px 4px;
+    color: var(--ink);
+    font-size: var(--t-body);
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 160ms var(--ease-out);
+  }
+  .ch-num {
+    font: 500 var(--t-sm) var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--acc);
+  }
+  .ch-arr {
+    color: var(--sub);
+    font-weight: 400;
+    transition: transform 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .chapter-list a:hover {
+      color: var(--acc);
+    }
+    .chapter-list a:hover .ch-arr {
+      color: var(--acc);
+      transform: translateX(3px);
+    }
+  }
+
+  /* ---- 9. クロージングホライゾン ---- */
+  .end {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 440px;
+    margin-top: clamp(96px, 11vw, 148px);
+    padding: 56px var(--px);
+    overflow: hidden;
+    background: var(--night);
+    color: #fff;
+    text-align: center;
+    --focus: #60a5fa;
+  }
+  .end img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 22%;
+  }
+  .end::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 75% 75% at 50% 50%, rgba(6, 12, 26, 0.56) 0%, rgba(5, 8, 17, 0.80) 100%);
+  }
+  .end-glass {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    width: 100%;
+    padding: clamp(32px, 4.5vw, 48px) clamp(24px, 4vw, 48px);
+    border-radius: var(--r-big);
+    background: rgba(11, 18, 34, 0.62);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    backdrop-filter: blur(20px) saturate(145%);
+    border: var(--line) solid rgba(226, 232, 240, 0.22);
+    box-shadow: 0 28px 64px -24px rgba(2, 6, 16, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  }
+  .end-glass h2 {
+    color: #fff;
+  }
+  .end-glass p {
+    max-width: 48ch;
+    margin: 14px auto 0;
+    color: rgba(226, 232, 240, 0.88);
+    font-size: var(--t-body);
+    line-height: 1.75;
+  }
+  .end-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin-top: 26px;
+    padding: 0 32px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--fill), var(--prism));
+    color: #fff;
+    font-size: var(--t-body);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 12px 32px -6px rgba(59, 130, 246, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+    transition: filter 180ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .end-cta:hover {
+      filter: brightness(1.10);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+  }
+  .end-cta:active {
+    filter: brightness(0.95);
+    color: #fff;
+  }
+  :global(.end + .site-foot),
+  :global(main:has(> .end:last-child) + .site-foot) {
+    margin-top: 0;
+  }
+
+  /* ---- スクロール連動モーション（CSS Scroll-Driven Animations + IO フォールバック） ---- */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      @keyframes home-rise {
+        from {
+          opacity: 0.01;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      [data-rv] {
+        animation: home-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 24%;
+      }
+    }
+    :global(.rv) {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 480ms var(--ease-out), transform 480ms var(--ease-out);
+    }
+    :global(.rv.rv-in) {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* ---- レスポンシブ調整 ---- */
+  @media (max-width: 1040px) {
+    .stage-paths {
+      border-radius: 20px;
+      padding: 8px 18px;
+      gap: 2px 22px;
+    }
+    .split-editorial,
+    .playtest-split,
+    .mcp-grid,
+    .learn-split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .split-sticky {
+      position: static;
+    }
+    .demo-ledger {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 36px;
+    }
+    .ship-ledger {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ship-col {
+      padding: 24px 0;
+    }
+    .ship-col + .ship-col {
+      padding-left: 0;
+      border-left: 0;
+      border-top: var(--line) solid var(--hair);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .stage {
+      padding-top: calc(var(--head-h) + 28px);
+    }
+    .stage h1 {
+      font-size: clamp(2rem, 8.6vw, 2.6rem);
+    }
+    .stage h1:lang(en) {
+      font-size: clamp(2.1rem, 9vw, 2.8rem);
+    }
+    .stage-paths {
+      justify-content: flex-start;
+      border-radius: 16px;
+      padding: 8px 16px;
+      gap: 0 18px;
+    }
+    .pt-head,
+    .pt-entries {
+      padding-inline: 20px;
+    }
+    .stage-play-pill {
+      min-height: 34px;
+      padding: 0 12px;
+    }
+    .cinema-pair,
+    .chapter-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sm-stand {
+      margin-inline: calc(var(--px) * -0.4);
+      padding: 10px;
+    }
+    .mcp-prompt {
+      padding: 18px 20px;
+    }
+    .mcp-tools {
+      padding: 4px 20px;
+    }
+    .mcp-tools li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+    }
+    .mcp-tools li span:not(.mcp-ok) {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .mcp-tools li .mcp-ok {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+  }
+</style>

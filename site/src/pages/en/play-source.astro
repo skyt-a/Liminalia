@@ -1,0 +1,115 @@
+---
+/**
+ * 案内のゲームのシナリオの英語版（日本語版 pages/play-source.astro と同じ構成と見た目）。
+ * シナリオは日本語で書いてあり、英語で遊ぶときの台詞と選択肢は guide/lang/en.json の訳になる。台詞と選択肢の行の下に、その訳を行番号なしで添える
+ * （訳の行はコピーに入れず、行番号も数えない。原文の行は lang="ja"）。
+ * 訳のファイルに無い行（コメントと、選んだ飲み物を入れる @set）の英語は、このページの NOTES に置く。
+ */
+import Base from "../../layouts/Base.astro";
+import en from "../../../guide/lang/en.json";
+
+const files = Object.entries(import.meta.glob<string>("../../../guide/scenario/**/*.lim", { query: "?raw", import: "default", eager: true }))
+  .map(([path, text]) => ({ name: path.slice(path.indexOf("scenario/")), lines: text.replace(/\n$/, "").split("\n") }))
+  .sort((a, b) => (a.name === "scenario/start.lim" ? -1 : b.name === "scenario/start.lim" ? 1 : a.name.localeCompare(b.name)));
+
+// 訳（lang/en.json）を原文で引く。台詞は括弧から後ろ、選択肢は文が原文
+const speakers: Record<string, string> = en.speakers;
+const translated = new Map<string, string>(Object.values(en.lines).map((l): [string, string] => [l.source, l.text]));
+
+/** 訳のファイルに無い行の英語（行の中身そのままで引く）。 */
+const NOTES: Record<string, string> = {
+  "// Liminalia のご案内。案内役の栞が、機能を実際に動かしながら紹介する（サイトのトップに組み込むゲーム）": "A tour of Liminalia. Shiori, the guide, introduces the features by actually running them (the game embedded on the site's home page)",
+  "// ---- シナリオの書き方 ----": "Writing scenarios",
+  "// ---- 立ち絵と表情 ----": "Sprites and expressions",
+  "// ---- 演出と音 ----": "Effects and sound",
+  "// ---- 選択肢と分岐 ----": "Choices and branching",
+  "// ---- システム画面 ----": "System screens",
+  "// ---- 書き出しと配布 ----": "Export and distribution",
+  "// ---- おしまい ----": "The end",
+  '@set game.drink = "紅茶"': "“紅茶” means tea. Playing in English, the translation “Tea” goes into the variable",
+  '@set game.drink = "コーヒー"': "“コーヒー” means coffee. Playing in English, the translation “Coffee” goes into the variable",
+};
+
+/** 一行の英語（無ければ null）。 */
+function english(line: string): string | null {
+  if (NOTES[line]) return NOTES[line];
+  const choice = /^\s*- (.+?) -> /.exec(line);
+  if (choice) return translated.get(choice[1]) ?? null;
+  for (const [name, nameEn] of Object.entries(speakers)) {
+    if (!line.startsWith(name)) continue;
+    const text = translated.get(line.slice(name.length));
+    if (text !== undefined) return `${nameEn}: ${text}`;
+  }
+  return null;
+}
+
+const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+/** 一行の色分け（コメント、ラベル、コマンド、ジャンプ先、本文の中の書き方）。 */
+function highlight(line: string): string {
+  const html = esc(line);
+  if (/^\s*\/\//.test(line)) return `<span class="cm">${html}</span>`;
+  if (/^# /.test(line)) return `<span class="label">${html}</span>`;
+  return html
+    .replace(/^(\s*)(@[\w-]+)/, (_, sp, m) => `${sp}<span class="kw">${m}</span>`)
+    .replace(/(-&gt; )(#[\w-]+)/, (_, arrow, m) => `${arrow}<span class="label">${m}</span>`)
+    .replace(/(@(?:jump|call)<\/span> )(#[\w-]+)/, (_, cmd, m) => `${cmd}<span class="label">${m}</span>`)
+    .replace(/\{[^{}]*\}/g, (m) => `<span class="inline">${m}</span>`);
+}
+/** 訳の行の色分け（本文の中の書き方だけ）。 */
+const highlightEn = (text: string) => esc(text).replace(/\{[^{}]*\}/g, (m) => `<span class="inline">${m}</span>`);
+---
+<Base title="Tour game scenario" lang="en" description="The scenario of “A tour of Liminalia,” the game you can play on the home page: the .lim files as they are, with line numbers and the English for each line.">
+  <div class="wrap page">
+    <h1 class="page-title">Tour game scenario</h1>
+    <p class="lead">This is the scenario of “A tour of Liminalia,” the game you can play on the home page. The files in the project's <code>scenario</code> folder are shown as they are, with line numbers.</p>
+    <p class="lead">The scenario is written in Japanese, and Shiori's name is written <span lang="ja">栞</span>. When you play in English, the dialogue and choices come from the translation file <code>lang/en.json</code>. This page shows that English under each line, along with English for the comments.</p>
+    <p class="lead"><code>@code</code> and <code>@code-off</code> are plugin commands made for this game. They show and hide a scenario sample in the top left of the screen (in English, the samples come from <code>data/code.en.json</code>). The other commands are in the <a href="/en/reference/">command reference</a>.</p>
+    <p class="btns"><a class="btn" href="/en/#play">Play on the home page</a><a class="btn" href="/play/index.html?lang=en">Play full screen</a></p>
+    {files.map((f) => (
+      <section class="file" aria-labelledby={`file-${f.name}`}>
+        <h2 class="file-name" id={`file-${f.name}`}>{f.name}<span>{f.lines.length} lines</span></h2>
+        <div class="code-wrap" data-no-copy>
+          <pre class="src"><code>{f.lines.map((line) => ({ html: highlight(line), en: english(line) })).map((r) => <><span class="row" lang="ja"><span set:html={r.html} /></span>{r.en !== null && <span class="tr"><span set:html={highlightEn(r.en)} /></span>}</>)}</code></pre>
+          <button type="button" class="copy-btn">Copy</button>
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+<script>
+  // コピーは行ごとの中身をつなぐ（行番号は CSS で付けているので入らない。空の行も残す。英語の訳の行は入れない）
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".file .copy-btn")) {
+    button.addEventListener("click", async () => {
+      const rows = button.parentElement!.querySelectorAll(".row");
+      try {
+        await navigator.clipboard.writeText(Array.from(rows, (r) => r.textContent).join("\n"));
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Couldn't copy";
+      }
+      setTimeout(() => (button.textContent = "Copy"), 1600);
+    });
+  }
+</script>
+<style>
+  .lead code { font-size: 0.9em; }
+  .btns { margin-top: 32px; }
+  .file { margin-top: 56px; }
+  .file-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 12px; font-family: var(--mono); font-size: var(--fs-m); font-weight: 400; overflow-wrap: anywhere; }
+  .file-name span { font-family: var(--font); font-size: var(--fs-s); color: var(--mauve-11); }
+  /* 長い行は横に流さず折り返し、折り返した続きは本文の位置にそろえる。行番号は CSS で付ける（コピーしたときに入らない） */
+  .src { padding-inline: 16px 24px; overflow-x: visible; counter-reset: line; }
+  .row { display: grid; grid-template-columns: 4ch minmax(0, 1fr); column-gap: 2ch; white-space: pre-wrap; overflow-wrap: anywhere; counter-increment: line; }
+  .row::before { content: counter(line); color: var(--mauve-11); text-align: right; font-variant-numeric: tabular-nums; }
+  /* 英語の訳の行は、行番号の欄を空けて本文の位置にそろえ、本文の字体で薄く出す */
+  .tr { display: grid; grid-template-columns: 4ch minmax(0, 1fr); column-gap: 2ch; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font); color: var(--mauve-11); }
+  .tr::before { content: ""; }
+  .src :global(.cm) { color: var(--mauve-11); }
+  .src :global(.kw) { color: var(--violet-11); }
+  .src :global(.label) { color: var(--teal-11); }
+  .src :global(.inline) { color: var(--blue-11); }
+  @media (max-width: 600px) {
+    .src { padding-inline: 8px 12px; }
+    .row, .tr { grid-template-columns: 3ch minmax(0, 1fr); column-gap: 1.5ch; }
+  }
+</style>

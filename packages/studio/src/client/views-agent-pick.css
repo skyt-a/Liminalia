@@ -1,0 +1,31 @@
+/* プレビュー上の要素インスペクト選択（pick-layer.tsx / agents-picked.tsx / pick-control.tsx: docs/design/ai-mode.md 第10章4） */
+.pick-layer { position: absolute; inset: 0; z-index: 5; cursor: crosshair; background: transparent; outline: none; }
+.pick-layer.is-fixed { position: fixed; inset: auto; z-index: 40; }
+.pick-layer[hidden] { display: none; }
+.pick-layer:focus-visible { outline: 2px solid var(--cue-focus); outline-offset: -2px; }
+.pick-btn { display: inline-flex; align-items: center; gap: 6px; height: calc(26px * var(--zoom)); padding: 0 10px; font-size: var(--fs-s); white-space: nowrap; }
+.pick-btn .icon { width: 14px; height: 14px; }
+.pick-btn.on, .pick-btn[aria-pressed="true"] { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+.pick-hint { font-size: var(--fs-s); color: var(--ink2); white-space: nowrap; }
+
+/* 選択要素のコンテキスト添付カード（新規依頼入力欄の下部に表示） */
+.pick-card { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); }
+.pick-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pick-tag .icon { width: 14px; height: 14px; }
+.pick-facts { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.pick-facts dt { font-size: var(--fs-s); color: var(--ink2); }
+.pick-facts dd { margin: 0; font-size: var(--fs-m); overflow-wrap: anywhere; }
+
+/* プレビュー直下に浮かぶミニ指示入力ポップオーバー */
+.pick-ask { position: fixed; z-index: 41; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: var(--line) solid var(--ac-line); border-radius: var(--r-l); background: var(--bg-glass-strong); -webkit-backdrop-filter: var(--blur-glass); backdrop-filter: var(--blur-glass); box-shadow: var(--shadow-pop); }
+.pick-ask-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pick-ask-head .agents-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pick-ask textarea { width: 100%; min-height: calc(56px * var(--zoom)); resize: none; padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--fs-m); line-height: 1.7; color: var(--ink); }
+.pick-ask textarea:focus, .pick-ask textarea:focus-visible { outline: none; }
+.pick-ask-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pick-shot-opt { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--fs-s); color: var(--ink2); cursor: pointer; white-space: nowrap; }
+.pick-ask-bar .pick-shot-opt { margin-left: 0; }
+
+/* 複数案比較画面での選択肢ジャンプ切替セレクト */
+.agents-cmp-choose select { max-width: 280px; padding: 0 2px; border: 0; background: transparent; font: inherit; font-size: var(--fs-s); color: inherit; text-overflow: ellipsis; }
+.agents-cmp-choose select:focus-visible { outline: 2px solid var(--cue-focus); }

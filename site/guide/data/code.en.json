@@ -1,0 +1,69 @@
+{
+  "hello": {
+    "file": "scenario/start.lim",
+    "lines": [
+      "@bg library.webp time=1s",
+      "@chara Shiori smile at=center",
+      "Shiori「Nice to meet you. I'm Shiori…」",
+      "@chara Shiori normal",
+      "Shiori「This screen you're looking at…」"
+    ]
+  },
+  "ruby": {
+    "file": "Text decoration",
+    "lines": [
+      "ruby over my name, {r 栞|Shiori}",
+      "emphasis dots, like {dot 傍点}",
+      "{fx wave Wavy text}",
+      "{c #ff9592 colored text}, {b bold}"
+    ]
+  },
+  "check": {
+    "file": "lim check (Check in Studio)",
+    "lines": [
+      "start:12 error The label #mneu isn't in this file",
+      "    → Did you mean #menu?",
+      "start:20 error Shiori's default has no variant smil",
+      "    → Did you mean smile?"
+    ]
+  },
+  "chara": {
+    "file": "Sprites",
+    "lines": [
+      "@chara Shiori surprised",
+      "@chara Shiori normal at=left time=500ms",
+      "@tone night time=1s",
+      "@dof sprites blur=6",
+      "@chara Shiori smile+blush   // layered sprites stack parts"
+    ]
+  },
+  "effects": {
+    "file": "Effects and sound",
+    "lines": [
+      "@bg library.webp time=1500ms pattern=circle-out",
+      "@quake count=4 vertical=12",
+      "@camera zoom=1.35 y=-40 time=900ms",
+      "@particles snow wind=15",
+      "@effect ripple strength=8",
+      "@se chime.wav"
+    ]
+  },
+  "branch": {
+    "file": "Choices",
+    "lines": [
+      "@choice timeout=10s default=2",
+      "- Tea, please -> #tea",
+      "- Coffee, please -> #coffee",
+      "- I can't decide yet -> #tea locked=(true)",
+      "@end"
+    ]
+  },
+  "export": {
+    "file": "Export",
+    "lines": [
+      "lim build browser",
+      "lim build mac windows",
+      "lim patch --base dist/mac/previous-export"
+    ]
+  }
+}

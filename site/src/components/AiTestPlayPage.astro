@@ -1,0 +1,1670 @@
+---
+/**
+ * 「AI でテストプレイ」の専用紹介ページ（日本語 pages/ai-test-play.astro と英語 pages/en/ai-test-play.astro が共有）。
+ * トップページの #ai-playtest 節、機能一覧、用語集から遷移する詳細ページ。
+ */
+import Base from "../layouts/Base.astro";
+import { UI, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const en = lang === "en";
+const p = (path: string) => (en ? `/en${path}` : path);
+
+const radarAxes = en
+  ? [
+      { label: "Story", score: 88 },
+      { label: "Characters", score: 91 },
+      { label: "Writing & pace", score: 84 },
+      { label: "Choices", score: 79 },
+      { label: "Presentation", score: 86 },
+      { label: "Aftertaste", score: 90 },
+    ]
+  : [
+      { label: "物語構成", score: 88 },
+      { label: "キャラクター", score: 91 },
+      { label: "文章とテンポ", score: 84 },
+      { label: "選択肢と分岐", score: 79 },
+      { label: "演出と没入感", score: 86 },
+      { label: "余韻と読後感", score: 90 },
+    ];
+
+const cx = 210;
+const cy = 132;
+const maxR = 72;
+const rings = [20, 40, 60, 80, 100];
+const polar = (r: number, i: number) => {
+  const angle = -Math.PI / 2 + (i * Math.PI * 2) / radarAxes.length;
+  return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+};
+const poly = (radii: number[]) =>
+  radii
+    .map((r, i) => {
+      const pt = polar(r, i);
+      return `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`;
+    })
+    .join(" ");
+const dataPoly = poly(radarAxes.map((a) => (a.score / 100) * maxR));
+const labelAnchor = (i: number): "middle" | "start" | "end" => (i === 0 || i === 3 ? "middle" : i < 3 ? "start" : "end");
+
+const T = en
+  ? {
+      title: "AI test play",
+      description:
+        "Let an AI reader play your visual novel in Liminalia Studio page by page, pick choices, and record reactions, impressions, a six-axis scenario evaluation, reading notes, and follow-up chat.",
+      crumbParent: "Features",
+      lead: "Inside the Check screen of Liminalia Studio, an AI reader steps through your game in play order on the real runtime. It chooses what to do, logs reactions on every page, and writes post-run impressions with read-only access to your project.",
+      ctaDownload: "Download Studio",
+      ctaStart: "How to start",
+      navLabel: "Sections on this page",
+      nav: [
+        ["#reactions", "Reactions"],
+        ["#views", "Four views"],
+        ["#options", "Modes and setup"],
+        ["#how-to-start", "How to start"],
+        ["#details", "Requirements and data"],
+      ] as [string, string][],
+      sampleBadge: "Sample record",
+      heroCardTitle: "AI test play log",
+      heroCardMeta: "Plays now and then, 28 pages, Show the screen",
+      heroCardStatus: "Finished",
+      heroLog: [
+        {
+          badge: "Surprised",
+          kind: "pos",
+          place: "start.lim line 14",
+          line: "Radio: “A once-in-a-century meteor shower is expected tonight.”",
+          note: "Clear hook right at the opening. Makes me want to head up to the observatory.",
+        },
+        {
+          badge: "Choice",
+          kind: "choice",
+          place: "start.lim line 37",
+          line: "Chose: Borrow the star atlas",
+          note: "Reason: Shiori mentioned the hilltop earlier, so checking the constellations first feels natural.",
+        },
+        {
+          badge: "Confused",
+          kind: "warn",
+          place: "night.lim line 52",
+          line: "“Wait by the old gate until the bell rings.”",
+          note: "The old gate has not been introduced yet, so its location relative to the observatory is unclear.",
+        },
+      ],
+      fixLabel: "Fix with AI",
+      facts: [
+        ["Read-only", "The AI never edits your project files on its own."],
+        ["Real runtime", "Reads pages in the exact order a player sees them."],
+        ["Saved locally", "Stored in .liminalia/playtests.json inside your project."],
+        ["Bring your agent", "No AI model is bundled. Uses Claude Code, Codex, and similar agents."],
+      ] as [string, string][],
+
+      reactionsTitle: "Eight reaction types, marked beside your script",
+      reactionsLead:
+        "While reading, the AI tags specific moments with eight reaction types. Turn on Show reactions in the script to place single-letter markers in the editor gutter next to each line number, jump straight to the passage, or send findings to Fix with AI and Ask AI.",
+      reactionGroups: [
+        {
+          title: "Emotional response",
+          tone: "pos",
+          items: [
+            ["M", "Moved", "Scenes that hit emotionally or leave warmth."],
+            ["F", "Funny", "Lines or timing that land as humor."],
+            ["S", "Surprised", "Twists, reveals, or strong openings."],
+          ],
+        },
+        {
+          title: "Foreshadowing and guesses",
+          tone: "neu",
+          items: [
+            ["G", "Guess", "What the AI reader predicts will happen next."],
+            ["A", "Guess checked", "Marks whether an earlier guess was right or wrong."],
+          ],
+        },
+        {
+          title: "Findings to review",
+          tone: "warn",
+          items: [
+            ["B", "Bored", "Stretches where pacing slows down or drags."],
+            ["C", "Confused", "Missing context, unclear jumps, or hard-to-follow lines."],
+            ["O", "Off", "Moments that feel inconsistent with tone or setup."],
+          ],
+        },
+      ],
+      gutterTitle: "In the script editor",
+      gutterNote: "Sample with Show reactions in the script turned on",
+      gutterLines: [
+        { no: "50", mark: "", tone: "", text: "@bg gate_night.webp time=0.8s" },
+        { no: "51", mark: "", tone: "", text: "The wind picked up along the slope toward the hill." },
+        { no: "52", mark: "C", tone: "warn", text: "“Wait by the old gate until the bell rings.”", active: true },
+        { no: "53", mark: "G", tone: "neu", text: "The bell tower chimes once in the distance." },
+      ],
+      gutterActions: ["Fix with AI", "Ask AI", "Ignore"],
+
+      viewsTitle: "Four views after a run",
+      viewsLead:
+        "Every completed run opens into four tabs in the Check screen so you can inspect the overall impression, replay the journey, trace what the reader remembered, and ask follow-up questions.",
+
+      vSummaryTab: "Summary",
+      vSummaryTitle: "Impressions, findings, and six-axis evaluation",
+      vSummaryText:
+        "Review what the reader liked and disliked, reactions by scene, the route taken, and the list of findings (you can also send multiple findings to Fix with AI at once). Click Evaluate with AI for an overall rank from S+ to D, a six-axis radar chart, strengths, and suggestions.",
+      evalTitle: "Scenario evaluation (sample)",
+      evalOverall: "Overall rank",
+      evalGrade: "A",
+      radarAria: "Sample six-axis radar chart: Story 88, Characters 91, Writing and pace 84, Choices 79, Presentation 86, Aftertaste 90.",
+
+      vOrderTab: "Reading order",
+      vOrderTitle: "Play preview and choice reasons",
+      vOrderText:
+        "Walk through every page in the order the AI read it, with reactions and the reason behind each choice. At the top, Play preview replays the recorded stage snapshots alongside the text, reactions, and choice reasons at Slow, Normal, or Fast speed.",
+      watchMeta: "14 / 28 pages",
+      watchSpeed: "Speed Normal",
+      watchScene: "start.lim line 37",
+      watchLine: "Borrow the star atlas",
+      watchWhy: "Selected choice overlaid with the recorded stage state",
+      watchSteps: ["Play", "Slow / Normal / Fast", "Latest"],
+
+      vMemoTab: "Reading notes",
+      vMemoTitle: "What the reader kept in mind",
+      vMemoText:
+        "See the notes the AI reader kept for itself while progressing through the story. Change history records the exact page where each note was added, edited, or deleted.",
+      memoItems: [
+        { page: "Page 6", action: "Added", text: "The radio announces a meteor shower visible from the hill tonight." },
+        { page: "Page 14", action: "Edited", text: "Shiori seems eager to check the star atlas before leaving." },
+        { page: "Page 23", action: "Added", text: "The bell tower rings once just before the observatory opens." },
+      ],
+
+      vChatTab: "Chat with AI",
+      vChatTitle: "Ask the player directly",
+      vChatText:
+        "Interview the AI reader after the run about specific scenes, characters, or pacing. Built-in prompt suggestions help you start quickly, and you can reset the conversation at any time.",
+      chatQ: "Which scene left the strongest impression?",
+      chatA:
+        "The moment the radio announced the meteor shower worked well as a hook. By contrast, when the old gate appeared on page 21, I paused because it had not been mentioned earlier.",
+      chatPrompts: [
+        "What felt confusing or off while reading?",
+        "How did the characters come across to you?",
+        "What would you improve first?",
+      ],
+
+      optionsTitle: "Modes, reader settings, and long stories",
+      optionsLead:
+        "Test as a fresh first-time player, steer toward a specific ending, or read a sequel chapter with prior story knowledge.",
+      options: [
+        {
+          title: "Player presets",
+          text: "Choose Plays now and then (default) or Rarely plays to see how familiar and less familiar readers react to the same scene.",
+        },
+        {
+          title: "Blind play or target ending",
+          text: "Run a blind play with no hints, or set a target ending with either Follow route or Guide key choices only. You can also add optional walkthrough notes.",
+        },
+        {
+          title: "Automatic retry from bad ends",
+          text: "When the reader reaches an ending marked to avoid, Studio rolls back to the previous choice and tries another path up to your retry limit. If the project has no endings set, backtracking does not trigger.",
+        },
+        {
+          title: "Show the screen",
+          text: "Send screenshots of each page and choice to agents that accept images so visual staging and portraits are evaluated too. Exclude specific files or scenes under Hide screen in. Agents without image support fall back to text automatically.",
+        },
+        {
+          title: "Replay knowledge",
+          text: "Enter a synopsis or known revelations, pick scenes under Script to include, or run Read this scene on a replay from ⌘K in the script editor. On desktop, import excerpts from reference files or a previous project's scripts, notes, and test play records, then edit the text before starting.",
+        },
+        {
+          title: "Built for long scripts",
+          text: "When a conversation grows long, Studio automatically summarizes the synopsis so far and active guesses into a conversation handoff. You can pause and resume at any time, resume from the last answered page after an error or cancellation, and rely on automatic loop detection. Editing the script later marks older runs as Changed.",
+        },
+      ],
+
+      startTitle: "How to start",
+      steps: [
+        {
+          title: "Open Check in the desktop app",
+          text: "Open your project in the desktop version of Liminalia Studio, then select Check and AI test play.",
+        },
+        {
+          title: "Configure a new run",
+          text: "Click New AI test play and pick the starting scene, player, and agent. Optionally enable Show the screen, choose a play mode, or add replay knowledge.",
+        },
+        {
+          title: "Click Start",
+          text: "The AI reads one page at a time with read-only access. You can watch progress live, or pause and resume whenever you like.",
+        },
+        {
+          title: "Review and revise",
+          text: "Inspect Summary, Reading order, Reading notes, and Chat with AI. Send the findings you want to address to Fix with AI or Ask AI, and ignore the rest.",
+        },
+      ],
+      startMore: "Step-by-step reference in the Studio guide",
+
+      detailsTitle: "Requirements, privacy, and how it differs from lim playtest",
+      specRows: [
+        ["Environment", "Desktop version of Liminalia Studio (macOS and Windows). Not available in the browser or mobile versions."],
+        ["AI agent", "No AI model is bundled. Uses an agent installed on your computer such as Claude Code or Codex."],
+        ["Permissions", "Read only. The AI reader cannot edit files on its own. Applying a suggestion goes through Fix with AI or Ask AI as a separate step."],
+        ["What is sent", "Page text, choices, and any replay knowledge you supply. When Show the screen is on and the agent supports images, game screenshots are also sent (excluding areas listed under Hide screen in)."],
+        ["Where records live", "Saved locally in .liminalia/playtests.json inside the project folder."],
+      ] as [string, string][],
+      privacyLink: "Read the privacy policy for details",
+
+      compareTitle: "Difference from lim playtest",
+      compareHead: ["", "AI test play", "lim playtest"],
+      compareRows: [
+        ["Where it runs", "Check screen in Liminalia Studio", "Command line (exported browser build)"],
+        ["Purpose", "Check reader reactions, pacing, clarity, and impressions", "Auto-play to the end to catch errors, missing files, and stalls"],
+        ["Requires an AI agent", "Yes", "No"],
+      ] as [string, string, string][],
+      compareLink: "How to run lim playtest",
+
+      closingTitle: "Try reading your draft with a fresh reader",
+      closingText: "Download Liminalia Studio and run your first AI test play directly from the Check screen.",
+      closingLinks: [
+        ["/guide/ai/", "Let AI help in Studio"],
+        ["/howto/ai-connect/", "Connect an AI assistant"],
+        ["/docs/ai-workflows/#ai-test-play", "Technical specification"],
+        ["/guide/flow-check/#ai-test-play", "Flowchart and check guide"],
+      ] as [string, string][],
+    }
+  : {
+      title: "AI でテストプレイ",
+      description:
+        "Liminalia Studio の「AI でテストプレイ」の紹介。AI の読者が実際のランタイム上で 1 ページずつ読み進め、選択肢を選びながら反応、感想、6 観点評価、読書メモを記録し、遊んだ後にチャットで質問できます。",
+      crumbParent: "機能",
+      lead: "Liminalia Studio の「チェック」画面で、AI の読者が実際のランタイム上でプレイヤーと同じ順に作品を読み進めます。選択肢を自分で選びながらページごとの反応と感想を記録します。AI に渡す権限は読み取り専用です。",
+      ctaDownload: "Studio をダウンロード",
+      ctaStart: "始め方を見る",
+      navLabel: "このページの目次",
+      nav: [
+        ["#reactions", "反応の種類"],
+        ["#views", "4 つの画面"],
+        ["#options", "進め方と設定"],
+        ["#how-to-start", "始め方"],
+        ["#details", "動作条件と送信内容"],
+      ] as [string, string][],
+      sampleBadge: "記録例",
+      heroCardTitle: "AI でテストプレイの記録",
+      heroCardMeta: "ときどき遊ぶ人、28 ページ、画面を見せる",
+      heroCardStatus: "最後まで",
+      heroLog: [
+        {
+          badge: "驚き",
+          kind: "pos",
+          place: "start.lim 14 行",
+          line: "ラジオ「今夜は、百年に一度の流星群が見られる見込みです」",
+          note: "冒頭で目的がはっきり伝わり、夜の天文台へ向かう動機に自然に入り込めます。",
+        },
+        {
+          badge: "選択肢",
+          kind: "choice",
+          place: "start.lim 37 行",
+          line: "選んだ選択肢　星の図鑑を借りる",
+          note: "理由: 直前に天文台の話題が出ていたため、星座を調べておく流れが自然に感じられました。",
+        },
+        {
+          badge: "分かりにくい",
+          kind: "warn",
+          place: "night.lim 52 行",
+          line: "「鐘が鳴るまで、古い門の前で待っていよう」",
+          note: "古い門がこれまでのシーンに出ておらず、天文台との位置関係がつかみにくいです。",
+        },
+      ],
+      fixLabel: "AI で修正",
+      facts: [
+        ["読み取りだけ", "AI がプロジェクトのファイルを勝手に書き換えることはありません。"],
+        ["実ランタイムで進行", "プレイヤーが見るのと同じ順序で 1 ページずつ読み進めます。"],
+        ["ローカルに保存", "記録はプロジェクト内の .liminalia/playtests.json に残ります。"],
+        ["手元の AI を利用", "AI モデルは同梱していません。Claude Code や Codex などをそのまま使います。"],
+      ] as [string, string][],
+
+      reactionsTitle: "8 種類の反応を、シナリオの行番号の横に表示",
+      reactionsLead:
+        "AI は読み進めながら 8 種類の反応を該当箇所に残します。「反応をシナリオに表示」をオンにすると、シナリオエディタの行番号の横に 1 文字のマーカーが並びます。該当行へそのまま移動し、指摘は「AI で修正」や「AI に相談」へ渡せます。",
+      reactionGroups: [
+        {
+          title: "感情の反応",
+          tone: "pos",
+          items: [
+            ["感", "感動", "心が動いた場面や、温かさの残るやり取り。"],
+            ["笑", "笑い", "コミカルな台詞や、間の良さで笑えた箇所。"],
+            ["驚", "驚き", "予想外の展開や、引きの強い導入。"],
+          ],
+        },
+        {
+          title: "予想と伏線",
+          tone: "neu",
+          items: [
+            ["予", "予想", "読者 AI がこの先の展開について立てた推測。"],
+            ["答", "答え合わせ", "前の予想が「当たり」か「外れ」かの確認。"],
+          ],
+        },
+        {
+          title: "直す候補の指摘",
+          tone: "warn",
+          items: [
+            ["退", "退屈", "テンポが落ちたり、説明が長く感じられたりした区間。"],
+            ["分", "分かりにくい", "前提の抜けや、意図が追いにくい表現。"],
+            ["違", "違和感", "雰囲気や前の描写と食い違って見えた箇所。"],
+          ],
+        },
+      ],
+      gutterTitle: "シナリオ画面での表示",
+      gutterNote: "「反応をシナリオに表示」オン時の例",
+      gutterLines: [
+        { no: "50", mark: "", tone: "", text: "@bg gate_night.webp time=0.8s" },
+        { no: "51", mark: "", tone: "", text: "シオリ「風が強くなってきたね。急ごう」" },
+        { no: "52", mark: "分", tone: "warn", text: "「鐘が鳴るまで、古い門の前で待っていよう」", active: true },
+        { no: "53", mark: "予", tone: "neu", text: "遠くの鐘楼から、一度だけ鐘の音が響いた。" },
+      ],
+      gutterActions: ["AI で修正", "AI に相談", "無視"],
+
+      viewsTitle: "終わったら 4 つの画面で振り返る",
+      viewsLead:
+        "テストプレイの記録は「チェック」画面内の 4 つのタブにまとまります。全体の評価から 1 ページずつの進行、読者が覚えていたメモ、読後の質問までまとめて確認できます。",
+
+      vSummaryTab: "まとめ",
+      vSummaryTitle: "感想、指摘一覧、6 観点のシナリオ評価",
+      vSummaryText:
+        "感想（良かった所、良くなかった所）、シーンごとの反応、辿ったルート、指摘一覧を確認できます。複数の指摘をまとめて「AI で修正」に渡すことも可能です。「AI に評価してもらう」を押すと、S+〜D の総合ランク、6 観点のレーダーチャート、良かった点、改善のヒントを生成します。",
+      evalTitle: "シナリオ評価（例）",
+      evalOverall: "総合ランク",
+      evalGrade: "A",
+      radarAria: "6 観点レーダーチャートの例。物語構成 88、キャラクター 91、文章とテンポ 84、選択肢と分岐 79、演出と没入感 86、余韻と読後感 90。",
+
+      vOrderTab: "読んだ順",
+      vOrderTitle: "遊んでいる様子のプレビューと選択理由",
+      vOrderText:
+        "AI が読んだ順にページごとの反応と選択肢を選んだ理由を並べます。上部のプレビューでは、記録された当時のゲーム画面に本文や反応、選択理由を重ねて再生できます。速度は「遅い」「標準」「速い」から選べます。",
+      watchMeta: "14 / 28 ページ",
+      watchSpeed: "速度 標準",
+      watchScene: "start.lim 37 行",
+      watchLine: "星の図鑑を借りる",
+      watchWhy: "記録時の画面状態に選んだ選択肢と理由を重ねて表示",
+      watchSteps: ["再生", "遅い / 標準 / 速い", "最新へ"],
+
+      vMemoTab: "読書メモ",
+      vMemoTitle: "読みながら残したメモと変更履歴",
+      vMemoText:
+        "AI が作品を追いながら自分用に残したメモを確認できます。「変更履歴」にはメモを追加、編集、削除したページが記録されるため、どの時点で何を把握していたかが分かります。",
+      memoItems: [
+        { page: "6 ページ", action: "追加", text: "ラジオで、今夜丘から流星群が見られると伝えていた。" },
+        { page: "14 ページ", action: "編集", text: "シオリは出かける前に星の図鑑を確認したがっている。" },
+        { page: "23 ページ", action: "追加", text: "天文台が開く直前に、鐘楼の鐘が一度だけ鳴った。" },
+      ],
+
+      vChatTab: "AI と話す",
+      vChatTitle: "遊んだ AI にそのまま質問する",
+      vChatText:
+        "完走した AI 読者に対して、気になった場面やキャラクターの印象、改善したい点などをチャットで質問できます。よく使う質問の候補から始めることも、会話をリセットして聞き直すこともできます。",
+      chatQ: "一番印象に残った場面はどれでしたか？",
+      chatA:
+        "ラジオから流星群の予報が流れる場面は、冒頭の引きとして分かりやすかったです。一方で 21 ページ目の古い門は前に登場していなかったため、少し立ち止まりました。",
+      chatPrompts: [
+        "読んでいて分かりにくかった所は？",
+        "キャラクターはどう見えましたか？",
+        "最初に直すならどこが良さそうですか？",
+      ],
+
+      optionsTitle: "進め方、読者の設定、長編への対応",
+      optionsLead:
+        "まっさらな初見プレイだけでなく、狙ったエンディングへの誘導や、前作を踏まえた 2 周目視点の確認にも対応します。",
+      options: [
+        {
+          title: "遊ぶ人の設定",
+          text: "「ときどき遊ぶ人（既定）」と「ふだん遊ばない人」から選べます。ノベルゲームに慣れた読者とそうでない読者の反応を比べられます。",
+        },
+        {
+          title: "初見プレイとエンディング指定",
+          text: "事前情報なしの「初見プレイ」に加え、「目指すエンディング」を指定して進められます。選択肢の扱いは「ルート固定」と「必須分岐だけ誘導」から選べ、必要に応じて「攻略メモ」も添えられます。",
+        },
+        {
+          title: "バッドエンドからの選び直し",
+          text: "バッドエンドに到達すると、「やり直し上限」の範囲で前の選択肢へ自動で戻って別ルートを試します。エンディングの指定がまだない作品では選び直しを行いません。",
+        },
+        {
+          title: "画面を見せる",
+          text: "画像を受け取れるエージェントにページと選択肢のスクリーンショットを渡し、立ち絵やレイアウトの印象も含めて読んでもらえます。見せたくない場所は「画面を見ない箇所」からシーンやファイル単位で除外できます。画像に非対応のエージェントでは文のみで進みます。",
+        },
+        {
+          title: "2周目の前提知識",
+          text: "「2周目の前提知識」にあらすじや真相を記入したり、「読み込むシナリオ」で既知のシーンを選んだりできます。シナリオ上で ⌘K から「このシーンを2周目視点で読む」を選ぶと現在地から始まります。「前作の資料を読み込む」「前作のフォルダから抜粋」で前作のシナリオ、メモ、テストプレイ記録からも取り込めます。",
+        },
+        {
+          title: "長編でも途中で途切れない",
+          text: "会話が長くなると、そこまでのあらすじと予想を要約して新しい会話へ自動で引き継ぎます。実行中の一時停止と再開、失敗や中止後に最後の応答直後のページから再開する操作、同じ箇所の繰り返しを検知した自動中止に対応します。テストプレイ後にシナリオを変更すると「変更済み」と表示されます。",
+        },
+      ],
+
+      startTitle: "始め方",
+      steps: [
+        {
+          title: "デスクトップ版の「チェック」を開く",
+          text: "Liminalia Studio（デスクトップ版）でプロジェクトを開き、「チェック」の「AI でテストプレイ」を選びます。",
+        },
+        {
+          title: "条件を選んで準備する",
+          text: "「新しいテストプレイ」から開始するシーン、遊ぶ人、エージェントを選びます。必要に応じて「画面を見せる」、進め方、「2周目の前提知識」を設定します。",
+        },
+        {
+          title: "「始める」をクリックする",
+          text: "AI が読み取り専用で 1 ページずつ読み進めます。進行をそのまま眺めたり、途中で一時停止や再開をしたりできます。",
+        },
+        {
+          title: "結果を見て修正につなげる",
+          text: "「まとめ」「読んだ順」「読書メモ」「AI と話す」で振り返り、直す候補の指摘を「AI で修正」や「AI に相談」へ渡します。不要な指摘は「無視」できます。",
+        },
+      ],
+      startMore: "Studio ガイドの手順を見る",
+
+      detailsTitle: "動作条件、送信内容、lim playtest との違い",
+      specRows: [
+        ["動作環境", "デスクトップ版の Liminalia Studio（Mac、Windows）限定。ブラウザ版やスマートフォン版では利用できません。"],
+        ["必要なエージェント", "AI モデルは同梱していません。Claude Code や Codex など、手元のパソコンにインストール済みのエージェントを使います。"],
+        ["権限", "読み取り専用です。AI がファイルを勝手に変更することはありません。修正を反映する場合は「AI で修正」や「AI に相談」から別操作で行います。"],
+        ["送信される内容", "ページの本文、選択肢、指定した「2周目の前提知識」。「画面を見せる」がオンでエージェントが画像に対応している場合は、ゲームのスクリーンショットも送信します（「画面を見ない箇所」を除く）。"],
+        ["記録の保存先", "プロジェクトフォルダ内の .liminalia/playtests.json にローカル保存されます。"],
+      ] as [string, string][],
+      privacyLink: "詳しくはプライバシーポリシーを確認",
+
+      compareTitle: "lim playtest との違い",
+      compareHead: ["", "AI でテストプレイ", "lim playtest"],
+      compareRows: [
+        ["実行する場所", "Liminalia Studio の「チェック」画面", "コマンドライン（書き出し済みブラウザ版）"],
+        ["目的", "読者の反応、テンポ、分かりやすさ、感想を確かめる", "最後まで自動進行し、エラーや停止箇所、読み込み漏れを検出する"],
+        ["AI エージェント", "必要", "不要"],
+      ] as [string, string, string][],
+      compareLink: "lim playtest の使い方",
+
+      closingTitle: "書き上げたシナリオを、初見の目で読んでみる",
+      closingText: "Liminalia Studio をダウンロードして、「チェック」画面から最初のテストプレイを試せます。",
+      closingLinks: [
+        ["/guide/ai/", "Studio 内で AI を使う"],
+        ["/howto/ai-connect/", "AI アシスタントを接続する"],
+        ["/docs/ai-workflows/#ai-test-play", "技術仕様を見る"],
+        ["/guide/flow-check/#ai-でテストプレイ", "フローチャートとチェック"],
+      ] as [string, string][],
+    };
+---
+<Base title={T.title} description={T.description} lang={lang}>
+  <div class="wrap page atp">
+    <nav class="crumbs" aria-label={UI[lang].crumbs}>
+      <a href={p("/features/")}>{T.crumbParent}</a>
+    </nav>
+
+    <header class="atp-hero">
+      <div class="atp-hero-copy">
+        <h1 class="page-title">{T.title}</h1>
+        <p class="lead">{T.lead}</p>
+        <p class="btns atp-hero-btns">
+          <a class="btn primary" href={p("/download/")}>{T.ctaDownload}</a>
+          <a class="btn soft" href="#how-to-start">{T.ctaStart}</a>
+        </p>
+      </div>
+
+      <div class="atp-card" aria-label={T.heroCardTitle}>
+        <div class="atp-card-head">
+          <div>
+            <p class="atp-card-title">{T.heroCardTitle} <span class="atp-sample-tag">{T.sampleBadge}</span></p>
+            <p class="atp-card-meta">{T.heroCardMeta}</p>
+          </div>
+          <span class="atp-done">{T.heroCardStatus}</span>
+        </div>
+        <ol class="atp-entries">
+          {T.heroLog.map((item) => (
+            <li class:list={["atp-entry", `is-${item.kind}`]}>
+              <div class="atp-row-top">
+                <span class="atp-kind">{item.badge}</span>
+                <code class="atp-place">{item.place}</code>
+              </div>
+              <p class="atp-quote">{item.line}</p>
+              <p class="atp-note">{item.note}</p>
+              {item.kind === "warn" && <span class="atp-fix">{T.fixLabel} →</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </header>
+
+    <dl class="atp-facts">
+      {T.facts.map(([dt, dd]) => (
+        <div>
+          <dt>{dt}</dt>
+          <dd>{dd}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <nav class="atp-chips" aria-label={T.navLabel}>
+      {T.nav.map(([href, label]) => <a href={href}>{label}</a>)}
+    </nav>
+
+    <section class="atp-sec" id="reactions" aria-labelledby="reactions-title">
+      <div class="atp-sec-head">
+        <h2 class="section-title" id="reactions-title">{T.reactionsTitle}</h2>
+        <p class="atp-sec-lead">{T.reactionsLead}</p>
+      </div>
+
+      <div class="atp-react-grid">
+        {T.reactionGroups.map((group) => (
+          <div class="atp-react-group">
+            <h3>{group.title}</h3>
+            <ul>
+              {group.items.map(([letter, name, desc]) => (
+                <li>
+                  <span class:list={["atp-mark", `is-${group.tone}`]} aria-hidden="true">{letter}</span>
+                  <div>
+                    <p class="atp-react-name">{name}</p>
+                    <p class="atp-react-desc">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div class="atp-gutter-card">
+        <div class="atp-gutter-head">
+          <span>{T.gutterTitle}</span>
+          <span class="atp-gutter-note">{T.gutterNote}</span>
+        </div>
+        <ol class="atp-gutter-code" aria-label={T.gutterTitle}>
+          {T.gutterLines.map((row) => (
+            <li class:list={[row.active && "is-active"]}>
+              <span class="atp-ln" aria-hidden="true">{row.no}</span>
+              <span class="atp-gm">
+                {row.mark && <span class:list={["atp-mark", "is-sm", `is-${row.tone}`]}>{row.mark}</span>}
+              </span>
+              <code>{row.text}</code>
+            </li>
+          ))}
+        </ol>
+        <div class="atp-gutter-foot">
+          {T.gutterActions.map((a, i) => <span class:list={["atp-action-pill", i === 0 && "is-primary"]}>{a}</span>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="atp-sec" id="views" aria-labelledby="views-title">
+      <div class="atp-sec-head">
+        <h2 class="section-title" id="views-title">{T.viewsTitle}</h2>
+        <p class="atp-sec-lead">{T.viewsLead}</p>
+      </div>
+
+      <div class="atp-views-grid">
+        {/* まとめ */}
+        <article class="atp-view-card">
+          <p class="atp-tab-label">{T.vSummaryTab}</p>
+          <h3>{T.vSummaryTitle}</h3>
+          <p class="atp-view-text">{T.vSummaryText}</p>
+          <div class="atp-mock atp-eval-mock">
+            <div class="atp-eval-top">
+              <span class="atp-mock-caption">{T.evalTitle}</span>
+              <span class="atp-grade-wrap">
+                <span class="atp-grade-label">{T.evalOverall}</span>
+                <strong class="atp-grade">{T.evalGrade}</strong>
+              </span>
+            </div>
+            <svg class="atp-radar" viewBox="0 0 420 264" role="img" aria-label={T.radarAria}>
+              {rings.map((lv) => (
+                <polygon
+                  class:list={["atp-radar-grid", lv === 100 && "is-outer", lv === 60 && "is-mid"]}
+                  points={poly(radarAxes.map(() => (lv / 100) * maxR))}
+                />
+              ))}
+              {radarAxes.map((_, i) => {
+                const end = polar(maxR, i);
+                return <line class="atp-radar-axis" x1={cx} y1={cy} x2={end.x.toFixed(1)} y2={end.y.toFixed(1)} />;
+              })}
+              <polygon class="atp-radar-data" points={dataPoly} />
+              {radarAxes.map((axis, i) => {
+                const pt = polar((axis.score / 100) * maxR, i);
+                const lp = polar(maxR + 18, i);
+                const dy = i === 0 ? "-4" : i === 3 ? "12" : "4";
+                return (
+                  <g>
+                    <circle class="atp-radar-dot" cx={pt.x.toFixed(1)} cy={pt.y.toFixed(1)} r="3.5" />
+                    <text
+                      class="atp-radar-label"
+                      x={lp.x.toFixed(1)}
+                      y={lp.y.toFixed(1)}
+                      dy={dy}
+                      text-anchor={labelAnchor(i)}
+                    >
+                      {axis.label} {axis.score}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        </article>
+
+        {/* 読んだ順 */}
+        <article class="atp-view-card">
+          <p class="atp-tab-label">{T.vOrderTab}</p>
+          <h3>{T.vOrderTitle}</h3>
+          <p class="atp-view-text">{T.vOrderText}</p>
+          <div class="atp-mock atp-watch-mock">
+            <div class="atp-watch-stage">
+              <p class="atp-watch-scene">{T.watchScene}</p>
+              <p class="atp-watch-choice">{T.watchLine}</p>
+              <p class="atp-watch-why">{T.watchWhy}</p>
+            </div>
+            <div class="atp-watch-bar">
+              <div class="atp-watch-track"><span class="atp-watch-fill"></span></div>
+              <div class="atp-watch-meta">
+                <span>{T.watchMeta}</span>
+                <span>{T.watchSpeed}</span>
+              </div>
+              <div class="atp-watch-controls">
+                {T.watchSteps.map((s) => <span>{s}</span>)}
+              </div>
+            </div>
+          </div>
+        </article>
+
+        {/* 読書メモ */}
+        <article class="atp-view-card">
+          <p class="atp-tab-label">{T.vMemoTab}</p>
+          <h3>{T.vMemoTitle}</h3>
+          <p class="atp-view-text">{T.vMemoText}</p>
+          <ol class="atp-mock atp-memo-mock">
+            {T.memoItems.map((m) => (
+              <li>
+                <div class="atp-memo-top">
+                  <span class="atp-memo-page">{m.page}</span>
+                  <span class="atp-memo-act">{m.action}</span>
+                </div>
+                <p>{m.text}</p>
+              </li>
+            ))}
+          </ol>
+        </article>
+
+        {/* AI と話す */}
+        <article class="atp-view-card">
+          <p class="atp-tab-label">{T.vChatTab}</p>
+          <h3>{T.vChatTitle}</h3>
+          <p class="atp-view-text">{T.vChatText}</p>
+          <div class="atp-mock atp-chat-mock">
+            <p class="atp-bubble is-you">{T.chatQ}</p>
+            <p class="atp-bubble is-ai">{T.chatA}</p>
+            <ul class="atp-prompts">
+              {T.chatPrompts.map((q) => <li>{q}</li>)}
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="atp-sec" id="options" aria-labelledby="options-title">
+      <div class="atp-sec-head">
+        <h2 class="section-title" id="options-title">{T.optionsTitle}</h2>
+        <p class="atp-sec-lead">{T.optionsLead}</p>
+      </div>
+
+      <dl class="atp-opt-grid">
+        {T.options.map((opt) => (
+          <div class="atp-opt">
+            <dt>{opt.title}</dt>
+            <dd>{opt.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="atp-sec" id="how-to-start" aria-labelledby="start-title">
+      <div class="atp-sec-head">
+        <h2 class="section-title" id="start-title">{T.startTitle}</h2>
+      </div>
+      <ol class="atp-steps">
+        {T.steps.map((step, i) => (
+          <li>
+            <span class="atp-step-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+            <div>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p class="atp-more-link">
+        <a href={p(en ? "/guide/flow-check/#ai-test-play" : "/guide/flow-check/#ai-でテストプレイ")}>{T.startMore} →</a>
+      </p>
+    </section>
+
+    <section class="atp-sec" id="details" aria-labelledby="details-title">
+      <div class="atp-sec-head">
+        <h2 class="section-title" id="details-title">{T.detailsTitle}</h2>
+      </div>
+
+      <dl class="atp-spec">
+        {T.specRows.map(([k, v]) => (
+          <div>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="atp-more-link">
+        <a href={p("/privacy/")}>{T.privacyLink} →</a>
+      </p>
+
+      <h3 class="atp-subhead">{T.compareTitle}</h3>
+      <div class="atp-table-wrap">
+        <table class="atp-table">
+          <thead>
+            <tr>
+              {T.compareHead.map((h) => <th scope="col">{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {T.compareRows.map(([label, a, b]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                <td>{a}</td>
+                <td>{b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="atp-more-link">
+        <a href={p("/howto/playtest/")}>{T.compareLink} →</a>
+      </p>
+    </section>
+
+    <section class="atp-closing" aria-labelledby="closing-title">
+      <h2 class="section-title" id="closing-title">{T.closingTitle}</h2>
+      <p class="atp-closing-text">{T.closingText}</p>
+      <p class="btns">
+        <a class="btn primary" href={p("/download/")}>{T.ctaDownload}</a>
+      </p>
+      <ul class="atp-related">
+        {T.closingLinks.map(([href, label]) => (
+          <li><a href={p(href)}>{label} →</a></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .atp {
+    padding-bottom: clamp(72px, 9vw, 120px);
+  }
+  .atp .crumbs {
+    margin-bottom: 16px;
+  }
+
+  /* ヒーロー */
+  .atp-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px clamp(32px, 5vw, 64px);
+    align-items: start;
+  }
+  .atp-hero-copy .lead {
+    margin-top: 20px;
+    font-size: var(--fs-m);
+    line-height: 1.85;
+    color: var(--sub);
+  }
+  .atp-hero-btns {
+    margin-top: 28px;
+  }
+
+  /* 記録カード（Home.astro と同系統） */
+  .atp-card {
+    border-radius: var(--r-big);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  .atp-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 26px;
+    background: var(--tint);
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .atp-card-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-sample-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: var(--line) solid var(--hair);
+    background: var(--bg2);
+    font-size: var(--fs-s);
+    font-weight: 500;
+    color: var(--sub);
+  }
+  .atp-card-meta {
+    margin-top: 2px;
+    font-size: var(--fs-s);
+    color: var(--sub);
+  }
+  .atp-done {
+    font-size: var(--fs-s);
+    font-weight: 700;
+    color: var(--teal);
+  }
+  .atp-entries {
+    margin: 0;
+    padding: 0 26px;
+    list-style: none;
+  }
+  .atp-entry {
+    padding: 20px 0;
+  }
+  .atp-entry + .atp-entry {
+    border-top: var(--line) solid var(--hair);
+  }
+  .atp-row-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .atp-kind {
+    font-size: var(--fs-s);
+    font-weight: 700;
+    color: var(--acc);
+  }
+  .atp-entry.is-pos .atp-kind {
+    color: var(--teal);
+  }
+  .atp-entry.is-warn .atp-kind {
+    color: #c25100;
+  }
+  .atp-place {
+    font: 500 var(--fs-s) var(--mono);
+    color: var(--sub);
+    background: none;
+    padding: 0;
+  }
+  .atp-quote {
+    margin-top: 6px;
+    color: var(--ink);
+    font-size: var(--fs-m);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  .atp-note {
+    margin-top: 6px;
+    color: var(--sub);
+    font-size: var(--fs-m);
+    line-height: 1.75;
+  }
+  .atp-fix {
+    display: inline-block;
+    margin-top: 8px;
+    color: var(--acc);
+    font-size: var(--fs-s);
+    font-weight: 700;
+  }
+
+  /* 4 つの要点 */
+  .atp-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px 28px;
+    margin: clamp(44px, 5vw, 68px) 0 0;
+    padding: 24px 0;
+    border-top: var(--line) solid var(--hair);
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .atp-facts dt {
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-facts dd {
+    margin: 6px 0 0;
+    font-size: var(--fs-s);
+    line-height: 1.7;
+    color: var(--sub);
+  }
+
+  /* セクション目次チップ */
+  .atp-chips {
+    position: sticky;
+    top: calc(var(--head-h) + env(safe-area-inset-top, 0px));
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 28px;
+    padding: 12px 0;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .atp-chips a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: var(--line) solid var(--hair);
+    background: var(--surface-glass);
+    color: var(--ink);
+    font-size: var(--fs-s);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .atp-chips a:hover {
+      border-color: var(--fill);
+      background: var(--bg2);
+      color: var(--acc);
+    }
+  }
+  .atp-chips a:focus-visible {
+    border-radius: 999px;
+  }
+
+  /* セクション共通 */
+  .atp-sec {
+    padding-top: clamp(64px, 7vw, 96px);
+    scroll-margin-top: calc(var(--head-h) + 56px);
+  }
+  .atp-sec-head {
+    max-width: 720px;
+  }
+  .atp-sec-lead {
+    margin-top: 14px;
+    font-size: var(--fs-m);
+    line-height: 1.85;
+    color: var(--sub);
+  }
+  .atp-more-link {
+    margin-top: 20px;
+    font-size: var(--fs-m);
+    font-weight: 700;
+  }
+  .atp-more-link a {
+    color: var(--acc);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .atp-more-link a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /* 8 種類の反応 */
+  .atp-react-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 32px;
+  }
+  .atp-react-group {
+    padding: 22px 24px;
+    border-radius: var(--r-box);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+  }
+  .atp-react-group h3 {
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: var(--ink);
+    padding-bottom: 12px;
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .atp-react-group ul {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .atp-react-group li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .atp-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--r-part);
+    font-size: var(--fs-s);
+    font-weight: 700;
+    border: var(--line) solid var(--hair);
+    background: var(--bg2);
+    color: var(--acc);
+  }
+  .atp-mark.is-sm {
+    width: 22px;
+    height: 22px;
+    border-radius: var(--r-text);
+  }
+  .atp-mark.is-pos {
+    color: var(--teal);
+    background: color-mix(in srgb, var(--teal) 10%, var(--bg2));
+    border-color: color-mix(in srgb, var(--teal) 28%, transparent);
+  }
+  .atp-mark.is-neu {
+    color: var(--acc);
+    background: var(--tint);
+    border-color: color-mix(in srgb, var(--fill) 28%, transparent);
+  }
+  .atp-mark.is-warn {
+    color: #c25100;
+    background: rgba(194, 81, 0, 0.09);
+    border-color: rgba(194, 81, 0, 0.28);
+  }
+  .atp-react-name {
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-react-desc {
+    margin-top: 2px;
+    font-size: var(--fs-s);
+    line-height: 1.65;
+    color: var(--sub);
+  }
+
+  /* ガター表示サンプル */
+  .atp-gutter-card {
+    margin-top: 24px;
+    border-radius: var(--r-box);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  .atp-gutter-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 12px 20px;
+    border-bottom: var(--line) solid var(--hair);
+    font-size: var(--fs-s);
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--bg2);
+  }
+  .atp-gutter-note {
+    font-weight: 500;
+    color: var(--sub);
+  }
+  .atp-gutter-code {
+    list-style: none;
+    margin: 0;
+    padding: 8px 0;
+    font: 400 var(--fs-s) var(--mono);
+    overflow-x: auto;
+  }
+  .atp-gutter-code li {
+    display: grid;
+    grid-template-columns: 44px 34px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 6px 20px;
+    white-space: nowrap;
+  }
+  .atp-gutter-code li.is-active {
+    background: rgba(194, 81, 0, 0.08);
+  }
+  .atp-ln {
+    text-align: right;
+    color: var(--sub);
+    font-variant-numeric: tabular-nums;
+  }
+  .atp-gm {
+    display: inline-flex;
+    justify-content: center;
+  }
+  .atp-gutter-code code {
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    padding: 0;
+  }
+  .atp-gutter-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: var(--line) solid var(--hair);
+    background: var(--bg2);
+  }
+  .atp-action-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: var(--line) solid var(--hair);
+    font-size: var(--fs-s);
+    font-weight: 500;
+    color: var(--sub);
+  }
+  .atp-action-pill.is-primary {
+    border-color: color-mix(in srgb, var(--fill) 40%, transparent);
+    background: var(--tint);
+    color: var(--acc);
+    font-weight: 700;
+  }
+
+  /* 4 つの画面 */
+  .atp-views-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 32px;
+  }
+  .atp-view-card {
+    display: flex;
+    flex-direction: column;
+    padding: 26px;
+    border-radius: var(--r-big);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+  }
+  .atp-tab-label {
+    font-size: var(--fs-s);
+    font-weight: 700;
+    color: var(--acc);
+  }
+  .atp-view-card h3 {
+    margin-top: 6px;
+    font-size: var(--fs-l);
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .atp-view-text {
+    margin: 10px 0 20px;
+    font-size: var(--fs-m);
+    line-height: 1.8;
+    color: var(--sub);
+  }
+  .atp-mock {
+    margin-top: auto;
+  }
+
+  /* レーダーチャート */
+  .atp-eval-mock {
+    margin-top: auto;
+    padding: 16px 18px 8px;
+    border-radius: var(--r-box);
+    background: var(--bg2);
+    border: var(--line) solid var(--hair);
+  }
+  .atp-eval-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .atp-mock-caption {
+    font-size: var(--fs-s);
+    font-weight: 500;
+    color: var(--sub);
+  }
+  .atp-grade-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .atp-grade-label {
+    font-size: var(--fs-s);
+    color: var(--sub);
+  }
+  .atp-grade {
+    font-size: var(--fs-l);
+    font-weight: 900;
+    color: var(--acc);
+  }
+  .atp-radar {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    margin: 4px auto 0;
+  }
+  .atp-radar-grid {
+    fill: none;
+    stroke: var(--hair);
+    stroke-width: 1;
+  }
+  .atp-radar-grid.is-outer {
+    stroke: color-mix(in srgb, var(--ink) 20%, transparent);
+  }
+  .atp-radar-axis {
+    stroke: var(--hair);
+    stroke-width: 1;
+  }
+  .atp-radar-data {
+    fill: color-mix(in srgb, var(--fill) 22%, transparent);
+    stroke: var(--fill);
+    stroke-width: 2;
+  }
+  .atp-radar-dot {
+    fill: var(--fill);
+  }
+  .atp-radar-label {
+    fill: var(--sub);
+    font-size: 12px;
+    font-family: var(--font);
+    font-weight: 500;
+  }
+
+  /* 読んだ順プレビュー */
+  .atp-watch-mock {
+    margin-top: auto;
+    border-radius: var(--r-box);
+    overflow: hidden;
+    border: var(--line) solid var(--hair);
+    background: var(--bg2);
+  }
+  .atp-watch-stage {
+    padding: 28px 22px;
+    background: linear-gradient(155deg, #13162d 0%, #232852 100%);
+    color: #f4f3fc;
+  }
+  .atp-watch-scene {
+    font: 500 var(--fs-s) var(--mono);
+    color: rgba(226, 232, 240, 0.78);
+  }
+  .atp-watch-choice {
+    margin-top: 12px;
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: var(--r-part);
+    background: rgba(108, 132, 255, 0.24);
+    border: var(--line) solid rgba(180, 192, 255, 0.45);
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: #fff;
+  }
+  .atp-watch-why {
+    margin-top: 10px;
+    font-size: var(--fs-s);
+    color: rgba(226, 232, 240, 0.84);
+  }
+  .atp-watch-bar {
+    padding: 14px 18px;
+  }
+  .atp-watch-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--hair);
+    overflow: hidden;
+  }
+  .atp-watch-fill {
+    display: block;
+    width: 50%;
+    height: 100%;
+    background: var(--fill);
+  }
+  .atp-watch-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: var(--fs-s);
+    color: var(--sub);
+  }
+  .atp-watch-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .atp-watch-controls span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: var(--line) solid var(--hair);
+    font-size: var(--fs-s);
+    color: var(--ink);
+  }
+
+  /* 読書メモ */
+  .atp-memo-mock {
+    list-style: none;
+    margin: auto 0 0;
+    padding: 4px 18px;
+    border-radius: var(--r-box);
+    background: var(--bg2);
+    border: var(--line) solid var(--hair);
+  }
+  .atp-memo-mock li {
+    padding: 12px 0;
+  }
+  .atp-memo-mock li + li {
+    border-top: var(--line) solid var(--hair);
+  }
+  .atp-memo-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-s);
+  }
+  .atp-memo-page {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-memo-act {
+    color: var(--acc);
+    font-weight: 500;
+  }
+  .atp-memo-mock p {
+    margin-top: 4px;
+    font-size: var(--fs-s);
+    line-height: 1.7;
+    color: var(--sub);
+  }
+
+  /* チャット */
+  .atp-chat-mock {
+    margin-top: auto;
+    padding: 16px 18px;
+    border-radius: var(--r-box);
+    background: var(--bg2);
+    border: var(--line) solid var(--hair);
+    display: grid;
+    gap: 10px;
+  }
+  .atp-bubble {
+    padding: 10px 14px;
+    border-radius: var(--r-box);
+    font-size: var(--fs-s);
+    line-height: 1.7;
+  }
+  .atp-bubble.is-you {
+    justify-self: end;
+    max-width: 88%;
+    background: var(--tint);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .atp-bubble.is-ai {
+    background: var(--bg);
+    border: var(--line) solid var(--hair);
+    color: var(--ink);
+  }
+  .atp-prompts {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .atp-prompts li {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: var(--line) solid var(--hair);
+    font-size: var(--fs-s);
+    color: var(--sub);
+  }
+
+  /* 設定グリッド */
+  .atp-opt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 40px;
+    margin: 28px 0 0;
+  }
+  .atp-opt {
+    padding: 22px 0;
+    border-top: var(--line) solid var(--hair);
+  }
+  .atp-opt dt {
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-opt dd {
+    margin: 8px 0 0;
+    font-size: var(--fs-m);
+    line-height: 1.8;
+    color: var(--sub);
+  }
+
+  /* 始め方 */
+  .atp-steps {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .atp-steps li {
+    padding: 22px;
+    border-radius: var(--r-box);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+  }
+  .atp-step-num {
+    display: inline-block;
+    font: 500 var(--fs-s) var(--mono);
+    color: var(--acc);
+  }
+  .atp-steps h3 {
+    margin-top: 8px;
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-steps p {
+    margin-top: 8px;
+    font-size: var(--fs-s);
+    line-height: 1.75;
+    color: var(--sub);
+  }
+
+  /* 動作条件・比較 */
+  .atp-spec {
+    margin: 24px 0 0;
+    max-width: 920px;
+  }
+  .atp-spec > div {
+    display: grid;
+    grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+    gap: 8px 28px;
+    padding: 16px 0;
+    border-top: var(--line) solid var(--hair);
+  }
+  .atp-spec > div:last-child {
+    border-bottom: var(--line) solid var(--hair);
+  }
+  .atp-spec dt {
+    font-size: var(--fs-m);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-spec dd {
+    margin: 0;
+    font-size: var(--fs-m);
+    line-height: 1.8;
+    color: var(--sub);
+  }
+  .atp-subhead {
+    margin-top: 44px;
+    font-size: var(--fs-l);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .atp-table-wrap {
+    margin-top: 16px;
+    max-width: 920px;
+    overflow-x: auto;
+  }
+  .atp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-m);
+  }
+  .atp-table th,
+  .atp-table td {
+    padding: 14px 16px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: var(--line) solid var(--hair);
+    line-height: 1.7;
+  }
+  .atp-table thead th {
+    font-weight: 700;
+    color: var(--ink);
+    border-bottom: 1px solid var(--hair);
+  }
+  .atp-table tbody th {
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .atp-table tbody td {
+    color: var(--sub);
+  }
+
+  /* 末尾 CTA */
+  .atp-closing {
+    margin-top: clamp(72px, 8vw, 112px);
+    padding: clamp(32px, 4.5vw, 52px);
+    border-radius: var(--r-big);
+    background: var(--surface-glass);
+    border: var(--line) solid var(--hair);
+    box-shadow: var(--card-shadow);
+  }
+  .atp-closing-text {
+    margin-top: 12px;
+    font-size: var(--fs-m);
+    line-height: 1.8;
+    color: var(--sub);
+  }
+  .atp-closing .btns {
+    margin-top: 24px;
+  }
+  .atp-related {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 20px 0 0;
+    border-top: var(--line) solid var(--hair);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    font-size: var(--fs-m);
+    font-weight: 500;
+  }
+  .atp-related a {
+    color: var(--acc);
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .atp-related a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /* ダークテーマ調整 */
+  :global(:root[data-theme="dark"]) .atp-entry.is-warn .atp-kind,
+  :global(:root[data-theme="dark"]) .atp-mark.is-warn {
+    color: var(--amber);
+  }
+  :global(:root[data-theme="dark"]) .atp-mark.is-warn {
+    background: rgba(251, 191, 36, 0.12);
+    border-color: rgba(251, 191, 36, 0.3);
+  }
+  :global(:root[data-theme="dark"]) .atp-gutter-code li.is-active {
+    background: rgba(251, 191, 36, 0.1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .atp-entry.is-warn .atp-kind,
+    :global(:root:not([data-theme="light"])) .atp-mark.is-warn {
+      color: var(--amber);
+    }
+    :global(:root:not([data-theme="light"])) .atp-mark.is-warn {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+    :global(:root:not([data-theme="light"])) .atp-gutter-code li.is-active {
+      background: rgba(251, 191, 36, 0.1);
+    }
+  }
+
+  /* レスポンシブ */
+  @media (max-width: 1040px) {
+    .atp-hero {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .atp-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .atp-react-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .atp-views-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .atp-steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (pointer: coarse) {
+    .atp-chips a {
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 760px) {
+    .atp-chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      margin-inline: calc(-1 * var(--px));
+      padding-inline: var(--px);
+      scroll-padding-inline: var(--px);
+    }
+    .atp-chips::-webkit-scrollbar {
+      display: none;
+    }
+    .atp-facts,
+    .atp-opt-grid,
+    .atp-steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .atp-spec > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .atp-card-head,
+    .atp-entries {
+      padding-inline: 18px;
+    }
+    .atp-view-card {
+      padding: 20px;
+    }
+  }
+</style>

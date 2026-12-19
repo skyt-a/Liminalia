@@ -1,0 +1,154 @@
+{
+  "speakers": [
+    "Yuika",
+    "Haru"
+  ],
+  "cast": {
+    "Yuika": {
+      "color": "#9ab8e6",
+      "defaultAppearance": "default",
+      "appearances": {
+        "default": {
+          "variants": {
+            "normal": {
+              "image": "yuika/normal.png",
+              "frame": {
+                "width": 440,
+                "height": 680,
+                "positions": {
+                  "left": {
+                    "left": 90,
+                    "top": 40
+                  },
+                  "center": {
+                    "left": 420,
+                    "top": 40
+                  },
+                  "right": {
+                    "left": 750,
+                    "top": 40
+                  }
+                }
+              }
+            },
+            "smile": {
+              "image": "yuika/smile.png",
+              "frame": {
+                "width": 440,
+                "height": 680,
+                "positions": {
+                  "left": {
+                    "left": 90,
+                    "top": 40
+                  },
+                  "center": {
+                    "left": 420,
+                    "top": 40
+                  },
+                  "right": {
+                    "left": 750,
+                    "top": 40
+                  }
+                }
+              }
+            },
+            "surprised": {
+              "image": "yuika/surprised.png",
+              "frame": {
+                "width": 440,
+                "height": 680,
+                "positions": {
+                  "left": {
+                    "left": 90,
+                    "top": 40
+                  },
+                  "center": {
+                    "left": 420,
+                    "top": 40
+                  },
+                  "right": {
+                    "left": 750,
+                    "top": 40
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Haru": {
+      "color": "#c9b48a",
+      "defaultAppearance": "default",
+      "appearances": {
+        "default": {
+          "variants": {
+            "normal": {
+              "image": "haru/normal.png",
+              "frame": {
+                "width": 440,
+                "height": 680,
+                "positions": {
+                  "left": {
+                    "left": 90,
+                    "top": 40
+                  },
+                  "center": {
+                    "left": 420,
+                    "top": 40
+                  },
+                  "right": {
+                    "left": 750,
+                    "top": 40
+                  }
+                }
+              }
+            },
+            "smile": {
+              "image": "haru/smile.png",
+              "frame": {
+                "width": 440,
+                "height": 680,
+                "positions": {
+                  "left": {
+                    "left": 90,
+                    "top": 40
+                  },
+                  "center": {
+                    "left": 420,
+                    "top": 40
+                  },
+                  "right": {
+                    "left": 750,
+                    "top": 40
+                  }
+                }
+              }
+            },
+            "surprised": {
+              "image": "haru/surprised.png",
+              "frame": {
+                "width": 440,
+                "height": 680,
+                "positions": {
+                  "left": {
+                    "left": 90,
+                    "top": 40
+                  },
+                  "center": {
+                    "left": 420,
+                    "top": 40
+                  },
+                  "right": {
+                    "left": 750,
+                    "top": 40
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

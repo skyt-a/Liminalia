@@ -1,0 +1,26 @@
+{
+  "name": "@liminalia/screens",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "description": "標準のシステム画面（タイトル、メニュー、セーブとロード、バックログ、コンフィグなど）のテンプレート、作品のテンプレートを確かめる決まり、標準の文言。DOM を使わない",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./backlog": "./src/backlog.ts",
+    "./choice": "./src/choice.ts",
+    "./config": "./src/config.ts",
+    "./confirm": "./src/confirm.ts",
+    "./ending": "./src/ending.ts",
+    "./help": "./src/help.ts",
+    "./menu": "./src/menu.ts",
+    "./rules": "./src/rules.ts",
+    "./saveload": "./src/saveload.ts",
+    "./title": "./src/title.ts",
+    "./strings": "./src/strings.ts",
+    "./strings-en": "./src/strings-en.ts"
+  },
+  "dependencies": {
+    "@liminalia/lang": "workspace:*"
+  }
+}

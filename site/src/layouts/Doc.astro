@@ -1,0 +1,82 @@
+---
+/** 仕様と技術資料の共通レイアウト（左に章一覧、中央に本文、広い画面では右にページ内目次）。英語版（/en/docs/）は lang="en"。 */
+import Base from "./Base.astro";
+import { DOC_GROUPS } from "../data/docs";
+import { UI, type Lang } from "../i18n/ui";
+import SideNav from "../components/SideNav.astro";
+import PageToc from "../components/PageToc.astro";
+import PageActions from "../components/PageActions.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  description?: string;
+  headings?: { depth: number; slug: string; text: string }[];
+  lang?: Lang;
+  toc?: boolean;
+}
+const { id, title, description, headings = [], lang = "ja", toc } = Astro.props;
+const en = lang === "en";
+const T = en
+  ? { docs: "Technical docs", prev: "Previous", next: "Next", pager: "Docs", jump: "Jump to section" }
+  : { docs: "仕様と技術資料", prev: "前の資料", next: "次の資料", pager: "前後の資料", jump: "このページの項目" };
+const base = en ? "/en/docs/" : "/docs/";
+const name = (x: { title: string; titleEn: string }) => (en ? x.titleEn : x.title);
+const h2List = headings.filter((h) => h.depth === 2);
+const hasToc = toc ?? h2List.length >= 3;
+const jumpItems = h2List.length >= 3 ? h2List : [];
+
+const pages = DOC_GROUPS.flatMap((g) => g.items).map((x) => ({
+  key: x.id,
+  href: `${base}${x.id}/`,
+  title: name(x),
+}));
+const at = pages.findIndex((x) => x.key === id);
+const prev = at > 0 ? pages[at - 1] : undefined;
+const next = at >= 0 ? pages[at + 1] : undefined;
+---
+<Base title={title} current={base} description={description} lang={lang}>
+  <div class:list={["wrap page doc-page", hasToc && "doc-wide"]}>
+    <div class:list={["doc-layout", hasToc && "has-toc"]}>
+      <SideNav label={T.docs} current={title} href={base}>
+        {DOC_GROUPS.map((g) => (
+          <>
+            <p class="side-group">{name(g)}</p>
+            <ul>
+              {g.items.map((item) => (
+                <li>
+                  <a href={`${base}${item.id}/`} aria-current={item.id === id ? "page" : undefined}>{name(item)}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))}
+      </SideNav>
+      <article class="prose">
+        <nav class="crumbs" aria-label={UI[lang].crumbs}><a href={base}>{T.docs}</a></nav>
+        <h1>{title}</h1>
+        <PageActions md={`${base}${id}.md`} title={title} lang={lang} />
+        {jumpItems.length >= 3 && (
+          <nav class="doc-jump" aria-label={T.jump} data-search-ignore>
+            <span class="doc-jump-label">{T.jump}</span>
+            <div class="doc-jump-list">
+              {jumpItems.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+            </div>
+          </nav>
+        )}
+        <PageToc headings={headings} variant="inline" lang={lang} show={hasToc} />
+        <div class="doc-body"><slot /></div>
+        {(prev || next) && (
+          <nav class="pager" aria-label={T.pager}>
+            {prev ? <a class="pager-link" href={prev.href}><span>{T.prev}</span>{prev.title}</a> : <span />}
+            {next && <a class="pager-link next" href={next.href}><span>{T.next}</span>{next.title}</a>}
+          </nav>
+        )}
+      </article>
+      <PageToc headings={headings} variant="aside" lang={lang} show={hasToc} />
+    </div>
+  </div>
+</Base>
+<style>
+  .crumbs + h1 { margin-top: 8px; }
+</style>

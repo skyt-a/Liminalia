@@ -1,0 +1,122 @@
+{
+  "speakers": [
+    "栞"
+  ],
+  "cast": {
+    "栞": {
+      "color": "#baa7ff",
+      "defaultAppearance": "default",
+      "appearances": {
+        "default": {
+          "variants": {
+            "normal": {
+              "image": "shiori/normal.webp",
+              "frame": {
+                "width": 507,
+                "height": 760,
+                "positions": {
+                  "left": {
+                    "left": -20,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 386,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 790,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "smile": {
+              "image": "shiori/smile.webp",
+              "frame": {
+                "width": 507,
+                "height": 760,
+                "positions": {
+                  "left": {
+                    "left": -20,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 386,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 790,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "surprised": {
+              "image": "shiori/surprised.webp",
+              "frame": {
+                "width": 507,
+                "height": 760,
+                "positions": {
+                  "left": {
+                    "left": -20,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 386,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 790,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "trouble": {
+              "image": "shiori/trouble.webp",
+              "frame": {
+                "width": 507,
+                "height": 760,
+                "positions": {
+                  "left": {
+                    "left": -20,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 386,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 790,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "think": {
+              "image": "shiori/think.webp",
+              "frame": {
+                "width": 507,
+                "height": 760,
+                "positions": {
+                  "left": {
+                    "left": -20,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 386,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 790,
+                    "top": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

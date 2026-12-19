@@ -1,0 +1,276 @@
+---
+/** すべてのページの枠（ヘッダー、フッター、フォント、共有の情報、配色の切り替え）。 */
+import "../styles/site.css";
+import { UI, splitLang, type Lang } from "../i18n/ui";
+import { alternateOf } from "../i18n/alternates";
+interface Props {
+  title?: string;
+  description?: string;
+  current?: string;
+  /** サイト内検索と検索エンジンの対象にしない（404 と検索のページ）。 */
+  noindex?: boolean;
+  /** 共有したときに出す画像（サイトの public からのパス。1200×630）。 */
+  image?: string;
+  /** ページの言語。省くと道筋から決める（/en/ の下なら英語）。 */
+  lang?: Lang;
+  /** もう一方の言語の同じページの道筋。無ければ言語の切り替えはもう一方のトップへ。 */
+  alternate?: string;
+  /** 上の帯を、ページの頭の暗い舞台に重ねる（トップページ）。貼り付けず、白い文字にする。 */
+  stageHead?: boolean;
+}
+const lang: Lang = Astro.props.lang ?? splitLang(Astro.url.pathname).lang;
+const t = UI[lang];
+const { title, description = t.defaultDescription, current = "", noindex = false, stageHead = false, image = lang === "en" ? "/og-en.png" : "/og.png" } = Astro.props;
+const alternate = Astro.props.alternate ?? alternateOf(Astro.url.pathname) ?? undefined;
+const fullTitle = title ? `${title} | Liminalia` : t.siteTitle;
+const site = Astro.site ?? new URL("https://liminalia.skyta.dev");
+const canonical = new URL(Astro.url.pathname, site).href;
+const imageUrl = new URL(image, site).href;
+const altLang: Lang = lang === "ja" ? "en" : "ja";
+const altHref = alternate ?? (altLang === "en" ? "/en/" : "/");
+const hreflang = alternate ? { [lang]: canonical, [altLang]: new URL(alternate, site).href } : null;
+// 上の帯とフッターの項目（i18n/ui.ts）
+const nav = t.nav;
+const foot = t.foot;
+// 上の帯の現在地。やりたいこと別（/howto/）は「ガイド」、仕様と技術資料（/docs/）は「リファレンス」の下に数える
+const curPath = current || Astro.url.pathname;
+const navCurrent = curPath
+  .replace(/\/howto\/(?:.*)?$/, "/guide/")
+  .replace(/\/docs\/(?:.*)?$/, "/reference/")
+  .replace(/\/reference\/functions\/$/, "/reference/");
+const beacon = import.meta.env.PUBLIC_SITE_BEACON;
+const xLink = "https://x.com/skyt_a";
+const searchHref = lang === "en" ? "/en/search/" : "/search/";
+// 見出しと本文は Zen Kaku Gothic New、コードは IBM Plex Mono（2書体に絞る）
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap";
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* 配色（ライト、ダーク、OS に合わせる）。描く前に決めて、ちらつかせない */}
+    <script is:inline>
+      (() => {
+        let t = null;
+        try { t = localStorage.getItem("theme"); } catch {}
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      })();
+    </script>
+    {/* ブラウザのツールバーの色を、Atmospheric Glass のキャンバス色にそろえる */}
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e3ebf6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060913" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content={Astro.url.pathname === "/" ? "website" : "article"} />
+    <meta property="og:site_name" content="Liminalia" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === "en" ? "en_US" : "ja_JP"} />
+    {hreflang && Object.entries(hreflang).map(([l, href]) => <link rel="alternate" hreflang={l} href={href} />)}
+    {hreflang && <link rel="alternate" hreflang="x-default" href={hreflang.ja} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@skyt_a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/icon-180.png" />
+    <link rel="sitemap" href="/sitemap.xml" />
+    {/* Web フォントは見出しと本文のゴシック（Zen Kaku Gothic New）と、コードの等幅（IBM Plex Mono）。
+        初めて開いたときは、ページを読み終えてから書体を読む（最初の表示の写真と回線を取り合わないように。それまでは OS のゴシック）。
+        一日以内に読んだことがあれば手元に残っているので、すぐ効かせる（ページを移るたびに書体が替わって見えないように） */}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script is:inline define:vars={{ href: FONT_CSS }}>
+      (() => {
+        const add = () => {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = href;
+          link.onload = () => { try { localStorage.setItem("fontAt", String(Date.now())); } catch {} };
+          document.head.append(link);
+        };
+        let warm = false;
+        try { warm = Date.now() - Number(localStorage.getItem("fontAt")) < 864e5; } catch {}
+        if (warm) add();
+        else addEventListener("load", add, { once: true });
+      })();
+    </script>
+    <noscript><link href={FONT_CSS} rel="stylesheet" /></noscript>
+    {beacon && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: beacon })}></script>}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t.skip}</a>
+    <header class:list={["site-head", { "on-stage": stageHead }]} data-site-head>
+      <div class="head-in">
+        <a class="brand" href={lang === "en" ? "/en/" : "/"} aria-label={t.brandLabel}><img class="logo-light" src="/brand/logo.svg" alt="Liminalia" width={stageHead ? "151" : "141"} height={stageHead ? "30" : "28"} /><img class="logo-dark" src="/brand/logo-dark.svg" alt="Liminalia" width={stageHead ? "151" : "141"} height={stageHead ? "30" : "28"} /></a>
+        <nav class="site-nav" aria-label={t.navLabel}>
+          {nav.map(([href, label]) => <a href={href} aria-current={navCurrent === href ? "page" : undefined}>{label}</a>)}
+        </nav>
+        <div class="head-tools">
+          <a class="search-link" href={searchHref} aria-label={t.search} aria-current={current === searchHref ? "page" : undefined}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25" /><path d="M12.75 12.75 17 17" /></svg>
+          </a>
+          <a class="lang-switch" href={altHref} hreflang={altLang} lang={altLang} title={t.switchLabel}>{t.switchTo}</a>
+          <button type="button" class="theme-toggle" aria-label={t.theme.label(t.theme.auto)} title={t.theme.title} data-theme-toggle data-names={JSON.stringify({ auto: t.theme.auto, light: t.theme.light, dark: t.theme.dark })} data-label={t.theme.label("%s")}>
+            <svg class="i-auto" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.25" /><path d="M10 3.75v12.5A6.25 6.25 0 0 0 10 3.75Z" fill="currentColor" stroke="none" /></svg>
+            <svg class="i-light" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5" /><path d="M10 2.5v1.75M10 15.75v1.75M2.5 10h1.75M15.75 10h1.75M4.7 4.7l1.24 1.24M14.06 14.06l1.24 1.24M4.7 15.3l1.24-1.24M14.06 5.94l1.24-1.24" /></svg>
+            <svg class="i-dark" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M16 12.2A6.5 6.5 0 0 1 7.8 4a6.5 6.5 0 1 0 8.2 8.2Z" /></svg>
+          </button>
+          <a class="head-download" href={t.download[0]} aria-current={current === t.download[0] ? "page" : undefined}>{t.download[1]}</a>
+          <details class="nav-menu">
+            <summary aria-label={t.menu}><svg class="icon-open" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" /></svg><svg class="icon-close" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg></summary>
+            <nav aria-label={t.navLabel}>
+              {nav.map(([href, label]) => <a href={href} aria-current={navCurrent === href ? "page" : undefined}>{label}</a>)}
+              <a href={t.download[0]} aria-current={current === t.download[0] ? "page" : undefined}>{t.download[1]}</a>
+              <a class="menu-lang" href={altHref} hreflang={altLang} lang={altLang}>{t.switchTo}</a>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+    {stageHead && <div class="head-sentinel" aria-hidden="true" data-head-sentinel></div>}
+    <main id="main" tabindex="-1" data-search-body={noindex ? undefined : ""}><slot /></main>
+    <footer class="site-foot">
+      <div class="foot-in">
+        <div class="foot-brand">
+          <a class="brand" href={lang === "en" ? "/en/" : "/"} aria-label={t.brandLabel}><img class="logo-light" src="/brand/logo.svg" alt="Liminalia" width="121" height="24" /><img class="logo-dark" src="/brand/logo-dark.svg" alt="Liminalia" width="121" height="24" /></a>
+          <p class="foot-note">{t.footNote[0]}<a href={xLink}>@skyt_a</a>{t.footNote[1]}</p>
+          <div class="foot-meta">
+            <span>© 2026 skyta</span>
+            {t.legal.map(([href, label]) => <a href={href}>{label}</a>)}
+          </div>
+        </div>
+        {foot.map((col, i) => (
+          <nav class="foot-col" aria-labelledby={`foot-col-${i}`}>
+            <span class="foot-title" id={`foot-col-${i}`}>{col.title}</span>
+            {col.links.map(([href, label]) => <a href={href}>{label}</a>)}
+          </nav>
+        ))}
+      </div>
+    </footer>
+    <script is:inline>
+      // 配色の切り替え: OS に合わせる → ライト → ダーク の順。選んだものはこのブラウザに覚える
+      (() => {
+        const btn = document.querySelector("[data-theme-toggle]");
+        if (!btn) return;
+        const names = JSON.parse(btn.dataset.names);
+        const labelOf = (n) => btn.dataset.label.replace("%s", n);
+        const show = () => {
+          const t = document.documentElement.dataset.theme ?? "auto";
+          btn.dataset.state = t;
+          btn.setAttribute("aria-label", labelOf(names[t]));
+        };
+        show();
+        btn.addEventListener("click", () => {
+          const now = document.documentElement.dataset.theme ?? "auto";
+          const next = now === "auto" ? "light" : now === "light" ? "dark" : "auto";
+          if (next === "auto") delete document.documentElement.dataset.theme;
+          else document.documentElement.dataset.theme = next;
+          try { next === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", next); } catch {}
+          show();
+        });
+      })();
+      // コードのコピーと言語ラベル: 本文のコードの塊にヘッダーとコピーボタンを付ける。横に送れる塊と表は、キーボードでも送れるようにする
+      (() => {
+        const en = document.documentElement.lang === "en";
+        const words = en ? { copy: "Copy", copied: "Copied", failed: "Couldn't copy", scroll: "Scrollable content" } : { copy: "コピー", copied: "コピーしました", failed: "コピーできませんでした", scroll: "横にスクロールできる内容" };
+        const langNames = {
+          bash: "Terminal", sh: "Terminal", shell: "Terminal", zsh: "Terminal", powershell: "PowerShell",
+          json: "JSON", jsonc: "JSON",
+          js: "JavaScript", javascript: "JavaScript", cjs: "CommonJS", mjs: "JavaScript",
+          ts: "TypeScript", typescript: "TypeScript",
+          lim: ".lim",
+          yaml: "YAML", yml: "YAML",
+          html: "HTML", css: "CSS", xml: "XML", swift: "Swift", kotlin: "Kotlin", java: "Java",
+          md: "Markdown", markdown: "Markdown", diff: "Diff",
+        };
+        document.querySelectorAll("main pre").forEach((pre) => {
+          if (pre.closest("[data-no-copy]")) return;
+          const wrap = document.createElement("div");
+          wrap.className = "code-wrap";
+          pre.replaceWith(wrap);
+          const rawLang = (pre.getAttribute("data-language") || "").toLowerCase();
+          const label = langNames[rawLang] || "";
+          const head = document.createElement("div");
+          head.className = "code-head";
+          if (label) {
+            const tag = document.createElement("span");
+            tag.className = "code-lang";
+            tag.textContent = label;
+            head.append(tag);
+          }
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "copy-btn";
+          b.textContent = words.copy;
+          b.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ""));
+              b.textContent = words.copied;
+            } catch {
+              b.textContent = words.failed;
+            }
+            setTimeout(() => (b.textContent = words.copy), 1600);
+          });
+          head.append(b);
+          wrap.append(head, pre);
+        });
+        const scrollable = () => document.querySelectorAll("main pre, main .table-scroll, main .table-wrap, main .prose table").forEach((el) => {
+          if (el.scrollWidth > el.clientWidth + 1) {
+            el.tabIndex = 0;
+            if (!el.hasAttribute("aria-label") && el.tagName !== "TABLE") el.setAttribute("aria-label", words.scroll);
+          } else if (el.tabIndex === 0) el.removeAttribute("tabindex");
+        });
+        // 幅を測るとその場で組版が走るので、最初の描画を済ませてから測る
+        requestAnimationFrame(() => setTimeout(scrollable));
+        addEventListener("resize", scrollable);
+      })();
+      // 左の一覧（components/SideNav.astro）は、狭い画面では畳み、広い画面ではいつも開く
+      (() => {
+        const narrow = matchMedia("(max-width: 860px)");
+        const sync = () => document.querySelectorAll("details[data-side]").forEach((d) => (d.open = !narrow.matches));
+        sync();
+        narrow.addEventListener("change", sync);
+      })();
+      // 上の帯のメニュー（狭い画面）: Esc、外を押す、項目を押す、戻るで開き直したとき、広い画面になったときに閉じる
+      (() => {
+        const menu = document.querySelector(".nav-menu");
+        if (!menu) return;
+        const close = (focus) => {
+          if (!menu.open) return;
+          menu.open = false;
+          if (focus) menu.querySelector("summary").focus();
+        };
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) close(true); });
+        document.addEventListener("click", (e) => { if (!menu.contains(e.target)) close(false); });
+        menu.querySelector("nav").addEventListener("click", (e) => { if (e.target.closest("a")) close(false); });
+        addEventListener("pageshow", () => close(false));
+        matchMedia("(min-width: 1140px)").addEventListener("change", (e) => { if (e.matches) close(false); });
+      })();
+      // トップページのヘッダー: 冒頭では透明、舞台の上では暗いガラス、舞台を抜けたらページの配色に合わせたガラスに切り替える
+      (() => {
+        const head = document.querySelector(".site-head.on-stage");
+        const sentinel = document.querySelector("[data-head-sentinel]");
+        const stage = document.querySelector("[data-stage]");
+        if (!head || !("IntersectionObserver" in window)) return;
+        if (sentinel) {
+          new IntersectionObserver(
+            ([e]) => head.classList.toggle("is-scrolled", !e.isIntersecting),
+            { threshold: 0 },
+          ).observe(sentinel);
+        }
+        if (stage) {
+          new IntersectionObserver(
+            ([e]) => head.classList.toggle("past-stage", !e.isIntersecting),
+            { rootMargin: "-68px 0px 0px 0px", threshold: 0 },
+          ).observe(stage);
+        }
+      })();
+    </script>
+  </body>
+</html>

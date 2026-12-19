@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "invariant.local_approval": {
+      "verifier_files": {
+        "packages/studio/test/ai-first-use-e2e.test.ts": {
+          "content_hash": "cfb824aedc36a8d6178ae47c2a8199cb8ca735d4b944e5d97527fef389a0c607"
+        },
+        "packages/studio/test/ai-local.test.ts": {
+          "content_hash": "3607b58c43699814b9e86f5aec80379e60ac65900094b3c366df0e9ae98d5494"
+        },
+        "packages/studio/test/routines.test.ts": {
+          "content_hash": "f6cc8ba93fe0be5735426c2651571969dc47834b63369d82591142c7f70d51b2"
+        }
+      }
+    },
+    "invariant.preserve_edits": {
+      "verifier_files": {
+        "packages/studio/test/save-integrity.test.ts": {
+          "content_hash": "8880de1b58ead875aa6258d022d0af213e9780e71d68574e58df8f8d8406797f"
+        },
+        "packages/studio/test/save-recovery-e2e.test.ts": {
+          "content_hash": "9f41fc29d4a61e3b0e173f1d8abe6063f0e0c2b07d0cacf8993daf680c71b3ca"
+        },
+        "packages/studio/test/workspace.test.ts": {
+          "content_hash": "c2568dd221661c2eceb03f09e4a1e297c54676039ff0b9e92c29bde24dc0dd18"
+        }
+      }
+    },
+    "operation.studio_server::review": {
+      "signatures": {
+        "packages::studio::src::server::ai-local::LocalAiAccess::allowed": {
+          "file": "packages/studio/src/server/ai-local.ts",
+          "signature_hash": "df31b833275b66db2c4c95bf81fe143030d8e3f3d6dc2635d3fe347bcbc1e3ed"
+        },
+        "packages::studio::src::server::routines::runner::RoutineRunner::review": {
+          "file": "packages/studio/src/server/routines/runner.ts",
+          "signature_hash": "eec5bc73acbc76da5be5c722d26974304477598f39157822061abb3ddbc41518"
+        }
+      }
+    },
+    "operation.studio_server::save": {
+      "signatures": {
+        "packages::studio::src::server::versions::keepVersion": {
+          "file": "packages/studio/src/server/versions.ts",
+          "signature_hash": "4b8d02fc6fe70b1f87b2f5af573249b2d87498fcd84c92ed4b7c073dfd42fcaa"
+        },
+        "packages::studio::src::server::versions::replaceFile": {
+          "file": "packages/studio/src/server/versions.ts",
+          "signature_hash": "e0c42f6445ea5c03340df356fbdae0043d172f62abe0c6fa6481ddb859d9e83a"
+        },
+        "packages::studio::src::server::workspace::StudioWorkspace::write": {
+          "file": "packages/studio/src/server/workspace.ts",
+          "signature_hash": "8795c62173a29fba95fbf30959aa8db389a3ecb3ee6f39f7d1b5f86bb84fb724"
+        }
+      }
+    }
+  }
+}

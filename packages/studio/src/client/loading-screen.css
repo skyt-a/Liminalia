@@ -1,0 +1,107 @@
+.studio-door {
+  --door-hi: #5b76f5;
+  --door-lo: #b878ae;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 64px;
+  height: 80px;
+  border: 1.5px solid rgb(91 118 245 / 0.42);
+  border-radius: 40px 40px 4px 4px;
+  background: linear-gradient(155deg, var(--door-hi), #8a77d2 52%, var(--door-lo));
+  box-shadow: 0 12px 34px -6px rgb(91 118 245 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.studio-door::before {
+  content: "";
+  position: absolute;
+  inset: 5px 5px 0;
+  border-radius: 35px 35px 2px 2px;
+  background: linear-gradient(155deg, #ffffff 10%, #f1eefc 92%);
+  clip-path: polygon(0 0, 62% 0, 58% 100%, 0 100%);
+  transform-origin: left center;
+  animation: studio-door-light 3.2s ease-in-out infinite alternate;
+}
+.studio-door::after {
+  content: "";
+  position: absolute;
+  inset: auto -43% -32% -43%;
+  height: 33%;
+  background: linear-gradient(180deg, rgb(138 119 210 / 0.24), transparent);
+  clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
+}
+.studio-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: #16172a;
+  background:
+    radial-gradient(ellipse at 18% 14%, rgb(91 118 245 / 0.18), transparent 56%),
+    radial-gradient(ellipse at 84% 18%, rgb(184 120 174 / 0.20), transparent 58%),
+    radial-gradient(ellipse at 50% 90%, rgb(138 119 210 / 0.12), transparent 56%),
+    linear-gradient(180deg, #ffffff 0%, #faf9fe 60%, #f4f2fb 100%);
+}
+.studio-splash::before {
+  content: "";
+  position: absolute;
+  width: min(72vw, 600px);
+  height: 70%;
+  inset: 15% 0 0;
+  margin-inline: auto;
+  border-inline: 1px solid rgb(91 118 245 / 0.14);
+  mask-image: linear-gradient(transparent, black 44%, black 56%, transparent);
+  pointer-events: none;
+}
+.studio-splash .studio-door { margin-bottom: 34px; }
+.studio-splash-brand { margin: 0; font: 700 clamp(25px, 5vw, 38px)/1.16 "Zen Old Mincho", Georgia, serif; }
+.studio-splash-stage { margin: 0; font-size: 14px; color: #565874; overflow-wrap: anywhere; }
+.studio-splash-stage::after {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 2px;
+  border-radius: 999px;
+  margin: 17px auto 0;
+  background: linear-gradient(90deg, transparent, #5b76f5, #b878ae, transparent);
+  animation: studio-door-light 2.1s ease-in-out infinite alternate;
+}
+.studio-splash:not([data-state="loading"]) .studio-door::before { animation: none; opacity: .78; }
+.studio-splash:not([data-state="loading"]) .studio-splash-stage::after { display: none; }
+.studio-splash[data-state="failed"] .studio-splash-stage { color: #dc2626; }
+
+:root.dark-theme .studio-door {
+  border-color: rgb(180 192 255 / 0.45);
+  box-shadow: 0 0 38px rgb(91 118 245 / 0.36), inset 0 0 18px rgb(184 120 174 / 0.24);
+}
+:root.dark-theme .studio-door::before {
+  background: linear-gradient(155deg, #e7e9ff 10%, #d8c8f5 92%);
+}
+:root.dark-theme .studio-splash {
+  color: #f4f3fc;
+  background:
+    radial-gradient(circle at 44% 23%, #859aff 0 1px, transparent 2px),
+    radial-gradient(circle at 63% 28%, #d494ca 0 1px, transparent 2px),
+    radial-gradient(circle at 34% 55%, #a5b4fc 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 62%, #c986be 0 1px, transparent 2px),
+    radial-gradient(ellipse at 22% 16%, rgb(91 118 245 / 0.24), transparent 56%),
+    radial-gradient(ellipse at 80% 20%, rgb(184 120 174 / 0.22), transparent 58%),
+    radial-gradient(ellipse at 50% 88%, rgb(138 119 210 / 0.14), transparent 56%),
+    #0c0d18;
+}
+:root.dark-theme .studio-splash::before {
+  border-inline-color: rgb(180 192 255 / 0.14);
+}
+:root.dark-theme .studio-splash-stage { color: #9fa0be; }
+:root.dark-theme .studio-splash[data-state="failed"] .studio-splash-stage { color: #fca5a5; }
+@keyframes studio-door-light {
+  from { opacity: .66; transform: scaleX(.88); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-door::before, .studio-splash-stage::after { animation: none; }
+}

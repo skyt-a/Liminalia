@@ -1,0 +1,91 @@
+---
+/** Ren'Py から移るの英語版（日本語版 pages/migrate/renpy.astro と同じ構成）。対照表は実際の出力のまま（例の文は英語にして変換し直した）。 */
+import MigratePage from "../../../components/MigratePage.astro";
+---
+<MigratePage lang="en" path="/migrate/renpy/" description="How to import Ren'Py .rpy files into Liminalia with lim import-renpy or Import text in Studio, a side-by-side table of Ren'Py and .lim, what can't be imported, and what to check after importing.">
+  <p>Ren'Py <code>.rpy</code> files can be imported by converting labels, dialogue, choices, conditional branches, variables, background and sprite display, and sound to <code>.lim</code>. Each <code>.rpy</code> file becomes one <code>.lim</code> file, and labels are shared across files.</p>
+
+  <h2 id="steps">How to import</h2>
+  <p>To turn a whole game into a new project, press New Project on the Studio start screen, choose A project from another tool, set the format to Ren'Py, and choose the game's folder to import from. Choosing a Ren'Py game folder with Open Project leads to the same form. The title, screen size and source language are read from the game, and "New game" starts at <code>label start</code>. With the command, it's <code>lim new my-game --from-renpy ../my_renpy_game</code>.</p>
+  <p>To bring a whole folder into a project you already have, use the command. Run it in the folder of the project you're importing into.</p>
+  <pre><code>{`lim import-renpy ../my_renpy_game/game/`}</code></pre>
+  <ul>
+    <li>The name in <code>define e = Character("Name")</code> is added to <code>cast.json</code> as a speaker.</li>
+    <li>People shown with <code>show</code> are added to <code>cast.json</code> as characters.</li>
+    <li>The images and sounds the script uses are copied from <code>game/images</code>, <code>game/audio</code> and so on to the project's <code>assets</code> (backgrounds to <code>backgrounds</code>, sprites to <code>characters</code>, music to <code>bgm</code> and sound effects to <code>se</code>). The report lists each Ren'Py name and where it was copied. To skip copying, add <code>--no-assets</code>.</li>
+    <li>Translations in <code>translate</code> blocks under <code>game/tl/</code> become translation files such as <code>lang/en.json</code>, and the language is added to <code>languages</code> in <code>liminalia.json</code>.</li>
+    <li>The results are written to <code>renpy-import-report.md</code> (in Japanese).</li>
+  </ul>
+  <p>For a single file, you can also use Import text in Studio (<a href="/en/migrate/#studio">Import in Studio</a>). Choose Ren'Py as the format, or drop the <code>.rpy</code> file in. In Studio, people shown with <code>show</code> aren't added automatically, so add the names shown in the right pane on the Characters screen.</p>
+
+  <h2 id="table">Side-by-side table</h2>
+  <p>These are real results of converting with <code>lim import-renpy</code>.</p>
+  <table>
+    <thead><tr><th>Ren'Py</th><th>.lim</th></tr></thead>
+    <tbody>
+      <tr><td><code>label start:</code></td><td><code># start</code></td></tr>
+      <tr><td><code>define a = Character("Akari")</code> and <code>a "Welcome back."</code></td><td><code>Akari "Welcome back."</code></td></tr>
+      <tr><td><code>"Outside the window, it was raining."</code></td><td><code>Outside the window, it was raining.</code></td></tr>
+      <tr><td><code>default trust = 0</code></td><td><code>game.trust</code> in <code>variables</code> in <code>liminalia.json</code></td></tr>
+      <tr><td><code>persistent.cleared</code></td><td><code>system.cleared</code></td></tr>
+      <tr><td><code>$ trust += 1</code></td><td><code>@set game.trust += 1</code></td></tr>
+      <tr><td><code>"Visit number [trust]."</code></td><td><code>{"Visit number {= game.trust}."}</code></td></tr>
+      <tr><td><code>scene bg room</code> and <code>with fade</code></td><td><code>@chara-hide-all</code> and <code>@bg "bg room.png" time=1s</code></td></tr>
+      <tr><td><code>show akari smile at left</code></td><td><code>@chara akari smile at=auto</code></td></tr>
+      <tr><td><code>hide akari</code></td><td><code>@chara-hide akari</code></td></tr>
+      <tr><td><code>play music "audio/main.ogg" fadein 1.0</code></td><td><code>@bgm main.ogg time=1s</code></td></tr>
+      <tr><td><code>play sound</code>, <code>voice</code>, <code>stop music fadeout 2.0</code></td><td><code>@se</code>, <code>@voice</code>, <code>@stop-bgm time=2s</code></td></tr>
+      <tr><td><code>pause 1.0</code>, <code>pause</code></td><td><code>@wait 1s</code>, <code>@wait-click</code></td></tr>
+      <tr><td><code>jump go</code>, <code>call memo</code></td><td><code>@jump #go</code>, <code>@call #memo</code></td></tr>
+      <tr><td><code>if</code>, <code>elif</code>, <code>else</code></td><td><code>@if</code>, <code>@elif</code>, <code>@else</code>, <code>@end</code></td></tr>
+      <tr><td><code>{"{b}"}</code>, <code>{"{i}"}</code>, <code>{"{w}"}</code> and <code>{"{nw}"}</code> in the text</td><td><code>{"{b …}"}</code>, <code>{"{i …}"}</code>, <code>{"{click}"}</code>, <code>{"{noclick}"}</code></td></tr>
+      <tr><td><code>return</code> in a label that isn't <code>call</code>ed</td><td>The end of the story (by default <code>@title-screen</code>, which returns to the title screen)</td></tr>
+    </tbody>
+  </table>
+  <p><code>menu:</code> becomes <code>@choice</code>. The question becomes a line with <code>{"{noclick}"}</code>, which shows the choices without waiting for a click, and what follows each choice goes into a new label.</p>
+  <div class="pair">
+    <figure>
+      <figcaption>Ren'Py</figcaption>
+      <pre><code>{`menu:
+    a "What should we do today?"
+    "Go out":
+        jump go
+    "Stay home" if trust > 0:
+        "We spent the day at home."`}</code></pre>
+    </figure>
+    <figure>
+      <figcaption>.lim</figcaption>
+      <pre><code>{`Akari "What should we do today?"{noclick}
+@choice
+  - Go out -> #go
+  - Stay home -> #start-c2 if=(game.trust > 0)
+@end
+
+# start-c2
+We spent the day at home.`}</code></pre>
+    </figure>
+  </div>
+  <p>Use <code>--end</code> to change what happens at the end of the story. Choose from <code>title</code> (the default), <code>stop</code> and <code>return</code>. The full list of conversions is in <a href="/en/docs/import/#ink-yarn-renpy-twine">Ren'Py import</a> in the technical docs.</p>
+
+  <h2 id="unsupported">What can't be imported, and what to use instead</h2>
+  <p>The following aren't converted. They're kept in the <code>.lim</code> as comment lines and listed in the report.</p>
+  <table>
+    <thead><tr><th>Ren'Py</th><th>What to use in Liminalia</th></tr></thead>
+    <tbody>
+      <tr><td><code>python:</code> blocks, and <code>$</code> lines that aren't assignments</td><td>Make project-specific behavior into plugin commands (<a href="/en/howto/plugin-command/">Make your first command</a>)</td></tr>
+      <tr><td><code>call screen</code>, <code>show screen</code></td><td>For screens where players choose something, use image choices in <code>@choice</code> or make them with a plugin</td></tr>
+      <tr><td><code>jump expression</code></td><td>Branch with <code>@if</code> for each destination and <code>@jump</code></td></tr>
+      <tr><td>Label parameters</td><td>Put the values in variables before <code>@call</code>, or make them parameters of a macro (<code>@define</code>)</td></tr>
+      <tr><td><code>in</code>, <code>//</code>, <code>**</code> and conditional expressions</td><td>Rewrite them as Liminalia expressions (<a href="/en/reference/functions/">list of functions</a>)</td></tr>
+    </tbody>
+  </table>
+  <p>Settings such as <code>define config.…</code>, ATL in <code>image</code>, <code>screen</code>, <code>transform</code>, <code>style</code> and <code>init python</code> aren't converted. Recreate the look in Game settings in Studio, and the effects with Liminalia commands.</p>
+
+  <h2 id="after">What to check after importing</h2>
+  <ul>
+    <li>Decide which file New Game starts from. The information section of the report shows which file has Ren'Py's <code>label start</code>, so set <code>entry</code> in <code>liminalia.json</code> to that file.</li>
+    <li>Match the image names. Backgrounds are referred to by their Ren'Py names, such as <code>bg room.png</code>, and sprites likewise, such as <code>akari smile.png</code>, so either put them under those names in <code>backgrounds</code> and <code>characters</code> in <code>assets</code>, or rename them.</li>
+    <li>Decide positions. <code>at left</code> and <code>at right</code> become <code>at=auto</code>, which lines up the sprites on screen. Once you've set positions on the Characters screen, you can rewrite them as <code>at=left</code> and so on.</li>
+    <li>Check for errors on the Check screen in Studio or with <code>lim check</code>, and check the flow with the all-routes test and test play.</li>
+  </ul>
+</MigratePage>

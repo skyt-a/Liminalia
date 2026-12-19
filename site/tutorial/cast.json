@@ -1,0 +1,122 @@
+{
+  "$schema": "https://liminalia.skyta.dev/schemas/cast.schema.json",
+  "speakers": [
+    "栞"
+  ],
+  "cast": {
+    "栞": {
+      "defaultAppearance": "default",
+      "appearances": {
+        "default": {
+          "variants": {
+            "normal": {
+              "image": "栞/normal.webp",
+              "frame": {
+                "width": 480,
+                "height": 720,
+                "positions": {
+                  "left": {
+                    "left": 80,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 400,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 720,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "smile": {
+              "image": "栞/smile.webp",
+              "frame": {
+                "width": 480,
+                "height": 720,
+                "positions": {
+                  "left": {
+                    "left": 80,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 400,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 720,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "surprised": {
+              "image": "栞/surprised.webp",
+              "frame": {
+                "width": 480,
+                "height": 720,
+                "positions": {
+                  "left": {
+                    "left": 80,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 400,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 720,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "think": {
+              "image": "栞/think.webp",
+              "frame": {
+                "width": 480,
+                "height": 720,
+                "positions": {
+                  "left": {
+                    "left": 80,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 400,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 720,
+                    "top": 0
+                  }
+                }
+              }
+            },
+            "trouble": {
+              "image": "栞/trouble.webp",
+              "frame": {
+                "width": 480,
+                "height": 720,
+                "positions": {
+                  "left": {
+                    "left": 80,
+                    "top": 0
+                  },
+                  "center": {
+                    "left": 400,
+                    "top": 0
+                  },
+                  "right": {
+                    "left": 720,
+                    "top": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

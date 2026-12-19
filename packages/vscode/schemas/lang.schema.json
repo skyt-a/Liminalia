@@ -1,0 +1,175 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "lang/<言語>.json（Liminalia の訳）",
+  "type": "object",
+  "properties": {
+    "language": {
+      "description": "言語コード（\"en\"、\"zh-Hans\" など）。",
+      "type": "string"
+    },
+    "speakers": {
+      "description": "話者名・表示名の翻訳マップ（原文の名前 → 訳名）。",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "lines": {
+      "description": "シナリオ本文、選択肢、コマンド、設定テキストの翻訳マップ（翻訳キー → エントリ）。",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "description": "原文テキスト（翻訳者への参照用およびキー算出元）。",
+            "type": "string"
+          },
+          "text": {
+            "description": "訳文テキスト。空文字の場合は原文を表示する。",
+            "type": "string"
+          },
+          "translatedFrom": {
+            "description": "翻訳時点の旧原文。固定行 ID（`#line:ID`）付きの行で、翻訳後に原文が変更された間のみ保持される（既存の訳文は引き続き表示される）。\nCSV / XLIFF エクスポートの `--changed` 対象になり、再翻訳をインポートすると消去される。",
+            "type": "string"
+          },
+          "speaker": {
+            "description": "話者名（翻訳者向けの参照情報。選択肢では \"choice\"）。",
+            "type": "string"
+          },
+          "note": {
+            "description": "テキストの出現箇所メモ（コマンドは \"@layer-text\" など、プロジェクト設定は \"extra.cg\" など。翻訳者向けの参照情報）。",
+            "type": "string"
+          },
+          "previous": {
+            "description": "原文変更前の旧原文と旧訳（text が未入力の間のみ保持され、翻訳者が差分を確認するために使う）。",
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "contexts": {
+            "description": "シーン（ラベル）別の訳文マップ（ラベル名 → 訳文）。同一原文が複数のラベル配下に出現する項目に生成される（最初のラベルより前や",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "stale": {
+      "description": "現在のシナリオから参照されなくなった退避済みの翻訳エントリ（不要なら削除可）。",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "description": "原文テキスト（翻訳者への参照用およびキー算出元）。",
+            "type": "string"
+          },
+          "text": {
+            "description": "訳文テキスト。空文字の場合は原文を表示する。",
+            "type": "string"
+          },
+          "translatedFrom": {
+            "description": "翻訳時点の旧原文。固定行 ID（`#line:ID`）付きの行で、翻訳後に原文が変更された間のみ保持される（既存の訳文は引き続き表示される）。\nCSV / XLIFF エクスポートの `--changed` 対象になり、再翻訳をインポートすると消去される。",
+            "type": "string"
+          },
+          "speaker": {
+            "description": "話者名（翻訳者向けの参照情報。選択肢では \"choice\"）。",
+            "type": "string"
+          },
+          "note": {
+            "description": "テキストの出現箇所メモ（コマンドは \"@layer-text\" など、プロジェクト設定は \"extra.cg\" など。翻訳者向けの参照情報）。",
+            "type": "string"
+          },
+          "previous": {
+            "description": "原文変更前の旧原文と旧訳（text が未入力の間のみ保持され、翻訳者が差分を確認するために使う）。",
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "contexts": {
+            "description": "シーン（ラベル）別の訳文マップ（ラベル名 → 訳文）。同一原文が複数のラベル配下に出現する項目に生成される（最初のラベルより前や",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ui": {
+      "description": "システム UI 文言の翻訳マップ（\"title.start\" などのキー → 訳文文字列または英語原文付きオブジェクト）。\n日本語と英語以外の言語では `lim i18n` が英語原文付きエントリを出力し、訳文が空の場合は英語文言にフォールバックする。",
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "description": "英語の原文（標準 UI の strings-en.ts で定義された文言）。",
+                "type": "string"
+              },
+              "text": {
+                "description": "訳文。空文字の場合は英語の原文を表示する。",
+                "type": "string"
+              },
+              "translatedFrom": {
+                "description": "翻訳時点の英語原文（エンジン更新で英語原文が変更された期間のみ保持される。訳文は引き続き使用され、再翻訳時にクリアされる）。",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "$schema": {
+      "type": "string",
+      "description": "この Schema の場所（エディタの補完と説明に使う）"
+    }
+  },
+  "required": [
+    "language"
+  ],
+  "additionalProperties": false
+}

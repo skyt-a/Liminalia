@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="ページが見つかりません" noindex description="お探しのページは見つかりませんでした。URL が変更されたか、削除された可能性があります。トップページ、サイト内検索、技術資料から探せます。">
+  <div class="wrap page">
+    <h1 class="page-title">ページが見つかりません</h1>
+    <p class="lead">URL が変更されたか、削除された可能性があります。サイト内検索または下のリンクから探してください。</p>
+    <p class="btns"><a class="btn primary" href="/search/">サイト内を検索</a><a class="btn" href="/">トップへ</a></p>
+    <ul class="entries">
+      <li><a href="/tutorial/">チュートリアル</a></li>
+      <li><a href="/guide/">Studio ガイド</a></li>
+      <li><a href="/reference/">コマンドリファレンス</a></li>
+      <li><a href="/docs/">仕様と技術資料</a></li>
+    </ul>
+  </div>
+</Base>
+<style>
+  .btns { margin-top: 28px; }
+  .entries { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 32px 0 0; padding: 0; }
+  .entries a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); color: var(--ink); font-size: var(--fs-s); font-weight: 500; text-decoration: none; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .entries a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  @media (pointer: coarse) { .entries a { min-height: 44px; } }
+</style>

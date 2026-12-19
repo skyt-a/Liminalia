@@ -1,0 +1,268 @@
+---
+/**
+ * サイト内検索。索引は書き出しのあとに scripts/search-index.mjs が dist/search/index.json に作り、
+ * 探す中身は src/scripts/search-core.ts。?q= で開くと、その言葉で探した結果を出す。
+ * astro dev では索引が無いので、その旨を出す（試すときは、書き出したサイトから作った索引を public/search/index.json に置く）。
+ * キーボード: 入力欄で ↓ か Enter を押すと結果へ、結果の中は ↑ ↓ で移り、Esc か一番上で ↑ を押すと入力欄に戻る。
+ */
+import Base from "../layouts/Base.astro";
+import type { Lang } from "../i18n/ui";
+interface Props { lang?: Lang }
+const { lang = "ja" } = Astro.props;
+const en = lang === "en";
+const T = en
+  ? { title: "Search", desc: "Search the whole Liminalia site in English: the tutorial, the Studio guide, how-to guides, the reference and the technical docs.", lead: "Search the tutorial, the Studio guide, the how-to guides, the command reference and the technical docs together. To look up a command by name, the", leadLink: "command reference", placeholder: "choice, fade, @bg", aria: "Search this site", emptyBefore: "No pages match “", emptyAfter: "”.", emptyHelp: "Try a shorter word or a different phrase. When you enter several words separated by spaces, only pages that contain all of them are shown.", clear: "Clear the search", missing: "The search index isn't here yet. It is available on a site built with pnpm run build.", failed: "Couldn't load the search index. Please reload the page.", results: "Search results", action: "/en/search/", index: "/en/search/index.json" }
+  : { title: "サイト内検索", desc: "Liminalia のサイト全体（チュートリアル、ガイド、リファレンス、仕様と技術資料）を検索します。", lead: "チュートリアル、ガイド、コマンドリファレンス、仕様と技術資料をまとめて検索できます。コマンド名から引く場合は", leadLink: "コマンドリファレンス", placeholder: "選択肢、フェードイン、@bg など", aria: "サイト内を検索", emptyBefore: "「", emptyAfter: "」に該当するページはありません。", emptyHelp: "キーワードを短くするか、別の表現で検索してください。空白区切りで複数語を入力すると、すべてを含むページのみ表示されます。", clear: "検索をクリア", missing: "検索インデックスがまだありません。pnpm run build でビルドしたサイトで利用できます。", failed: "検索インデックスを読み込めませんでした。ページを再読み込みしてください。", results: "検索結果", action: "/search/", index: "/search/index.json" };
+---
+<Base title={T.title} current={T.action} noindex description={T.desc} lang={lang}>
+  <div class="wrap page">
+    <h1 class="page-title">{T.title}</h1>
+    <p class="lead">{T.lead}{en ? <> <a href="/en/reference/">{T.leadLink}</a> search is faster.</> : <><a href="/reference/">{T.leadLink}</a>の検索が速いです。</>}</p>
+    <form class="search-form" action={T.action} method="get" role="search" data-index={T.index}>
+      <label class="search-field">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" /></svg>
+        <input type="search" name="q" autofocus autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder={T.placeholder} aria-label={T.aria} aria-describedby="search-status" aria-controls="search-results" />
+      </label>
+    </form>
+    <p class="search-status" id="search-status" aria-live="polite"></p>
+    <div class="search-empty" hidden>
+      <p class="search-empty-title">{T.emptyBefore}<span data-q></span>{T.emptyAfter}</p>
+      <p>{T.emptyHelp}{en ? <> Commands can also be found in the <a href="/en/reference/">command reference</a>.</> : <>コマンドは<a href="/reference/">コマンドリファレンス</a>でも探せます。</>}</p>
+      <p><button type="button" class="btn" data-clear>{T.clear}</button></p>
+    </div>
+    <p class="search-missing" hidden>{T.missing}</p>
+    <p class="search-failed" hidden>{T.failed}</p>
+    <ol class="search-results" id="search-results" aria-label={T.results}></ol>
+    <p class="search-more" hidden><button type="button" class="btn"></button></p>
+  </div>
+</Base>
+<script>
+  import { parseQuery, prepare, search, type Excerpt, type Hit, type Page, type RawIndex } from "../scripts/search-core";
+
+  const PAGE_SIZE = 20;
+  const form = document.querySelector<HTMLFormElement>(".search-form")!;
+  const input = form.querySelector<HTMLInputElement>("input")!;
+  const status = document.querySelector<HTMLElement>(".search-status")!;
+  const empty = document.querySelector<HTMLElement>(".search-empty")!;
+  const missing = document.querySelector<HTMLElement>(".search-missing")!;
+  const failed = document.querySelector<HTMLElement>(".search-failed")!;
+  const list = document.querySelector<HTMLOListElement>(".search-results")!;
+  const more = document.querySelector<HTMLElement>(".search-more")!;
+  const moreButton = more.querySelector("button")!;
+
+  let pages: Page[] | null = null;
+  let hits: Hit[] = [];
+  let shown = 0;
+
+  // 索引はページを開いたらすぐ読み始める（このページでしか読まない）
+  const EN = document.documentElement.lang === "en";
+  const ready = fetch(form.dataset.index ?? "/search/index.json")
+    .then((res) => {
+      if (res.status === 404) throw Object.assign(new Error("missing"), { missing: true });
+      if (!res.ok) throw new Error(String(res.status));
+      return res.json() as Promise<RawIndex>;
+    })
+    .then((raw) => {
+      pages = prepare(raw);
+    })
+    .catch((e: { missing?: boolean }) => {
+      (e?.missing ? missing : failed).hidden = false;
+      status.textContent = "";
+    });
+
+  const excerptNode = (ex: Excerpt, cls: string): HTMLElement => {
+    const el = document.createElement("span");
+    el.className = cls;
+    let at = 0;
+    const put = (s: string) => s && el.append(s);
+    if (ex.head) put("…");
+    for (const [a, b] of ex.marks) {
+      put(ex.text.slice(at, a));
+      const m = document.createElement("mark");
+      m.textContent = ex.text.slice(a, b);
+      el.append(m);
+      at = b;
+    }
+    put(ex.text.slice(at));
+    if (ex.tail) put("…");
+    return el;
+  };
+
+  const span = (cls: string, text: string): HTMLElement => {
+    const el = document.createElement("span");
+    el.className = cls;
+    el.textContent = text;
+    return el;
+  };
+
+  const hitNode = (hit: Hit): HTMLLIElement => {
+    const li = document.createElement("li");
+    li.className = "hit";
+    const a = document.createElement("a");
+    a.className = "hit-main";
+    a.href = hit.page.url;
+    if (hit.page.category) a.append(span("hit-path", hit.page.category));
+    a.append(span("hit-title", hit.page.title));
+    if (hit.excerpt.text) a.append(excerptNode(hit.excerpt, "hit-text"));
+    li.append(a);
+    if (hit.subs.length) {
+      const ul = document.createElement("ul");
+      ul.className = "hit-subs";
+      for (const sub of hit.subs) {
+        const sli = document.createElement("li");
+        const sa = document.createElement("a");
+        sa.href = `${hit.page.url}#${encodeURIComponent(sub.section.id)}`;
+        sa.append(span("hit-sub-title", sub.section.heading));
+        if (sub.excerpt.text) sa.append(excerptNode(sub.excerpt, "hit-text"));
+        sli.append(sa);
+        ul.append(sli);
+      }
+      li.append(ul);
+    }
+    return li;
+  };
+
+  const showMore = () => {
+    const next = hits.slice(shown, shown + PAGE_SIZE);
+    list.append(...next.map(hitNode));
+    shown += next.length;
+    const rest = hits.length - shown;
+    more.hidden = rest <= 0;
+    moreButton.textContent = EN ? `Show more (${rest} left)` : `さらに表示（残り ${rest} 件）`;
+  };
+
+  let lastQuery: string | null = null;
+  const run = () => {
+    const q = input.value.trim();
+    // 開き直したり戻ったりしても同じ結果になるように、言葉をアドレスに残す
+    const url = q ? `${location.pathname}?q=${encodeURIComponent(q)}` : location.pathname;
+    if (url !== location.pathname + location.search) history.replaceState(history.state, "", url);
+    if (!pages) {
+      if (q && missing.hidden && failed.hidden) status.textContent = EN ? "Loading the search index" : "検索インデックスを読み込んでいます";
+      return;
+    }
+    if (q === lastQuery) return;
+    lastQuery = q;
+    const terms = parseQuery(q);
+    hits = terms.length ? search(pages, terms) : [];
+    list.replaceChildren();
+    shown = 0;
+    showMore();
+    status.textContent = terms.length ? (EN ? `${hits.length} ${hits.length === 1 ? "result" : "results"}` : `${hits.length} 件`) : "";
+    empty.hidden = !terms.length || hits.length > 0;
+    empty.querySelector("[data-q]")!.textContent = q;
+  };
+
+  let timer = 0;
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(run, 60);
+  };
+  // 変換中（IME）は探さず、確定してから探す
+  input.addEventListener("input", (e) => {
+    if (!(e as InputEvent).isComposing) schedule();
+  });
+  input.addEventListener("compositionend", schedule);
+  // Enter で結果の先頭へ移る（もう一度 Enter で開く。スマホではキーボードが閉じて結果が見える）
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    clearTimeout(timer);
+    run();
+    focusLink(0);
+  });
+
+  moreButton.addEventListener("click", () => {
+    const first = shown;
+    showMore();
+    // 足した最初の結果へ移る（キーボードで押したときに、続きから読めるように）
+    list.children[first]?.querySelector("a")?.focus();
+  });
+  empty.querySelector("[data-clear]")!.addEventListener("click", () => {
+    input.value = "";
+    run();
+    input.focus();
+  });
+
+  // 結果の中の移動: 結果のリンクと「さらに表示」を順に並べ、↑ ↓ で移る
+  const targets = () => [...list.querySelectorAll<HTMLAnchorElement>("a"), ...(more.hidden ? [] : [moreButton])];
+  function focusLink(i: number) {
+    const all = targets();
+    const el = all[Math.max(0, Math.min(i, all.length - 1))];
+    if (el) el.focus();
+  }
+  // 入力欄に戻すときは、続けて打てるように文字の終わりに置く
+  const focusInput = () => {
+    input.focus();
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" || e.isComposing) return;
+    clearTimeout(timer);
+    run();
+    if (!targets().length) return;
+    e.preventDefault();
+    focusLink(0);
+  });
+  const onResultKey = (e: KeyboardEvent) => {
+    const all = targets();
+    const i = all.indexOf(document.activeElement as HTMLAnchorElement);
+    if (i < 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      focusLink(i + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (i === 0) focusInput();
+      else focusLink(i - 1);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      focusInput();
+    } else if ((e.key.length === 1 || e.key === "Backspace") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // 結果の上で文字を打ったら、入力欄に戻してそのまま入れる
+      focusInput();
+    }
+  };
+  list.addEventListener("keydown", onResultKey);
+  more.addEventListener("keydown", onResultKey);
+
+  const initial = new URLSearchParams(location.search).get("q");
+  if (initial) input.value = initial;
+  ready.then(() => {
+    lastQuery = null;
+    run();
+  });
+</script>
+<style>
+  .search-form { max-width: 820px; margin-top: 28px; }
+  .search-field { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 22px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--card-shadow); color: var(--sub); transition: border-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .search-field:hover { border-color: var(--fill); } }
+  .search-field:focus-within { border-color: var(--fill); box-shadow: 0 0 0 1px var(--fill), var(--card-shadow); }
+  .search-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-m); }
+  .search-field input::placeholder { color: var(--sub); opacity: 1; }
+  .search-field input::-webkit-search-cancel-button { cursor: pointer; }
+  .search-status { min-height: 1.8em; margin: 10px 0 20px; font: 13px var(--mono); color: var(--sub); font-variant-numeric: tabular-nums; }
+  .search-empty, .search-missing, .search-failed { max-width: 44em; padding: 28px 32px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); }
+  .search-missing, .search-failed { color: var(--sub); }
+  .search-empty-title { font-weight: 700; overflow-wrap: anywhere; }
+  .search-empty p + p { margin-top: 8px; color: var(--sub); }
+  .search-empty .btn { margin-top: 12px; }
+
+  .search-results { max-width: 820px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .search-results :global(.hit) { padding: 16px 20px; border-radius: var(--r-box); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .search-results :global(.hit:hover) { border-color: var(--fill); background: var(--bg2); box-shadow: var(--card-shadow); }
+    .search-results :global(a:hover .hit-title), .search-results :global(a:hover .hit-sub-title) { color: var(--acc); }
+  }
+  .search-results :global(a) { display: flex; flex-direction: column; min-width: 0; padding: 4px 0; border-radius: var(--r-part); color: var(--ink); text-decoration: none; line-height: 1.6; overflow-wrap: anywhere; }
+  .search-results :global(a:focus-visible) { outline-offset: 4px; border-radius: var(--r-part); }
+  .search-results :global(.hit-path) { font-size: 13px; color: var(--acc); font-weight: 500; }
+  .search-results :global(.hit-title) { font-weight: 700; font-size: 17px; }
+  .search-results :global(.hit-text) { margin-top: 4px; color: var(--sub); font-size: 14px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .search-results :global(.hit-subs) { list-style: none; margin: 10px 0 0 12px; padding: 8px 0 0 14px; border-left: var(--line) solid var(--hair); display: flex; flex-direction: column; gap: 6px; }
+  .search-results :global(.hit-subs a) { padding-block: 2px; }
+  .search-results :global(.hit-sub-title) { font-size: var(--fs-s); font-weight: 700; }
+  .search-results :global(.hit-subs .hit-text) { font-size: 13px; -webkit-line-clamp: 2; }
+  .search-results :global(mark) { padding: 0 3px; background: var(--tint); color: var(--acc); border-radius: var(--r-text); font-weight: 700; }
+  .search-more { margin-top: 24px; }
+</style>

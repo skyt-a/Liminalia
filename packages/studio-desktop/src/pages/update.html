@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-en="App Update">アプリの更新</title>
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body class="update">
+    <main class="panel form update-panel">
+      <h1 id="heading"></h1>
+      <p class="hint" id="versions"></p>
+      <section class="update-notes-box" id="notes-box" hidden>
+        <span class="label" data-en="What's new">変更点</span>
+        <p class="update-notes" id="notes"></p>
+      </section>
+      <div class="update-progress" id="progress" hidden>
+        <progress id="bar"></progress>
+        <span class="hint" id="progress-text" role="status"></span>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <p class="where" id="where" hidden></p>
+      <div class="buttons">
+        <button type="button" id="later"></button>
+        <button type="button" id="cancel" hidden data-en="Stop">中止</button>
+        <button type="button" id="reveal" hidden></button>
+        <button type="button" class="primary" id="start"></button>
+      </div>
+    </main>
+    <script src="update.js"></script>
+  </body>
+</html>

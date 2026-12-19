@@ -1,0 +1,38 @@
+// ひな形の物語「星を待つ丘」の冒頭です。書き換えて「はじめから」を押すと、書いた内容をテストプレイできます。
+
+# start
+@bg hill_dusk.webp time=1s
+@bgm quiet_night.wav volume=60 time=2s
+　坂をのぼりきった先に、小さな天文台がある。
+　今夜は百年に一度の{r 流星群|りゅうせいぐん}が来るらしい。
+@chara アカリ normal at=center time=400ms
+アカリ「着いた……っ。この坂、こんなに長かったっけ」
+@se chime.wav
+　扉につるされた小さな鈴が、風もないのにちりんと鳴った。
+@chara アカリ surprised at=left time=300ms
+@chara ソウ normal at=right time=400ms
+ソウ「……お客さんか。めずらしいな」
+
+@choice
+- 流れ星を見に来ました -> #star
+- 道に迷ってしまって -> #lost
+@end
+
+# star
+@chara アカリ smile at=left
+アカリ「流れ星を見に来ました。ここなら、よく見えると思って」
+@chara ソウ smile at=right
+ソウ「それなら、まだ早い。本番は夜がもっと深くなってからだ」
+@jump #night
+
+# lost
+@chara アカリ normal at=left
+アカリ「ええと……道に迷ってしまって」
+ソウ「この丘で迷う人は、たいてい星を見に来た人だよ」
+
+# night
+@chara-hide-all time=500ms
+@bg hill_night.webp time=1500ms
+　日が落ちると、丘の上はすっかり星の天井になった。
+@chara ソウ normal at=center time=400ms
+ソウ「さて。待つあいだ、何をしていようか」

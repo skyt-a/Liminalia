@@ -1,0 +1,148 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="よくある質問" description="Liminalia の料金、他エンジンとの違い、AI の利用、対応環境、ゲームの配布についてよくある質問にお答えします。">
+  <div class="wrap page">
+    <h1 class="page-title">よくある質問</h1>
+    <nav class="faq-nav" aria-label="質問の分類">
+      <a href="#about-title">Liminalia について</a>
+      <a href="#ai-title">AI の利用</a>
+      <a href="#env-title">対応環境と書き出し</a>
+      <a href="#help-title">困ったとき</a>
+    </nav>
+
+    <section class="faq-group" aria-labelledby="about-title">
+      <h2 id="about-title" class="section-title">Liminalia について</h2>
+
+      <div class="qa" id="vs-tyrano">
+        <h3>TyranoScript との違いは何ですか</h3>
+        <p>シナリオの記述形式が異なります。Liminalia の <code>.lim</code> は 1 行ごとにクリックで進む行単位の形式で、台詞と話者名を同じ行に書きます。コマンドのパラメータには時間や色などの型があり、テストプレイの前に該当行と修正案を確認できます。</p>
+        <p>TyranoScript のプロジェクト（<code>.ks</code>）は <code>.lim</code> へインポートでき、<code>lim backport</code> による <code>.ks</code> への書き戻しにも対応しています（Liminalia 固有のコマンドや演出は書き戻せません）。</p>
+        <p class="more-link"><a href="/migrate/tyrano/">TyranoScript から移行する</a></p>
+      </div>
+
+      <div class="qa" id="vs-renpy">
+        <h3>Ren'Py との違いは何ですか</h3>
+        <p>Ren'Py はシナリオの中に Python を書けるエンジンです。Liminalia のシナリオにはプログラムを書かず、プロジェクト固有の処理はプラグインのコマンドとして追加します。シナリオは Studio のプレビューで画面を確認しながら書けます。</p>
+        <p>Ren'Py の <code>.rpy</code> はインポートできます。</p>
+        <p class="more-link"><a href="/migrate/renpy/">Ren'Py から移行する</a></p>
+      </div>
+
+      <div class="qa" id="price">
+        <h3>料金はかかりますか</h3>
+        <p>かかりません。Liminalia Studio、コマンドラインの <code>lim</code>、VS Code の拡張機能はどれも無料です。作ったゲームを販売しても使用料はかかりません。</p>
+        <p><a href="https://github.com/skyt-a/Liminalia">ソースリポジトリ</a>の自作コードは MIT ライセンスです。書き出したゲームには同梱のライセンス文書を残してください。作品のソース公開は不要です。外部サービスの利用には別途料金がかかる場合があります。</p>
+        <p class="more-link"><a href="/license/">ライセンスと利用条件</a></p>
+      </div>
+
+      <div class="qa" id="watermark">
+        <h3>書き出したゲームに透かしや広告は入りますか</h3>
+        <p>入りません。Liminalia のロゴを表示する起動画面もありません。起動時に自分のロゴや注意書きを表示したい場合は、<code>liminalia.json</code> の <code>ui.splash</code> に設定します。</p>
+        <p class="more-link"><a href="/docs/player/#editions-packs">注意書き、表現の切り替え、エディション</a></p>
+      </div>
+
+      <div class="qa" id="adult">
+        <h3>成人向けの作品を作って売れますか</h3>
+        <p>はい。販売する場合は、法律とストアのルールに従ってください。Steam と DLsite は成人向け作品を扱いますが、Google Play と App Store は性的な内容のアプリを扱いません。</p>
+        <p>エディション機能を使うと、同じプロジェクトから成人向け版と全年齢版を作れます。全年齢版に含めたくない素材が入っていた場合に、書き出しを止める設定もできます。</p>
+        <p class="more-link"><a href="/license/#adult">ライセンスと利用条件の「商用利用と成人向けの作品」</a></p>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="ai-title">
+      <h2 id="ai-title" class="section-title">AI の利用</h2>
+
+      <div class="qa" id="ai-required">
+        <h3>AI を使わないと作れませんか</h3>
+        <p>いいえ。Studio や <code>lim</code> でシナリオの編集、テストプレイ、書き出しができます。Studio 設定の「AI を使う」をオフにすると、AI の操作を非表示にできます。</p>
+        <p>AI を使いたい場合は、<code>lim mcp</code> で Claude や Codex を接続できます。Studio から直接相談や依頼を送る場合は、手元にインストールした対応エージェントを選びます。</p>
+        <p class="more-link"><a href="/howto/ai-connect/">AI アシスタントをつなぐ</a></p>
+      </div>
+
+      <div class="qa" id="ai-sell">
+        <h3>AI を使った作品を売れますか</h3>
+        <p>Liminalia の利用条件は、AI を使った作品にも同じように適用されます。販売前に、利用した AI サービスの規約と販売先のルールを確認してください。</p>
+        <h4>ストアごとの申告</h4>
+        <ul>
+          <li>Steam は、ゲームに入れた AI の生成物を、Steamworks のコンテンツ調査票で申告するよう求めています（<a href="https://partner.steamgames.com/doc/gettingstarted/contentsurvey">コンテンツ調査票</a>）。</li>
+          <li>DLsite は、作品の登録時に「AI生成作品」か「AI一部利用」を選び、作品の紹介文に AI を使った範囲を書くよう求めています。「AI生成作品」は AI 生成の売り場で販売します（<a href="https://info.eisys.co.jp/dlsite/4628201220b668fe">DLsite のお知らせ</a>）。</li>
+          <li>itch.io は、作品の編集画面の「Generative AI disclosure」で、AI を使ったかどうかと、使った範囲（画像、音、文章、コード）を選ぶ欄を用意しています（<a href="https://itch.io/t/4309690/generative-ai-disclosure-tagging">itch.io のお知らせ</a>）。</li>
+        </ul>
+        <p>ストアのルールは変わることがあるので、登録する前にそれぞれの最新の案内を確認してください。</p>
+        <h4>サンプル素材を使う場合</h4>
+        <p>テンプレートとチュートリアルの画像は AI で生成しています。そのまま配布する場合も、販売先のルールに従って申告してください（<a href="/license/#samples">テンプレートとサンプル素材</a>）。</p>
+        <p>AI 生成画像を使わずに始めるには、Studio で「空のプロジェクト」を選びます（CLI では <code>lim new --blank</code>）。素材がそろうまでは、「素材」画面の「仮の素材を作る」で単色の背景と仮の立ち絵を作れます。AI を使わずに絵や音を作ったゲームは、<a href="/showcase/">作品紹介</a>で遊べます。</p>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="env-title">
+      <h2 id="env-title" class="section-title">対応環境と書き出し</h2>
+
+      <div class="qa" id="os">
+        <h3>どの OS で動きますか</h3>
+        <p>Liminalia Studio は Mac（Apple Silicon と Intel）と Windows で動きます。ブラウザ版は PC 版の Chrome と Edge に対応します。<code>lim</code> は Node.js（22.23.4 以上の 22 系、24.22.1 以上の 24 系、26.12.1 以上）が動く環境で使えます。iOS 向けの書き出しには Mac と Xcode が必要です。</p>
+        <p class="more-link"><a href="/download/">ダウンロード</a></p>
+      </div>
+
+      <div class="qa" id="smartphone">
+        <h3>スマートフォンで作れますか</h3>
+        <p>はい。Mac の Studio でプロジェクトを開き、「スマホと接続」から「接続を開始」を選びます。同じ Wi-Fi に接続したスマートフォンで QR コードを読み取ると、ブラウザで編集できます。</p>
+        <p>編集中は Mac と Studio を起動したままにしてください。変更は Mac のプロジェクトに直接保存されます。通信は暗号化されないため、信頼できるネットワークでお使いください。</p>
+        <p class="more-link"><a href="/docs/studio/#browser-mobile">スマホから接続する手順</a></p>
+      </div>
+
+      <div class="qa" id="export-targets">
+        <h3>どこに向けて書き出せますか</h3>
+        <p>ブラウザ、Mac、Windows、Linux、Android、iOS です。Steam、Google Play、App Store、itch.io へ配信するためのファイルも作れます。</p>
+        <p class="more-link"><a href="/platforms/">書き出し先とストア</a></p>
+      </div>
+
+      <div class="qa" id="languages">
+        <h3>日本語以外の言語で作れますか</h3>
+        <p>はい。原文を変えずにシナリオの翻訳を追加できます。プレイヤーはコンフィグで言語を選べます。</p>
+        <p>セーブやロードなどのシステム画面と Studio は、日本語と英語に対応しています。ゲームのシステム画面に別の言語を追加するには、翻訳ファイルを使います。</p>
+        <p class="more-link"><a href="/howto/translate/">翻訳して多言語にする</a></p>
+      </div>
+
+      <div class="qa" id="saves">
+        <h3>セーブデータはどこに保存されますか</h3>
+        <p>ブラウザ版は IndexedDB、Android 版と iOS 版はアプリ内、デスクトップ版は既定で OS の標準フォルダに保存します。</p>
+        <p class="more-link"><a href="/platforms/#saves">OS ごとの保存先とポータブル設定</a></p>
+      </div>
+    </section>
+
+    <section class="faq-group" aria-labelledby="help-title">
+      <h2 id="help-title" class="section-title">困ったとき</h2>
+
+      <div class="qa" id="bug">
+        <h3>不具合はどこに報告すればよいですか</h3>
+        <p>Studio の「ヘルプ」から「問題を報告…」を開くか、X の <a href="https://x.com/skyt_a">@skyt_a</a> にお知らせください。OS、Studio のバージョン、起きたことと再現手順を添えてください。</p>
+      </div>
+
+      <div class="qa" id="words">
+        <h3>画面やドキュメントの用語が分かりません</h3>
+        <p><a href="/glossary/">用語集</a>に、ラベル、シーン、差分、エディションなどの意味をまとめています。</p>
+      </div>
+    </section>
+  </div>
+</Base>
+<style>
+  .faq-nav { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top, 0px)); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; padding: 12px 0; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border-bottom: var(--line) solid var(--hair); }
+  .faq-nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); color: var(--ink); font-size: var(--fs-s); font-weight: 500; text-decoration: none; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .faq-nav a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  @media (pointer: coarse) { .faq-nav a { min-height: 44px; } }
+  @media (prefers-reduced-motion: no-preference) { :global(html:has(.faq-nav)) { scroll-behavior: smooth; } }
+
+  .faq-group { margin-top: 68px; max-width: 860px; scroll-margin-top: calc(var(--head-h) + 76px); }
+  .qa { margin-top: 14px; padding: 22px 26px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); scroll-margin-top: calc(var(--head-h) + 76px); }
+  .faq-group .section-title + .qa { margin-top: 22px; }
+  .qa h3 { font-size: 18px; font-weight: 700; line-height: 1.55; }
+  .qa h4 { margin-top: 16px; font-size: var(--fs-s); font-weight: 700; color: var(--ink); }
+  .qa p, .qa ul { margin-top: 8px; color: var(--sub); line-height: 1.8; }
+  .qa ul { padding-left: 1.4em; }
+  .qa li { margin: 4px 0; }
+  .qa .more-link { margin-top: 12px; }
+  .qa .more-link a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; font-size: var(--fs-s); }
+  @media (max-width: 860px), (pointer: coarse) { .qa .more-link a { min-height: 44px; } }
+  @media (max-width: 640px) { .qa { padding: 18px 20px; } }
+</style>

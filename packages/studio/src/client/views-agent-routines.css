@@ -1,0 +1,72 @@
+/* 定期実行画面（agent-routines-view.tsx、チェック画面内のサブタブ）。左にルーチン一覧、中央にスケジュール・指示編集、右に最新実行結果を配置 */
+.routines-body { position: relative; flex: 1; display: grid; --routines-list: 272px; --routines-result: 460px; grid-template-columns: var(--routines-list) minmax(0, 1fr) var(--routines-result); gap: var(--pane-gap); min-height: 0; background: transparent; }
+.check-surface.has-ai .routines-body { --routines-list: 220px; --routines-result: 360px; }
+.routines-body > .splitter-left { left: var(--routines-list); }
+.routines-body > .splitter-right { right: var(--routines-result); }
+.routines-list { display: flex; flex-direction: column; min-width: 0; padding: 10px 0; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); box-shadow: var(--shadow-pane); overflow: auto; }
+.routines-mid { min-width: 0; overflow: auto; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); box-shadow: var(--shadow-pane); }
+.routines-edit { display: flex; flex-direction: column; gap: 12px; padding: 20px 28px 32px; }
+.routines-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.routines-head .spacer, .routines-fields .spacer, .routines-row .spacer, .routines-result-head .spacer, .routines-actions .spacer, .routines-run .spacer { flex: 1; }
+.routines-head input.routines-title { flex: 1 1 12em; min-width: 0; padding: 2px 0; border: 0; border-bottom: var(--line) solid transparent; border-radius: 0; background: transparent; font-family: var(--display); font-size: var(--fs-l); font-weight: 700; line-height: 1.4; color: var(--ink); }
+.routines-head input.routines-title:hover { border-bottom-color: var(--ln2); }
+.routines-head input.routines-title:focus, .routines-head input.routines-title:focus-visible { outline: none; border-bottom-color: var(--cue-focus); }
+.routines-run-now { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); font-size: var(--fs-s); white-space: nowrap; }
+.routines-run-now .icon, .routines-fix-all .icon { width: 14px; height: 14px; }
+/* 右ペイン: 実行結果ヘッダー（実行時刻と「N 件を AI で修正」一括ボタン） */
+.routines-result { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: var(--line) solid var(--ln2); border-radius: var(--r-pane); background: var(--glass-pane); -webkit-backdrop-filter: var(--blur-pane); backdrop-filter: var(--blur-pane); box-shadow: var(--shadow-pane); overflow: hidden; }
+.routines-result-head { display: flex; align-items: center; gap: 8px; flex: none; height: calc(48px * var(--zoom)); padding: 0 12px 0 16px; border-bottom: var(--line) solid var(--ln); }
+.routines-result-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.routines-fix-all { display: inline-flex; align-items: center; gap: 6px; height: calc(28px * var(--zoom)); border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); font-size: var(--fs-s); white-space: nowrap; }
+.routines-fix-all:hover { background: var(--ac-soft); border-color: var(--ac-solid); }
+
+/* 有効・無効トグルスイッチ */
+.routines-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-m); color: var(--ink); cursor: pointer; }
+.routines-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.routines-track { position: relative; flex: none; width: 30px; height: 18px; border: var(--line) solid var(--ln2); border-radius: 999px; background: var(--bg3); }
+.routines-track::after { content: ""; position: absolute; top: 1px; left: 1px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg1); }
+.routines-switch input:checked + .routines-track { border-color: var(--ac-solid); background: var(--ac-solid); }
+.routines-switch input:checked + .routines-track::after { transform: translateX(12px); }
+.routines-switch input:focus-visible + .routines-track { outline: 2px solid var(--cue-focus); outline-offset: 2px; }
+
+/* 中央ペイン: スケジュール・実行内容・通知条件・履歴カード */
+.routines-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg1); }
+.routines-card h3 { margin: 0; font-size: var(--fs-m); font-weight: 700; color: var(--ink); }
+.routines-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.routines-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.routines-field select, .routines-field input { min-width: 100px; }
+.routines-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.routines-check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-m); color: var(--ink); }
+.routines-check input { margin: 0; accent-color: var(--ac-solid); }
+.routines-options { display: flex; flex-wrap: wrap; gap: 12px; padding-left: 26px; }
+.routines-agent { max-width: 220px; }
+.routines-agent-pick { display: inline-flex; align-items: center; gap: 6px; }
+.routines-readonly .icon { width: 14px; height: 14px; }
+.routines-history .routines-run { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 6px 8px; border: var(--line) solid transparent; border-radius: var(--r-m); background: transparent; text-align: left; font-weight: 400; color: var(--ink); }
+.routines-history .routines-run:hover { background: var(--bg2); }
+.routines-history .routines-run.on { border-color: var(--ac-line); background: var(--ac-soft); }
+.routines-run-at { min-width: 110px; }
+
+/* 指摘重要度および実行ステータスのピルバッジ */
+.routines-pill { display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--bg3); font-size: var(--fs-s); line-height: 20px; color: var(--ink2); white-space: nowrap; }
+.routines-pill.is-warn { background: var(--warn-wash); color: var(--warn); }
+.routines-pill.is-ac { background: var(--ac-soft); color: var(--ac); }
+.routines-pill.is-ok { background: var(--ok-wash); color: var(--ok); }
+.routines-pill.is-bad { background: var(--mark-wash); color: var(--mark); }
+
+/* 右ペイン: 検出された指摘カード一覧 */
+.routines-findings { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 14px 16px 24px; overflow: auto; }
+.routines-counts { gap: 6px; }
+.routines-finding { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: var(--line) solid var(--ln); border-radius: var(--r-l); background: var(--bg0); }
+.routines-finding.is-ignored { opacity: 0.7; }
+.routines-finding-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.routines-place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); color: var(--ink2); }
+.routines-quote { padding: 8px 10px; border: var(--line) solid var(--ln); border-radius: var(--r-m); background: var(--bg0); font-size: var(--fs-m); line-height: 1.7; overflow-wrap: anywhere; }
+.routines-speaker { margin-right: 6px; }
+.routines-text { font-size: var(--fs-m); line-height: 1.6; overflow-wrap: anywhere; }
+.routines-detail { overflow-wrap: anywhere; }
+.routines-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.routines-actions > button { height: calc(28px * var(--zoom)); font-size: var(--fs-s); white-space: nowrap; }
+.routines-actions button { height: calc(26px * var(--zoom)); font-size: var(--fs-s); }
+.routines-show-ignored { align-self: flex-start; font-size: var(--fs-s); }
+.routines-skipped { padding: 6px 10px; border: var(--line) dashed var(--warn-solid); border-radius: var(--r-m); color: var(--warn); }

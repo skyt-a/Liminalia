@@ -1,0 +1,51 @@
+# Cloudflare の静的配信のヘッダー（dist/ の直下に写る）。
+# 名前に中身の鍵が付くファイルは変わらないので一年持たせ、写真や案内のゲームの素材は一日ごとに確認させる。
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/play/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/try/play/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-ref/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial-ch01/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial-ch02/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial-ch03/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial-ch04/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial-ch05/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial-ch06/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+/play-tutorial-ch07/engine/*
+  Cache-Control: public, max-age=31536000, immutable
+# 遊べるゲームの頁（iframe で開く）は書き換えさせない。Cloudflare の解析は no-transform の応答には足されない
+# （足されると、ゲームの CSP がその読み込みを止めてコンソールにエラーが出る）
+/play*
+  Cache-Control: no-transform
+/try/play/*
+  Cache-Control: no-transform
+/video/*
+  Cache-Control: public, max-age=604800
+/shots/*
+  Cache-Control: public, max-age=86400
+/brand/*
+  Cache-Control: public, max-age=604800
+# Markdown 版（AI 向け）は HTML のページを正本として示し、検索結果に二重に載らないようにする
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+  Link: <https://liminalia.skyta.dev/:splat/>; rel="canonical"
+  X-Robots-Tag: noindex
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+/en/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/en/llms-full.txt
+  Content-Type: text/plain; charset=utf-8

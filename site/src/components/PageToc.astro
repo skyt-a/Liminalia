@@ -1,0 +1,71 @@
+---
+/**
+ * このページの目次（h2 と h3）。aside は広い画面の右の列、inline は右の列の無い画面で本文の頭に畳んで出す。
+ * h2 が 3 つ未満のページには出さない（Doc.astro の列の数も同じ条件）。
+ * aside は、読んでいる見出しの項目に aria-current を付ける（スクロールに合わせて替える）。
+ */
+import { UI, type Lang } from "../i18n/ui";
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+  variant: "aside" | "inline";
+  lang?: Lang;
+  /** 出すかどうか（書かなければ h2 が 3 つ以上のとき。章ごとに分けた資料の章のページは h3 だけでも出す） */
+  show?: boolean;
+}
+const { headings, variant, lang = "ja", show: showProp } = Astro.props;
+const label = UI[lang].toc;
+// 右の列の見出しは短く
+const title = lang === "en" ? "On this page" : "このページ";
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const show = (showProp ?? items.filter((h) => h.depth === 2).length >= 3) && items.length > 0;
+---
+{show && variant === "aside" && (
+  <aside class="toc-aside" data-search-ignore>
+    <nav class="page-toc" aria-label={label} data-toc-follow>
+      <p class="page-toc-title">{title}</p>
+      <ol>{items.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+    </nav>
+  </aside>
+)}
+{show && variant === "inline" && (
+  <details class="toc-inline" data-search-ignore>
+    <summary>{label}</summary>
+    <nav class="page-toc" aria-label={label}>
+      <ol>{items.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+    </nav>
+  </details>
+)}
+<script>
+  // 読んでいる見出し: 画面の上から 3 割の線より上にある、最後の見出し
+  document.querySelectorAll<HTMLElement>("[data-toc-follow]").forEach((toc) => {
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let current: HTMLAnchorElement | null = null;
+    let queued = false;
+    const update = () => {
+      queued = false;
+      // 列が隠れているあいだは測らない
+      if (toc.offsetParent === null) return;
+      const line = innerHeight * 0.3;
+      let at = -1;
+      targets.forEach((t, i) => {
+        if (t && t.getBoundingClientRect().top <= line) at = i;
+      });
+      // ページの終わりまで送ったら、最後の見出し
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) at = targets.length - 1;
+      const next = links[at] ?? null;
+      if (next === current) return;
+      current?.removeAttribute("aria-current");
+      next?.setAttribute("aria-current", "location");
+      current = next;
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    update();
+  });
+</script>

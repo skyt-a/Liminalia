@@ -1,0 +1,17 @@
+---
+import Base from "../../layouts/Base.astro";
+const target = "/guide/#howto-title";
+---
+<Base title="やりたいこと別" current="/guide/" noindex description="やりたいこと別の手順はガイドページへ統合しました。">
+  <div class="wrap page">
+    <h1 class="page-title">ガイドへ移動します</h1>
+    <p class="lead">やりたいこと別の手順はガイドページにまとめました。自動で移動しない場合は下のリンクを開いてください。</p>
+    <p class="btns"><a class="btn primary" href={target}>ガイド（やりたいこと別）を開く</a></p>
+  </div>
+  <script is:inline define:vars={{ target }}>
+    location.replace(target);
+  </script>
+</Base>
+<style>
+  .btns { margin-top: 24px; }
+</style>

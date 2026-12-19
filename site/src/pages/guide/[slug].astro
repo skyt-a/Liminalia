@@ -1,0 +1,13 @@
+---
+import { render } from "astro:content";
+import Chapter from "../../layouts/Chapter.astro";
+import { chapters } from "../../data/chapters";
+
+export async function getStaticPaths() {
+  const list = await chapters("guide");
+  return list.map((c) => ({ params: { slug: c.slug }, props: { list, slug: c.slug } }));
+}
+const { list, slug } = Astro.props;
+const { Content, headings } = await render(list.find((c) => c.slug === slug)!.entry);
+---
+<Chapter section="guide" list={list} current={slug} headings={headings}><Content /></Chapter>

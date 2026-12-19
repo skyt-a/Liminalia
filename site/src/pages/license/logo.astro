@@ -1,0 +1,51 @@
+---
+import Base from "../../layouts/Base.astro";
+
+const files = [
+  { name: "明るい背景用", svg: "/brand/made-with-liminalia.svg", png: "/brand/made-with-liminalia.png", dark: false },
+  { name: "暗い背景用", svg: "/brand/made-with-liminalia-dark.svg", png: "/brand/made-with-liminalia-dark.png", dark: true },
+];
+---
+<Base title="Made with Liminalia のロゴ" description="Liminalia で作ったゲームのスタッフロール、説明書、ストアのページに使える「Made with Liminalia」のロゴ。明るい背景用と暗い背景用の 2 種類を SVG と PNG で配布しています。利用ガイドラインも掲載しています。">
+  <div class="wrap page">
+    <article class="prose">
+      <nav class="crumbs" aria-label="パンくずリスト"><a href="/license/">ライセンスと利用条件</a></nav>
+      <h1>Made with Liminalia のロゴ</h1>
+      <p>Liminalia で作ったゲームのスタッフロール、説明書、ストアのページ、紹介サイトに使えるロゴです。使うかどうかは任意です（<a href="/license/#credit">クレジット表記</a>）。</p>
+
+      <h2>ファイル</h2>
+      <div class="logos">
+        {files.map((f) => (
+          <figure class:list={["logo-item", f.dark && "on-dark"]}>
+            <img src={f.png} alt="Made with Liminalia のロゴ" width="414" height="136" />
+            <figcaption>
+              {f.name}
+              <span class="dl"><a href={f.svg} download>SVG</a><a href={f.png} download>PNG（828×272）</a></span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+
+      <h2>使い方のルール</h2>
+      <ul>
+        <li>ロゴの形、色、文字の並びを変えないでください。大きさは縦横の比を保ったまま変えられます。</li>
+        <li>まわりに、ロゴの高さの 4 分の 1 ほどの余白を取ってください。</li>
+        <li>ゲームの画面やスクリーンショットの上に置くときは、背景色に合うほうを選んでください。</li>
+        <li>作品が提供者の公式の作品や、提供者が推薦する作品であるかのように見える使い方はしないでください。</li>
+        <li>ロゴを、作品のクレジット以外で、製品名やサービス名、会社名の一部に使うことはできません。</li>
+      </ul>
+      <p>ほかの使い方をしたいときは、<a href="/license/#law">お問い合わせ</a>の宛先にご相談ください。</p>
+    </article>
+  </div>
+</Base>
+<style>
+  .logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 16px; }
+  .logo-item { margin: 0; padding: 24px; border: var(--line) solid var(--hair); border-radius: var(--r-box); background: #f8fafd; }
+  .logo-item.on-dark { background: #060913; border-color: rgba(226, 232, 240, 0.16); }
+  .prose .logo-item img { margin: 0; border: 0; border-radius: 0; background: none; filter: none; width: 100%; height: auto; }
+  .logo-item figcaption { margin-top: 16px; color: #475569; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .logo-item.on-dark figcaption { color: #94a3b8; }
+  .dl { display: flex; gap: 16px; }
+  .logo-item a { color: var(--acc); }
+  .logo-item.on-dark a { color: #93c5fd; }
+</style>

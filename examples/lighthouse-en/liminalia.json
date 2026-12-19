@@ -1,0 +1,23 @@
+{
+  "id": "lighthouse_en",
+  "title": "The Last Night at the Lighthouse",
+  "version": "1.0.0",
+  "format": 4,
+  "entry": "start",
+  "titleScreen": true,
+  "screen": {
+    "width": 1280,
+    "height": 720
+  },
+  "build": {
+    "icon": "icon.png"
+  },
+  "languages": [
+    "en"
+  ],
+  "ui": {
+    "title": {
+      "background": "cape_dusk.png"
+    }
+  }
+}

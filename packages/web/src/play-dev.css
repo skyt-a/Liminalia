@@ -1,0 +1,337 @@
+/* エンジン既定の CSS は @layer liminalia に格納する（プロジェクト側のカスタム CSS から詳細度競合なしで上書き可能にする）。 */
+@layer liminalia {
+/*
+ * テストプレイ用の開発支援オーバーレイ（play-dev.ts、開発サーバー限定）。カスタムシステム画面のプロジェクトでも視認できるようプロジェクト側の配色変数に依存しない。
+ * 右上のエントリ・メニュー・コメント追加カードはダークサーフェス＋0.5px ボーダー（14px / 12px）で構成し、システム画面（z-index: 10）より背面に配置する。
+ */
+.lm-play-dev {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 9;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  font: 400 14px/1.6 system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  color: #eeeef0;
+}
+
+/* 右上の行位置インジケータおよび立ち絵調整リンクの下段に配置する場合のオフセット */
+.lm-play-dev.is-below {
+  top: 64px;
+}
+
+.lm-play-dev button {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* トリガーボタンとドロップダウンメニューの縦列コンテナ（コメントカードの右側） */
+.lm-play-dev-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+/* トリガーボタン・メニュー・コメントカード共通のダークサーフェス */
+.lm-play-dev-entry,
+.lm-play-dev-menu,
+.lm-play-dev-card {
+  color: #eeeef0;
+  background: rgb(18 17 19 / 0.86);
+  border: 0.5px solid rgb(255 255 255 / 0.28);
+  border-radius: 10px;
+}
+
+.lm-play-dev-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.lm-play-dev-entry:hover,
+.lm-play-dev-entry:focus-visible,
+.lm-play-dev-entry[aria-expanded="true"] {
+  border-color: rgb(255 255 255 / 0.5);
+  outline: none;
+}
+
+.lm-play-dev-entry svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lm-play-dev-count.is-warning {
+  color: #f0c674;
+}
+
+.lm-play-dev-count.is-error {
+  color: #f28b82;
+}
+
+.lm-play-dev-menu {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 4px;
+}
+
+.lm-play-dev-menu > button,
+.lm-play-dev-problems button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  text-align: left;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.lm-play-dev-menu button:hover,
+.lm-play-dev-menu button:focus-visible,
+.lm-play-dev-menu > button[aria-current="true"] {
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+  outline: none;
+}
+
+/* メニュー項目右端のショートカットキー表記 */
+.lm-play-dev-keys {
+  margin-left: auto;
+  font-size: 12px;
+  color: #b5b2bc;
+}
+
+.lm-play-dev-problems {
+  margin: 4px 0 0;
+  padding: 4px 0 0;
+  list-style: none;
+  border-top: 0.5px solid rgb(255 255 255 / 0.28);
+}
+
+.lm-play-dev-problems button {
+  align-items: baseline;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.lm-play-dev-where {
+  flex: none;
+  color: #b5b2bc;
+}
+
+.lm-play-dev-problems .is-error .lm-play-dev-where {
+  color: #f28b82;
+}
+
+.lm-play-dev-problems .is-warning .lm-play-dev-where {
+  color: #f0c674;
+}
+
+/* シナリオ行へのコメント追加カード */
+.lm-play-dev-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 360px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.lm-play-dev-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lm-play-dev-pin {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  font: 700 12px/1 system-ui, sans-serif;
+  color: #fff;
+  background: #6e56cf;
+  border: 1.5px solid #fff;
+  border-radius: 50% 50% 50% 2px;
+  box-sizing: border-box;
+}
+
+.lm-play-dev-card-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lm-play-dev-sub {
+  font-size: 12px;
+  color: #b5b2bc;
+}
+
+/* 「スクリーンショットを添付」トグルボタン（OFF 時は取り消し線を表示） */
+.lm-play-dev .lm-play-dev-shot {
+  padding: 0;
+  font-size: 12px;
+  color: #b5b2bc;
+  background: transparent;
+  border: 0;
+}
+
+.lm-play-dev-shot[aria-checked="false"] {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.lm-play-dev-shot:hover,
+.lm-play-dev-shot:focus-visible {
+  color: #fff;
+  outline: none;
+}
+
+.lm-play-dev-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 10px;
+  font: inherit;
+  line-height: 1.7;
+  color: #eeeef0;
+  background: rgb(255 255 255 / 0.06);
+  border: 0.5px solid rgb(255 255 255 / 0.28);
+  border-radius: 8px;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.lm-play-dev-input:focus-visible {
+  border-color: rgb(255 255 255 / 0.6);
+  outline: none;
+}
+
+.lm-play-dev-input::placeholder {
+  color: #b5b2bc;
+}
+
+.lm-play-dev-note {
+  margin: 0;
+  font-size: 12px;
+  color: #f28b82;
+}
+
+.lm-play-dev-card-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lm-play-dev-card-acts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  background: transparent;
+  border: 0.5px solid rgb(255 255 255 / 0.36);
+  border-radius: 8px;
+}
+
+.lm-play-dev-card-acts button.is-primary {
+  font-weight: 700;
+  color: #fff;
+  background: #6e56cf;
+  border-color: #6e56cf;
+}
+
+.lm-play-dev-card-acts button.is-ghost {
+  color: #b5b2bc;
+  border-color: transparent;
+}
+
+.lm-play-dev-card-acts button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.lm-play-dev-card-acts button:focus-visible {
+  outline: 1.5px solid #aa99ec;
+  outline-offset: 1px;
+}
+
+.lm-play-dev-card-acts kbd {
+  padding: 1px 6px;
+  font: 400 12px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color: #fff;
+  border: 0.5px solid rgb(255 255 255 / 0.5);
+  border-radius: 4px;
+}
+
+.lm-play-dev-spacer {
+  flex: 1;
+}
+
+.lm-play-dev [hidden] {
+  display: none;
+}
+
+/* ステージ上部中央の通知バナー（シナリオ更新通知や Studio 未起動警告用。.lm-update と同配置） */
+.lm-play-dev-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 20px;
+  font: 16px var(--lm-ui-font, sans-serif);
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #ecebe6;
+  background: rgba(10, 12, 18, 0.92);
+  border: 0.5px solid rgba(255, 255, 255, 0.24);
+}
+
+.lm-play-dev-banner button {
+  padding: 4px 14px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0.5px solid rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+}
+
+.lm-play-dev-banner button.is-primary {
+  border-color: #a9bfd2;
+}
+}

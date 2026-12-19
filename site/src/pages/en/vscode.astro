@@ -1,0 +1,80 @@
+---
+/**
+ * VS Code の拡張機能の英語版（日本語版 pages/vscode.astro と同じ構成と見た目）。拡張機能の命令の名前は packages/vscode/package.nls.json の英語に合わせる。
+ * 日本語版と違う所（packages/vscode と docs/vscode.md で確かめた今の動き）:
+ * - ここからテストプレイは、カーソルの行を実行する直前の状態（前のシーンの変数も）から始める（始められない行だけ、シーンの頭から変数を初期値にして早送り）
+ * - シーンの名前の変更は、訳の鍵、ボイスの番号の固定、レビューのコメントも付け替える
+ * - 構文チェックの指摘の文は、VS Code が英語でも日本語のまま（英語になるのは命令の名前、Quick Fix、断り、補完と説明のコマンドの説明）
+ */
+import Base from "../../layouts/Base.astro";
+---
+<Base title="VS Code extension" lang="en" description="A VS Code extension for writing Liminalia scenarios (.lim): highlighting, syntax check, completion, hovers, go to definition, formatting, Quick Fix, scene renaming and Play from Here. Available on the VS Code Marketplace and Open VSX.">
+  <div class="wrap page">
+    <article class="prose vscode">
+      <h1>VS Code extension</h1>
+      <p class="lead">An extension for writing <code>.lim</code> scenarios in VS Code. You get the same syntax check and completion as in Studio, in the editor you already use. It also works in editors that load VS Code extensions, such as Cursor.</p>
+      <div class="vscode-cta">
+        <p class="btns">
+          <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=liminalia.liminalia">VS Code Marketplace</a>
+          <a class="btn soft" href="https://open-vsx.org/extension/liminalia/liminalia">Open VSX</a>
+        </p>
+        <p class="status">Extension ID: <code>liminalia.liminalia</code></p>
+      </div>
+
+      <h2 id="features">What it does</h2>
+      <table>
+        <thead><tr><th>Feature</th><th>Details</th></tr></thead>
+        <tbody>
+          <tr><td>Highlighting</td><td>Colors labels, commands and parameters, comments, dialogue speakers, in-text notation such as ruby (small reading aids above Japanese characters), and choice lines</td></tr>
+          <tr><td>Syntax check</td><td>Runs the same checks as <code>lim check</code> as you type. Open files are checked with their unsaved contents. Problems in <code>cast.json</code>, <code>liminalia.json</code> and translation files appear in those files too</td></tr>
+          <tr><td>Completion</td><td>Suggests command names after <code>@</code>; parameter names and values that fit their type (characters, sprite sets, variants, positions, asset files and so on); jump targets; speaker names at the start of a line; and in-text notation after <code>{"{"}</code></td></tr>
+          <tr><td>Hovers</td><td>Hover over a command name to see its summary, an example and a table of its parameters</td></tr>
+          <tr><td>Go to definition</td><td>Goes from a jump target, a <code>@use</code> file or a macro call to its definition (F12)</td></tr>
+          <tr><td>Outline</td><td>Lists labels and macros</td></tr>
+          <tr><td>Folding</td><td>Folds from <code>@if</code>, <code>@choice</code> and <code>@define</code> to <code>@end</code></td></tr>
+          <tr><td>Formatting</td><td>“Format Document” (⇧⌥F) tidies command lines the same way as <code>lim fmt</code>. The text is left as it is</td></tr>
+          <tr><td>Quick Fix</td><td>Press ⌘. to fix problems that come with a suggested fix, such as a misspelled name. The fixes are the same as in Studio</td></tr>
+          <tr><td>Scene renaming</td><td>Press F2 on a label or a jump target to rename the scene. References in other files and the start position in <code>liminalia.json</code> are updated along with it</td></tr>
+          <tr><td>Play from Here</td><td>Opens the game in your browser, starting from the state just before the cursor line runs, like Play from Here in Studio (⌘⌥P, or Ctrl+Alt+P on Windows and Linux)</td></tr>
+        </tbody>
+      </table>
+      <p>The extension's commands, Quick Fix and notices, and the command descriptions in completion and hovers, follow VS Code's display language: Japanese or English. The syntax check's error and warning messages are in Japanese for now.</p>
+
+      <h2 id="example">An example as you type</h2>
+      <p>Type <code>@chara</code>, and the project's characters are suggested for the parameter. Pick a character, and that character's variants are suggested next.</p>
+      <pre><code>{`# morning
+@bg hill_morning.webp time=1s
+@chara Akari smlie at=left
+Akari "Good morning. You're up early today."
+@choice
+  - Go out together -> #walk
+  - Stay in bed -> #morning
+@end`}</code></pre>
+      <p>In this example, the variant name is misspelled as <code>smlie</code> instead of <code>smile</code>. That line gets a squiggly underline, with an error saying that Akari's <code>default</code> sprite set has no variant <code>smlie</code>, and a suggested fix: did you mean <code>smile</code>? The extension also points out that there's no label <code>#walk</code> in this file for the jump target.</p>
+
+      <h2 id="install">Installing</h2>
+      <p>Search for “Liminalia” in the Extensions view in VS Code to install it (<a href="https://marketplace.visualstudio.com/items?itemName=liminalia.liminalia">VS Code Marketplace</a>). Compatible editors such as Cursor and VSCodium install from <a href="https://open-vsx.org/extension/liminalia/liminalia">Open VSX</a>.</p>
+      <ol>
+        <li>Once installed, open the project folder that contains <code>liminalia.json</code>, then open a <code>.lim</code> file.</li>
+      </ol>
+      <p>You can also install from the <code>.vsix</code> file distributed on <a href="https://github.com/skyt-a/liminalia-releases/releases/latest">GitHub Releases</a>. In the VS Code Command Palette, choose “Extensions: Install from VSIX...” and select the downloaded <code>.vsix</code> file (follow the same steps to update over an older version).</p>
+
+      <h2 id="notes">Things to keep in mind</h2>
+      <ul>
+        <li>Commands added by the project's plugins are covered by the syntax check and completion too. In untrusted folders and in projects outside the workspace folders, plugin code doesn't run, and only the built-in and standard commands are checked.</li>
+        <li>Play from Here uses the Studio that has the project open (the Studio app or <code>lim studio</code>). If none is open, choose to open it in the Studio app or click “Start lim studio” to start it in a terminal and wait for it. For lines it can't start from, such as lines inside a macro, it starts at the top of the scene with variables at their initial values and skips ahead to the cursor line.</li>
+        <li>Settings, <code>cast.json</code> and plugins are reloaded automatically when you change them. If they don't reload properly, use “Liminalia: Restart Language Server” in the Command Palette. The reason appears under “Liminalia” in the Output panel.</li>
+        <li>Scene renaming also updates translation keys, locked voice numbers and review comments, the same way renaming a scene in Studio does.</li>
+      </ul>
+      <p>How the extension works and how to build it are covered in <a href="/en/docs/vscode/">VS Code extension</a> in the technical docs.</p>
+    </article>
+  </div>
+</Base>
+<style>
+  .vscode { max-width: 840px; }
+  .vscode h1 { margin-bottom: 0; }
+  .vscode-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 24px; padding: 18px 22px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--card-shadow); }
+  .vscode-cta .btns { margin: 0; }
+  .vscode .status { margin: 0; font-size: 14px; color: var(--sub); }
+  .vscode td:first-child { white-space: nowrap; font-weight: 700; }
+</style>

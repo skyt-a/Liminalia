@@ -1,0 +1,314 @@
+---
+/** ダウンロードの英語版（日本語版 pages/download.astro と同じ構成と見た目）。 */
+import Base from "../../layouts/Base.astro";
+import { setupPrompt } from "../../data/setup";
+import { RELEASES, studioDownload, studioVersion } from "../../data/version";
+const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").replace(/\/$/, ""), "en");
+---
+<Base title="Download" current="/en/download/" lang="en" description={`Liminalia Studio ${studioVersion} (beta) is available for Mac and Windows, free of charge, along with a browser edition and automated setup via AI agents.`}>
+  <div class="wrap page dl-page">
+    <h1 class="page-title">Download</h1>
+    <p class="lead">The Liminalia Studio beta is free to use. Please review the <a href="/en/license/">license and terms</a> before downloading.</p>
+
+    <div class="dl-firstview">
+      <section class="dl-card" aria-labelledby="get-title">
+        <h2 id="get-title" class="dl-card-title">Install the desktop app</h2>
+        <p class="btns" data-studio-version={studioVersion}>
+          <a class="btn primary" data-platform="mac-arm64" href={studioDownload("mac-arm64.dmg")}>Mac (Apple silicon)</a>
+          <a class="btn" data-platform="mac-x64" href={studioDownload("mac-x64.dmg")}>Mac (Intel)</a>
+          <a class="btn" data-platform="windows-x64" href={studioDownload("windows-x64-Setup.exe")}>Windows</a>
+        </p>
+        <p class="note">Version {studioVersion} (beta). Zip archives and previous versions are on the <a href={`${RELEASES}/releases`}>releases page</a>. The Mac beta isn't notarized and the Windows beta isn't signed; if a warning appears, see <a href="#open-title">first launch instructions</a>.</p>
+
+        <div class="web-box">
+          <div class="web-row">
+            <h3 class="web-title">Use without installing</h3>
+            <a class="btn soft web-btn" href="https://liminalia-studio.skyta.dev/app/">Open browser version</a>
+          </div>
+          <details class="web-details">
+            <summary>Browser requirements and limitations</summary>
+            <div class="web-details-body">
+              <p>Open a local project folder directly in Chrome or Edge on desktop, edit scripts, and export for browsers. Project files never leave your computer.</p>
+              <ul class="limits">
+                <li>Opening local folders requires desktop Chrome or Edge (smartphones, Safari, and Firefox are not supported).</li>
+                <li>Exports browser ZIPs only. Use the desktop app or <code>lim</code> for Mac, Windows, and mobile builds, encryption, asset compression, add-on packs, or custom screen JavaScript.</li>
+                <li>Working with AI, AI test play, adding official plugins, phone connection, and LAN test play are desktop-only features.</li>
+                <li>Project plugins run only after you grant permission.</li>
+              </ul>
+              <p class="web-more">For details, see <a href="/en/docs/studio/#browser-mobile">Open a folder in a PC browser</a>.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="dl-card ai-setup" id="ai-setup" aria-labelledby="ai-title">
+        <h2 id="ai-title" class="dl-card-title">Set up with AI</h2>
+        <p class="ai-lead">Paste this prompt into a command-capable AI agent such as Claude Code or Codex to automatically install Liminalia Studio and register its MCP server.</p>
+        <pre>{prompt}</pre>
+        <p class="note">Full instructions are in <a href="/en/setup.md">setup.md</a>. The agent asks for your confirmation before installing.</p>
+      </section>
+    </div>
+
+    <section class="status" aria-labelledby="status-title">
+      <h2 id="status-title" class="visually-hidden">Release status</h2>
+      <dl class="status-list">
+        <div>
+          <dt><a href="#get-title">Liminalia Studio {studioVersion}</a></dt>
+          <dd class="what">The authoring app for Mac and Windows. Edit scripts, preview scenes, test play, and export in one window.</dd>
+          <dd class="state">Beta</dd>
+        </div>
+        <div>
+          <dt><a href="/en/docs/start/">Command line (<code>lim</code>)</a></dt>
+          <dd class="what">Install with <code>npm install -g @liminalia/cli</code> (<a href="https://www.npmjs.com/package/@liminalia/cli">npm</a>) for your editor, CI, and AI assistants (MCP). Supports Node.js 22.23.4+, 24.22.1+, or 26.12.1+.</dd>
+          <dd class="state">Available</dd>
+        </div>
+        <div>
+          <dt><a href="/en/vscode/">VS Code extension</a></dt>
+          <dd class="what">Completion, syntax checks, formatting, Quick Fix, and Play from here for <code>.lim</code> files on the <a href="https://marketplace.visualstudio.com/items?itemName=liminalia.liminalia">VS Code Marketplace</a> and <a href="https://open-vsx.org/extension/liminalia/liminalia">Open VSX</a>.</dd>
+          <dd class="state">Available</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="block" aria-labelledby="open-title">
+      <h2 id="open-title" class="section-title">First launch instructions</h2>
+      <div class="open">
+        <h3>Mac</h3>
+        <ol>
+          <li>Open the downloaded <code>.dmg</code> and drag Liminalia Studio into the Applications folder.</li>
+          <li>Open Liminalia Studio from Applications. When the warning appears, click Done.</li>
+          <li>Open System Settings → Privacy &amp; Security, then click Open Anyway next to the message for Liminalia Studio.</li>
+          <li>Enter your password if prompted, then click Open Anyway again.</li>
+        </ol>
+        <p>Subsequent launches open normally. On macOS 14 or earlier, you can also Control-click the app in Finder and choose Open.</p>
+        <h3>Windows</h3>
+        <ol>
+          <li>Run the downloaded <code>Setup.exe</code>.</li>
+          <li>If "Windows protected your PC" appears, click More info, then Run anyway.</li>
+          <li>Once installed, open Liminalia Studio from the Start menu.</li>
+        </ol>
+        <p>On PCs with Smart App Control enabled, unsigned apps cannot run.</p>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="notify-title">
+      <h2 id="notify-title" class="section-title">Update notifications</h2>
+      <p class="lead">Liminalia Studio checks for updates at launch and notifies you when a new release is ready. Releases are also announced on X by <a href="https://x.com/skyt_a">@skyt_a</a>.</p>
+      <p class="btns notify"><a class="btn" href="https://x.com/skyt_a">Follow @skyt_a on X</a></p>
+    </section>
+
+    <section class="block" aria-labelledby="needs-title">
+      <h2 id="needs-title" class="section-title">Export requirements</h2>
+      <p class="lead">Browser and desktop builds work with Studio or <code>lim</code> out of the box. Mobile and store builds require platform SDKs and developer accounts. Run <code>lim doctor</code> to verify your local setup in one step.</p>
+      <div class="table-scroll">
+        <table class="needs">
+          <thead><tr><th>Export target</th><th>Requirements</th></tr></thead>
+          <tbody>
+            <tr><td>Browser</td><td>None</td></tr>
+            <tr><td>Mac</td><td>Developer ID certificate and notarization credentials for distribution (none for local testing)</td></tr>
+            <tr><td>Windows</td><td>makensis for installers, code-signing certificate for signing</td></tr>
+            <tr><td>Linux</td><td>None</td></tr>
+            <tr><td>Android</td><td>Android SDK and JDK (plus bundletool for Google Play App Bundles)</td></tr>
+            <tr><td>iOS</td><td>Mac, Xcode, and signing team (plus App Store Connect API key for uploads)</td></tr>
+            <tr><td>Steam</td><td>Steamworks account and steamcmd</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="more"><a href="/en/platforms/">Export targets and stores →</a></p>
+      <p class="more"><a href="/en/docs/distribution/">Distribution and updates: signing, installers, and stores →</a></p>
+    </section>
+
+    <section class="block" aria-labelledby="now-title">
+      <h2 id="now-title" class="section-title">Next steps</h2>
+      <ul class="now">
+        <li>
+          <a href="/en/#play">Play the guide game</a>
+          <p>Try a short playable visual novel built with Liminalia right on the home page.</p>
+        </li>
+        <li>
+          <a href="/en/tutorial/">Follow the tutorial</a>
+          <p>Build a complete short game step by step in Studio, or play the finished build in your browser.</p>
+        </li>
+        <li>
+          <a href="/en/guide/">Read the Studio guide</a>
+          <p>Learn script editing, live preview, syntax checks, AI test play, and exporting.</p>
+        </li>
+        <li>
+          <a href="/en/docs/script/">Learn the script format</a>
+          <p>Reference the <code>.lim</code> syntax rules and every mistake caught before test play.</p>
+        </li>
+        <li>
+          <a href="/en/howto/ai-connect/">Connect an AI assistant</a>
+          <p>Configure Claude or Codex to create and verify projects with <code>lim mcp</code>.</p>
+        </li>
+        <li>
+          <a href="/en/features/">Browse all features</a>
+          <p>Explore staging, system screens, authoring tools, plugins, and store publishing.</p>
+        </li>
+      </ul>
+    </section>
+  </div>
+  <script src="../../scripts/downloads.ts"></script>
+</Base>
+<style>
+  .dl-page { padding-top: 40px; }
+  .dl-page > .lead { margin-top: 10px; max-width: 60ch; }
+
+  .dl-firstview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 24px;
+    margin-top: 28px;
+    align-items: stretch;
+  }
+  .dl-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 26px 28px;
+    border-radius: var(--r-big);
+    background: var(--bg2);
+    border: var(--line) solid var(--hair);
+  }
+  .ai-setup {
+    background: color-mix(in srgb, var(--tint) 55%, var(--bg2));
+  }
+  .dl-card-title {
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1.4;
+  }
+  .dl-card > .btns {
+    margin-top: 18px;
+  }
+  .dl-card .note {
+    margin-top: 14px;
+    color: var(--sub);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .ai-lead {
+    margin-top: 12px;
+    color: var(--sub);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  .ai-setup :global(.code-wrap) {
+    margin-top: 16px;
+  }
+  .ai-setup pre {
+    padding: 16px 84px 16px 18px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+
+  .web-box {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: var(--line) solid var(--hair);
+  }
+  .web-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+  .web-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .web-btn {
+    height: 40px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .web-details {
+    margin-top: 12px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: var(--line) solid var(--hair);
+  }
+  .web-details summary {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 14px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .web-details summary::-webkit-details-marker { display: none; }
+  .web-details summary::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-right: 1.5px solid var(--sub);
+    border-bottom: 1.5px solid var(--sub);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 160ms var(--ease-out);
+  }
+  .web-details[open] summary::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .web-details summary:hover { color: var(--ink); }
+  }
+  .web-details-body {
+    padding: 2px 16px 16px;
+    color: var(--sub);
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .limits {
+    margin-top: 10px;
+    padding-left: 1.3em;
+  }
+  .limits li + li {
+    margin-top: 6px;
+  }
+  .web-more {
+    margin-top: 10px;
+  }
+
+  .status { margin-top: 56px; max-width: 920px; }
+  .status-list > div { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; padding: 16px 0; border-top: var(--line) solid var(--mauve-6); }
+  .status-list > div:last-child { border-bottom: var(--line) solid var(--mauve-6); }
+  .status-list dt { font-weight: 700; }
+  .status-list .what { color: var(--mauve-11); }
+  .status-list .state { justify-self: end; font-size: var(--fs-s); font-weight: 500; color: var(--violet-11); white-space: nowrap; }
+
+  .block { margin-top: 80px; }
+  .open { max-width: 760px; }
+  .open h3 { margin-top: 28px; font-weight: 700; }
+  .open ol { margin-top: 12px; padding-left: 1.4em; }
+  .open li { margin-top: 8px; }
+  .open p { margin-top: 12px; color: var(--mauve-11); }
+  .notify { margin-top: 24px; }
+  .table-scroll { margin-top: 24px; max-width: 760px; overflow-x: auto; }
+  .needs { width: 100%; border-collapse: collapse; }
+  .needs td:first-child { white-space: nowrap; font-weight: 500; }
+  .needs td:last-child { color: var(--mauve-11); }
+  .now { list-style: none; margin: 24px 0 0; padding: 0; max-width: 760px; }
+  .now li { padding: 14px 0; border-top: var(--line) solid var(--mauve-6); }
+  .now a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; }
+  .now p { color: var(--mauve-11); }
+
+  @media (max-width: 960px) {
+    .dl-firstview {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .dl-card { padding: 22px 20px; }
+    .status-list > div { grid-template-columns: minmax(0, 1fr) auto; }
+    .status-list .what { grid-column: 1 / -1; grid-row: 2; }
+    .now a { min-height: 44px; }
+  }
+</style>

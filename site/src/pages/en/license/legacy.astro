@@ -1,0 +1,172 @@
+---
+/**
+ * ライセンスと利用条件の英語版（訳。日本語版 pages/license.astro が優先する）。構成、id、見た目は日本語版と同じにする。
+ * 施行日、最終更新日、問い合わせのメールは data/license.ts を日本語版と共有する。
+ * 空のあいだは日本語版と同じく出さない。日付は「2026年12月1日」か「2026-12-01」の形なら英語の書き方にする。
+ */
+import Base from "../../../layouts/Base.astro";
+import * as L from "../../../data/license";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const englishDate = (s: string) => {
+  const m = s.match(/^(\d{4})(?:年|-)(\d{1,2})(?:月|-)(\d{1,2})日?$/);
+  return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : s;
+};
+const EFFECTIVE_DATE = englishDate(L.EFFECTIVE_DATE);
+const UPDATED_DATE = englishDate(L.UPDATED_DATE);
+const CONTACT_EMAIL = L.CONTACT_EMAIL;
+
+const toc = [
+  ["scope", "Scope"],
+  ["ownership", "Rights to the games you make"],
+  ["redistribute", "Distributing exported games"],
+  ["adult", "Commercial use and adult games"],
+  ["credit", "Credits"],
+  ["source", "Publishing your game's source"],
+  ["software", "Redistributing, modifying and analyzing Liminalia"],
+  ["public", "Published components"],
+  ["port", "Porting to game consoles"],
+  ["samples", "Templates and sample assets"],
+  ["warranty", "No warranty"],
+  ["liability", "Limitation of liability"],
+  ["changes", "Changes to these terms"],
+  ["end", "If Liminalia is discontinued"],
+  ["law", "Governing law, jurisdiction and contact"],
+] as const;
+---
+<Base title="Legacy versions — License and terms" lang="en" description="Liminalia is free to use, and the games you make belong to you. Terms for distributing exported games, commercial use and adult games, credits, redistributing Liminalia itself, sample assets, warranty and liability, and changes to the terms.">
+  <div class="wrap page">
+    <article class="prose license">
+      <h1>License and terms (legacy versions)</h1>
+      <p>These terms apply to previous versions supplied with them. For MIT-licensed releases, see <a href="/en/license/">the current license</a>.</p>
+      <p class="lead">Liminalia is free to use. The games you make are yours, and you may give them away or sell them. This page sets out the terms for using Liminalia.</p>
+      <p class="translation">This is an English translation. If it differs from the <a href="/license/legacy/" hreflang="ja">Japanese version</a>, the Japanese version takes precedence.</p>
+      {(EFFECTIVE_DATE || UPDATED_DATE) && <p class="dates">{EFFECTIVE_DATE && <span>Effective {EFFECTIVE_DATE}</span>}{UPDATED_DATE && <span>Last updated {UPDATED_DATE}</span>}</p>}
+
+      <nav class="license-toc" aria-label="On this page">
+        <ol>{toc.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ol>
+      </nav>
+
+      <h2 id="scope">Scope</h2>
+      <p>These terms apply to the following (together called “Liminalia”). The provider is skyta.</p>
+      <ul>
+        <li>The Liminalia Studio editor app</li>
+        <li>The <code>lim</code> command line</li>
+        <li>The VS Code extension</li>
+        <li>The engine included in these, and the engine runtime included in exported games</li>
+        <li>The template projects and the tutorial assets</li>
+      </ul>
+      <p>By downloading Liminalia or starting to use it, you agree to these terms. Liminalia Studio shows a summary and asks for your agreement the first time it starts, and the first time it starts after these terms change. You can't open a project until you press Agree. The open source components included in Liminalia are governed by their own licenses (<a href="/en/license/third-party/">Open source licenses</a>). If a component's license conflicts with these terms, that component's license takes precedence for that component.</p>
+      <p>These terms apply to each version of Liminalia separately. Future versions may be offered under different terms, but you can keep using a version you already have under the terms that applied when you got it.</p>
+      <p>How Liminalia handles information is described in the <a href="/en/privacy/">privacy policy</a>.</p>
+
+      <h2 id="ownership">Rights to the games you make</h2>
+      <p>The rights to games made with Liminalia, and to their scenarios, images, sound and so on, belong to the people who made them (or to whoever holds those rights). The provider claims no rights to your work.</p>
+      <p>However, the provider keeps the rights to the engine runtime included in exported games. You may use that part as described in “Distributing exported games” below.</p>
+
+      <h2 id="redistribute">Distributing exported games</h2>
+      <ul>
+        <li>Exported games include the engine runtime (the program that runs the game). You may redistribute this part free of charge, as long as it's together with your game.</li>
+        <li>There are no royalties. You don't need to report how many copies you distribute or how much you sell.</li>
+        <li>Liminalia doesn't put watermarks, ads or the Liminalia logo into exported games.</li>
+        <li>You may not take out the engine runtime alone and distribute it as software for making games.</li>
+      </ul>
+
+      <h2 id="adult">Commercial use and adult games</h2>
+      <p>Individuals and companies alike may give away or sell games made with Liminalia. Liminalia places no restrictions of its own on what your game depicts. You can make and sell adult games too.</p>
+      <p>When you distribute a game, follow the law and the rules of the stores you sell on, and don't infringe other people's rights (copyright, publicity rights and so on). How each store handles this is summarized in the <a href="/en/faq/#adult">FAQ</a>.</p>
+
+      <h2 id="credit">Credits</h2>
+      <p>Crediting Liminalia is optional. You don't have to, but mentioning it in your staff roll, manual or store page helps people find out about Liminalia. If you do, you could write, for example:</p>
+      <ul class="credit-examples">
+        <li>This game was made with Liminalia.</li>
+        <li>Engine: Liminalia</li>
+        <li>Made with Liminalia</li>
+      </ul>
+      <p>You can also use the “Made with Liminalia” logo. The logo files and how to use them are on the <a href="/en/license/logo/">logo page</a>.</p>
+      <p>Don't write a credit in a way that makes your game look like an official work of the provider or a work the provider endorses. You also may not use the Liminalia name or logo for a product name, service name or company name, other than to credit your game.</p>
+      <p>Separately, open source components included in the desktop versions of your game, such as Electron, require their license notices. Distribute the <code>LICENSE</code> and <code>LICENSES.chromium.html</code> files in the export folder along with your game. Both files are also included in the zip and dmg for Mac and in the zip and tar.gz for Windows and Linux (<a href="/en/license/third-party/#game">What's included in exported games</a>).</p>
+
+      <h2 id="source">Publishing your game's source</h2>
+      <p>You may publish your game's scenarios, assets and project folder. If you publish the source together with the exported game, for example because a game jam requires it, you may distribute the exported game (including the engine runtime) along with it.</p>
+      <p>If you publish your game under an open source license, add a note that the license doesn't cover the engine runtime. For example: “The Liminalia engine included in dist/ in this repository is subject to the Liminalia terms.”</p>
+
+      <h2 id="software">Redistributing, modifying and analyzing Liminalia</h2>
+      <ul>
+        <li>You may distribute Liminalia Studio, <code>lim</code> and the VS Code extension, unmodified and free of charge, only for these purposes: in classes at schools or courses, within a company or organization, and at study groups or game jams. When you do, include these terms and where Liminalia is officially distributed.</li>
+        <li>Any other redistribution (putting it on other sites, bundling it with other products, charging for it, or distributing modified versions) is not allowed. When you recommend it to others, point them to the official download.</li>
+        <li>You may read and analyze the internals of Liminalia and of the engine in exported games, to look into bugs or for your own use.</li>
+        <li>You may not distribute a modified Liminalia, or an engine runtime taken out of an exported game, as software for making games, or offer it as a product that replaces Liminalia.</li>
+        <li>Open source components may be modified, analyzed and redistributed under their own licenses. For example, you may replace FFmpeg (LGPL), which is included in the desktop versions, and analyze it for that purpose.</li>
+        <li>Adding commands or screens with plugins is not a modification. The rights to plugins you make belong to you.</li>
+      </ul>
+
+      <h2 id="public">Published components</h2>
+      <p>The source of the <code>lim</code> command line, the engine, and the components for plugins and the VS Code extension is published (in a public GitHub repository, and as <code>@liminalia/sdk</code> and <code>@liminalia/cli</code> on npm). The screens of the Liminalia Studio app are not published.</p>
+      <ul>
+        <li><code>@liminalia/sdk</code>, the component for writing plugins, is under the <a href="https://opensource.org/license/mit">MIT License</a>. This component alone may be used, modified and distributed under the terms of the MIT License.</li>
+        <li>The other published components (<code>@liminalia/cli</code>, which provides <code>lim</code>, and the engine parts inside it, the other source in the public repository, and the source of the VS Code extension) are governed by these terms. Being able to read the source does not make them open source.</li>
+        <li>You may make, check and export games with <code>lim</code> installed from npm or elsewhere. Games made this way, like games made in Liminalia Studio, <a href="#ownership">belong to the people who made them</a>, and you may give them away or sell them under <a href="#redistribute">Distributing exported games</a>.</li>
+        <li>You may also install them, read them, and use them for type checking and testing in order to make Liminalia plugins, editor extensions, and tools used together with Liminalia. The rights to what you make belong to you.</li>
+        <li>You may not distribute modified versions of these components, or build them into other software for making games or into a product that replaces Liminalia (as in <a href="#software">Redistributing, modifying and analyzing Liminalia</a>).</li>
+        <li>Bug reports and suggested fixes in the public repository are welcome. The provider may take a fix you send into Liminalia and distribute it under these terms.</li>
+      </ul>
+
+      <h2 id="port">Porting to game consoles</h2>
+      <p>Liminalia doesn't support exporting for home game consoles. If you want to modify the engine to port a game to a console, the provider may grant permission case by case. Please ask at the address under <a href="#law">contact</a>.</p>
+
+      <h2 id="samples">Templates and sample assets</h2>
+      <p>The backgrounds, sprites, BGM and sound effects (together called “sample assets”) in projects made with New Project in Studio or with <code>lim new</code>, in the <a href="/en/tutorial/">tutorial</a>, and in the tour game on this site are provided under <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0 1.0</a>. There are no conditions on any use, whether you use them in your own game, modify them, distribute the assets on their own or sell them.</p>
+      <ul>
+        <li>The art (backgrounds and sprites) was made with OpenAI's image generation (Codex). The sound was synthesized with Liminalia's scripts.</li>
+        <li>Projects made with New Project in Studio or with <code>lim new</code> have a file explaining this at the top of the folder: SAMPLE-ASSETS.txt in projects whose source language is English, and 素材について.txt (“About the assets”) in Japanese ones. It isn't included in exported games.</li>
+        <li>If you distribute a game that uses the art as is, disclose that it uses AI-generated assets, following the rules of the stores you sell on (such as Steam's AI disclosure and DLsite's handling of AI-generated works).</li>
+        <li>It can't be completely ruled out that AI-generated art resembles other works. The provider doesn't guarantee that the sample assets don't infringe anyone else's rights. For games you publish, the provider recommends replacing them with assets you prepare yourself.</li>
+      </ul>
+
+      <h2 id="warranty">No warranty</h2>
+      <p>Liminalia is provided as is. The provider doesn't guarantee:</p>
+      <ul>
+        <li>that it's free of bugs</li>
+        <li>that it's fit for any particular purpose</li>
+        <li>that it works in every environment</li>
+        <li>that exported games will pass store review</li>
+      </ul>
+      <p>Keep backups of projects that matter to you.</p>
+
+      <h2 id="liability">Limitation of liability</h2>
+      <p>The provider isn't liable for any damage arising from using or being unable to use Liminalia (such as lost projects or saves, or lost sales opportunities), except where caused by the provider's intent or gross negligence.</p>
+      <p>Where laws such as Japan's Consumer Contract Act don't allow this limitation, the provider is liable to the extent the law requires.</p>
+
+      <h2 id="changes">Changes to these terms</h2>
+      <ul>
+        <li>The provider may change these terms. Changes, and the date they take effect, will be announced on this site and on X by <a href="https://x.com/skyt_a">@skyt_a</a> at least 30 days before they take effect.</li>
+        <li>Changes made to follow changes in the law, and changes that don't disadvantage users, may take effect without waiting 30 days. In that case too, the changes will be announced on this site.</li>
+        <li>If you use Liminalia after a change takes effect, you agree to the changed terms.</li>
+        <li>Games you exported and distributed before a change can keep being distributed as they are after the change.</li>
+      </ul>
+
+      <h2 id="end">If Liminalia is discontinued</h2>
+      <p>The provider may stop offering or updating Liminalia. Even after that, you can keep distributing and selling the games you exported before then, as these terms allow. You can also keep using the copy of Liminalia you have under the terms for that version.</p>
+
+      <h2 id="law">Governing law, jurisdiction and contact</h2>
+      <p>These terms are interpreted under the laws of Japan. Any dispute about these terms falls under the exclusive agreed jurisdiction, in the first instance, of the district court with jurisdiction over the provider's place of residence.</p>
+      <p>If a translation of these terms differs from the Japanese version, the Japanese version takes precedence.</p>
+      <p>Send questions about these terms to <a href="https://x.com/skyt_a">@skyt_a</a> on X{CONTACT_EMAIL && <>, or by email (<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>)</>}.</p>
+    </article>
+  </div>
+</Base>
+<style>
+  .license h1 { margin-bottom: 0; }
+  .license .lead { margin-top: 16px; }
+  .translation { margin-top: 8px !important; font-size: var(--fs-s); color: var(--mauve-11); }
+  .license-toc { margin-top: 32px; padding: 16px 20px; border: var(--line) solid var(--mauve-6); border-radius: var(--r-box); }
+  .license-toc ol { margin: 0; padding-left: 1.4em; font-size: var(--fs-s); line-height: 1.6; }
+  .license-toc li { margin: 0; }
+  .license-toc a { display: inline-flex; align-items: center; min-height: 32px; }
+  @media (max-width: 860px), (pointer: coarse) { .license-toc a { min-height: 44px; } }
+  .license h2 { scroll-margin-top: 96px; }
+  .credit-examples { list-style: none; padding: 16px 20px !important; background: var(--mauve-2); border: var(--line) solid var(--mauve-6); border-radius: var(--r-box); }
+  .credit-examples li { margin: 0; }
+  .dates { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 8px !important; font-size: var(--fs-s); color: var(--mauve-11); }
+</style>

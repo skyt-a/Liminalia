@@ -1,0 +1,29 @@
+---
+/** お問い合わせの英語版（訳。日本語版 pages/contact.astro が優先する）。 */
+import Base from "../../layouts/Base.astro";
+import { RELEASES } from "../../data/version";
+---
+<Base title="Contact" lang="en" description="Where to send bug reports, questions and licensing requests for Liminalia. Bugs go to GitHub Issues or Report a problem in Studio; everything else to @skyt_a on X.">
+  <div class="wrap page">
+    <article class="prose">
+      <h1>Contact</h1>
+      <p>Liminalia is provided by skyta, an independent developer. There are two ways to get in touch. Phone and postal mail are not accepted.</p>
+
+      <h2>Reporting a bug</h2>
+      <p>Please report bugs on <a href={`${RELEASES}/issues`}>GitHub Issues</a>. In Liminalia Studio, Help → Report a Problem… prepares a report with your version and environment. You see its contents before anything is sent, and only what you choose is passed on.</p>
+      <p>These details help a fix come sooner:</p>
+      <ul>
+        <li>Your Liminalia Studio version and operating system (Mac or Windows, and its version)</li>
+        <li>What you did, what happened, and what you expected to happen</li>
+        <li>The scenario line where it happened, or a screenshot (leave these out if you would rather not share your work)</li>
+      </ul>
+
+      <h2>Questions, requests and licensing</h2>
+      <p>Send questions about using Liminalia, feature requests and licensing questions to <a href="https://x.com/skyt_a">@skyt_a</a> on X. This includes the cases that <a href="/en/license/">License and terms</a> says need separate permission, such as porting to game consoles.</p>
+      <p>Before asking, try the <a href="/en/faq/">FAQ</a>, the <a href="/en/docs/">technical docs</a> and the site search. Most answers are there.</p>
+
+      <h2>About replies</h2>
+      <p>Liminalia is developed by one person, so replies can take some time. Not every message may get an answer.</p>
+    </article>
+  </div>
+</Base>

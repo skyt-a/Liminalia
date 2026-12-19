@@ -1,0 +1,272 @@
+---
+/**
+ * 公式のプラグインの詳細ページ（/plugins/<id>/ と /en/plugins/<id>/。画面案「プラグインのはじめにと詳細ページ」の板 8）。
+ * 一覧の情報（data/official-plugins.ts）と、プラグインのはじめに（data/plugin-guides.ts）から作る。
+ */
+import Base from "../layouts/Base.astro";
+import { OFFICIAL_PLUGINS, PLUGIN_CATEGORY_LABELS, PLUGIN_SCOPE_LABELS } from "../data/official-plugins";
+import { PLUGIN_GUIDES, stepCode, type GuideText } from "../data/plugin-guides";
+import { COMMANDS } from "../data/commands";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  id: string;
+}
+
+const { lang, id } = Astro.props;
+const en = lang === "en";
+const p = (path: string) => (en ? `/en${path}` : path);
+const tx = (t: GuideText | undefined) => (t ? (en ? t.en : t.ja) : "");
+const item = OFFICIAL_PLUGINS.find((x) => x.id === id)!;
+const data = PLUGIN_GUIDES.get(id)!;
+const g = data.guide;
+const name = en ? item.nameEn : item.name;
+const description = en ? item.descriptionEn : item.description;
+const note = en ? item.noteEn : item.note;
+const hero = g.images[0] ?? (data.thumbnail ? { src: data.thumbnail, caption: g.caption ?? { ja: "", en: "" } } : null);
+const known = new Set(COMMANDS.map((c) => c.name));
+const install = `lim plugin install ${id}`;
+const related = OFFICIAL_PLUGINS.filter((x) => x.id !== id && x.category === item.category && PLUGIN_GUIDES.has(x.id)).slice(0, 3);
+
+const T = en
+  ? {
+      home: "Home",
+      list: "Official plugins",
+      install: "Install",
+      installText: `In Studio, search for it in Plugins, install it, and restart. To install from the command line, run this in the project folder.`,
+      copy: "Copy",
+      copied: "Copied",
+      features: "What it does",
+      steps: "How to use it",
+      restart: "Install it and restart",
+      restartText: "Getting started appears under Plugins in Studio, so you can follow the same steps there.",
+      commands: "Commands",
+      command: "Command",
+      what: "What it does",
+      example: "Example",
+      reference: "See the command reference for every parameter.",
+      links: "Downloads",
+      note: "Before you use it",
+      related: "Related plugins",
+      data: "Data it uses",
+    }
+  : {
+      home: "ホーム",
+      list: "公式プラグイン",
+      install: "インストール",
+      installText: "Studio の「プラグイン」画面から検索してインストールし、再起動します。コマンドラインを使う場合は、プロジェクトのフォルダで次を実行します。",
+      copy: "コピー",
+      copied: "コピーしました",
+      features: "できること",
+      steps: "使い方",
+      restart: "インストールして再起動する",
+      restartText: "Studio の「プラグイン」画面に「はじめに」が表示されます。以下の手順は Studio 上でも同じように進められます。",
+      commands: "コマンド",
+      command: "コマンド",
+      what: "できること",
+      example: "例",
+      reference: "パラメータの一覧はコマンドリファレンスにあります。",
+      links: "入手先",
+      note: "使う前に",
+      related: "関連するプラグイン",
+      data: "使うデータ",
+    };
+const alternate = en ? `/plugins/${id}/` : `/en/plugins/${id}/`;
+---
+<Base title={name} current={p("/plugins/")} lang={lang} description={description} alternate={alternate}>
+  <div class="wrap page plugin-detail">
+    <nav class="crumbs pd-crumbs" aria-label={en ? "Breadcrumb" : "パンくずリスト"}>
+      <a href={p("/")}>{T.home}</a><span aria-hidden="true">/</span><a href={p("/plugins/")}>{T.list}</a><span aria-hidden="true">/</span><span>{name}</span>
+    </nav>
+
+    <section class="pd-hero">
+      <div>
+        <div class="pd-badges">
+          <span class="pd-badge">{PLUGIN_SCOPE_LABELS[item.scope][lang]}</span>
+          <span class="pd-badge">{PLUGIN_CATEGORY_LABELS[item.category][lang]}</span>
+          <span class="pd-badge">{data.version}</span>
+        </div>
+        <h1 class="pd-title">{name}</h1>
+        <p class="pd-lead">{description}</p>
+        <div class="pd-install">
+          <b>{T.install}</b>
+          <p>{T.installText}</p>
+          <div class="pd-cmd">
+            <code>{install}</code>
+            <button type="button" class="pd-copy" data-copy={install} data-done={T.copied}>{T.copy}</button>
+          </div>
+        </div>
+      </div>
+      {hero && (
+        <figure class="pd-figure">
+          <span class="pd-shot"><img src={hero.src} alt={tx(hero.caption)} width="864" height="486" loading="eager" decoding="async" /></span>
+          {tx(hero.caption) && <figcaption>{tx(hero.caption)}</figcaption>}
+        </figure>
+      )}
+    </section>
+
+    {g.features.length > 0 && (
+      <section class="pd-sec">
+        <h2 class="pd-h2">{T.features}</h2>
+        <div class="pd-feats">
+          {g.features.map((f) => (
+            <div class="pd-feat">
+              {f.image && <span class="pd-shot"><img src={f.image} alt="" width="864" height="486" loading="lazy" decoding="async" /></span>}
+              <h3>{tx(f.title)}</h3>
+              <p>{tx(f.body)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="pd-sec">
+      <h2 class="pd-h2">{T.steps}</h2>
+      <ol class="pd-steps">
+        <li class="pd-step">
+          <span class="pd-n">1</span>
+          <div><h3>{T.restart}</h3><p>{T.restartText}</p></div>
+        </li>
+        {g.steps.map((s, i) => (
+          <li class="pd-step">
+            <span class="pd-n">{i + 2}</span>
+            <div>
+              <h3>{tx(s.title)}</h3>
+              {s.body && <p>{tx(s.body)}</p>}
+              {(s.code || s.path) && <pre class="pd-code"><code>{stepCode(s, en) ?? s.path}</code></pre>}
+              {s.url && <p><a href={s.url}>{s.url}</a></p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {(g.data ?? []).length > 0 && (
+        <p class="pd-cap">{T.data}: {g.data!.map((d, i) => <>{i > 0 && "、"}<code>{d}</code></>)}</p>
+      )}
+    </section>
+
+    {g.commands.length > 0 && (
+      <section class="pd-sec">
+        <h2 class="pd-h2">{T.commands}</h2>
+        <div class="pd-tblw">
+          <table class="pd-tbl">
+            <thead><tr><th>{T.command}</th><th>{T.what}</th><th>{T.example}</th></tr></thead>
+            <tbody>
+              {g.commands.map((c) => {
+                const ref = c.name.startsWith("@") && known.has(c.name.slice(1)) ? p(`/reference/${c.name.slice(1)}/`) : null;
+                const example = en ? (c.exampleEn ?? c.example) : c.example;
+                return (
+                  <tr>
+                    <td>{ref ? <a href={ref}><code>{c.name}</code></a> : <code>{c.name}</code>}</td>
+                    <td>{tx(c.summary)}</td>
+                    <td>{example && <code>{example}</code>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {g.commands.some((c) => c.name.startsWith("@")) && <p class="pd-cap"><a href={p("/reference/")}>{T.reference}</a></p>}
+      </section>
+    )}
+
+    {((g.links ?? []).length > 0 || (g.notes ?? []).length > 0 || note) && (
+      <section class="pd-sec pd-cols">
+        {(g.links ?? []).length > 0 && (
+          <div>
+            <h2 class="pd-h2">{T.links}</h2>
+            <ul class="pd-links">{g.links!.map((l) => <li><a href={l.url}>{tx(l.title)}</a></li>)}</ul>
+          </div>
+        )}
+        {((g.notes ?? []).length > 0 || note) && (
+          <div>
+            <h2 class="pd-h2">{T.note}</h2>
+            {note && <p class="pd-note">{note}</p>}
+            {(g.notes ?? []).map((n) => <p class="pd-note"><b>{tx(n.title)}</b><br />{tx(n.body)}</p>)}
+          </div>
+        )}
+      </section>
+    )}
+
+    {related.length > 0 && (
+      <section class="pd-sec">
+        <h2 class="pd-h2">{T.related}</h2>
+        <div class="pd-rel">
+          {related.map((r) => {
+            const rg = PLUGIN_GUIDES.get(r.id)!;
+            const img = rg.guide.images[0]?.src ?? rg.thumbnail;
+            return (
+              <a class="pd-rcard" href={p(`/plugins/${r.id}/`)}>
+                {img && <span class="pd-shot"><img src={img} alt="" width="864" height="486" loading="lazy" decoding="async" /></span>}
+                <b>{en ? r.nameEn : r.name}</b>
+                {tx(rg.guide.caption) && <span>{tx(rg.guide.caption)}</span>}
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+  </div>
+</Base>
+
+<script is:inline>
+  document.querySelectorAll(".pd-copy").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const label = b.textContent;
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy || "");
+        b.textContent = b.dataset.done || label;
+        setTimeout(() => (b.textContent = label), 1600);
+      } catch {}
+    });
+  });
+</script>
+
+<style>
+  .pd-crumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pd-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 40px; align-items: center; padding: 20px 0 48px; }
+  .pd-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pd-badge { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--surface-glass); color: var(--sub); font-size: 12px; font-weight: 700; }
+  .pd-title { margin: 14px 0 0; font-size: clamp(30px, 3.8vw, 44px); font-weight: 900; line-height: 1.25; letter-spacing: -0.015em; }
+  .pd-lead { margin: 14px 0 0; color: var(--sub); line-height: 1.8; }
+  .pd-install { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; padding: 20px 22px; border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--card-shadow); }
+  .pd-install b { font-size: var(--fs-s); }
+  .pd-install p { margin: 0; color: var(--sub); font-size: var(--fs-s); }
+  .pd-cmd { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 8px 8px 16px; border: var(--line) solid var(--night-border); border-radius: 999px; background: var(--night); color: var(--stage-12); }
+  .pd-cmd code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--fs-s) / 1.6 var(--mono); color: var(--stage-12); }
+  .pd-copy { flex: none; min-height: 32px; padding: 0 14px; border: var(--line) solid rgba(226, 232, 240, 0.24); border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #fff; font: 500 13px var(--font); cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) { .pd-copy:hover { background: #fff; color: #0f172a; } }
+  .pd-figure { margin: 0; }
+  .pd-figure figcaption { margin-top: 8px; color: var(--sub); font-size: var(--fs-s); }
+  .pd-shot { display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: var(--line) solid var(--hair); border-radius: var(--r-box); background: var(--stage-1); box-shadow: var(--card-shadow); }
+  .pd-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pd-sec { padding: 48px 0; border-top: var(--line) solid var(--hair); }
+  .pd-h2 { margin: 0 0 22px; font-size: clamp(22px, 2.5vw, 28px); font-weight: 900; line-height: 1.35; letter-spacing: -0.01em; }
+  .pd-feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; }
+  .pd-feat h3 { margin: 12px 0 0; font-size: var(--fs-m); font-weight: 700; }
+  .pd-feat .pd-shot + h3 { margin-top: 12px; }
+  .pd-feat p { margin: 4px 0 0; color: var(--sub); }
+  .pd-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .pd-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; }
+  .pd-n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--tint); color: var(--acc); font: 500 13px/1 var(--mono); }
+  .pd-step h3 { margin: 0; font-size: var(--fs-m); font-weight: 700; line-height: 32px; }
+  .pd-step p { margin: 0; color: var(--sub); }
+  .pd-code { margin: 10px 0 0; padding: 14px 18px; overflow-x: auto; border-radius: var(--r-box); background: var(--night); color: var(--stage-12); font: 400 var(--fs-s) / 1.8 var(--mono); }
+  .pd-cap { margin: 16px 0 0; color: var(--sub); font-size: var(--fs-s); }
+  .pd-tblw { overflow-x: auto; border: var(--line) solid var(--hair); border-radius: var(--r-box); background: var(--surface-glass); }
+  .pd-tbl { width: 100%; min-width: 640px; border-collapse: collapse; font-size: var(--fs-s); }
+  .pd-tbl th { padding: 12px 16px; border-bottom: var(--line) solid var(--hair); background: color-mix(in srgb, var(--bg2) 60%, var(--bg)); color: var(--sub); font-weight: 700; text-align: left; }
+  .pd-tbl td { padding: 12px 16px; border-bottom: var(--line) solid var(--hair); vertical-align: top; }
+  .pd-tbl tr:last-child td { border-bottom: 0; }
+  .pd-tbl code { font-family: var(--mono); color: var(--acc); overflow-wrap: anywhere; }
+  .pd-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 32px; }
+  .pd-links { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .pd-note { margin: 0 0 12px; padding: 16px 18px; border: var(--line) solid var(--hair); border-radius: var(--r-box); background: var(--surface-glass); color: var(--sub); }
+  .pd-note b { color: var(--ink); }
+  .pd-rel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+  .pd-rcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: var(--line) solid var(--hair); border-radius: var(--r-box); background: var(--surface-glass); color: var(--ink); text-decoration: none; transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .pd-rcard:hover { border-color: var(--fill); background: var(--bg2); box-shadow: var(--card-shadow); } }
+  .pd-rcard .pd-shot { border-radius: var(--r-part); box-shadow: none; }
+  .pd-rcard b { font-size: var(--fs-m); }
+  .pd-rcard span:not(.pd-shot) { color: var(--sub); font-size: var(--fs-s); }
+</style>

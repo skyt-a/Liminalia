@@ -1,0 +1,157 @@
+---
+import Base from "../../layouts/Base.astro";
+import { CONTACT_EMAIL, EFFECTIVE_DATE, UPDATED_DATE } from "../../data/license";
+
+const toc = [
+  ["scope", "対象"],
+  ["ownership", "作ったゲームの権利"],
+  ["redistribute", "書き出したゲームの配布"],
+  ["adult", "商用利用と成人向けの作品"],
+  ["credit", "クレジット表記"],
+  ["source", "作品のソースの公開"],
+  ["software", "Liminalia の再配布、改変、解析"],
+  ["public", "公開しているコンポーネント"],
+  ["port", "家庭用ゲーム機への移植"],
+  ["samples", "テンプレートとサンプル素材"],
+  ["warranty", "保証しないこと"],
+  ["liability", "責任の範囲"],
+  ["changes", "利用条件の変更"],
+  ["end", "提供を終えるとき"],
+  ["law", "準拠法、管轄、お問い合わせ"],
+] as const;
+---
+<Base title="旧版のライセンスと利用条件" description="Liminalia は無料で使え、作ったゲームの権利は作り手のものです。書き出したゲームの配布、商用利用と成人向けの作品、クレジット表記、Liminalia 自体の再配布、サンプル素材、保証と責任、利用条件の変更について。">
+  <div class="wrap page">
+    <article class="prose license">
+      <h1>旧版のライセンスと利用条件</h1>
+      <p>この条件が添付された旧版のための記録です。MIT 版は<a href="/license/">現在のライセンス</a>をご覧ください。</p>
+      <p class="lead">Liminalia は無料で使えます。作ったゲームはあなたのもので、無料で配っても売ってもかまいません。このページは、Liminalia を使うときの条件です。</p>
+      {(EFFECTIVE_DATE || UPDATED_DATE) && <p class="dates">{EFFECTIVE_DATE && <span>施行日 {EFFECTIVE_DATE}</span>}{UPDATED_DATE && <span>最終更新日 {UPDATED_DATE}</span>}</p>}
+
+      <nav class="license-toc" aria-label="このページの目次">
+        <ol>{toc.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ol>
+      </nav>
+
+      <h2 id="scope">対象</h2>
+      <p>この利用条件は、次のもの（まとめて「Liminalia」と呼びます）に適用します。提供者は skyta です。</p>
+      <ul>
+        <li>制作アプリの Liminalia Studio</li>
+        <li>コマンドラインの <code>lim</code></li>
+        <li>VS Code の拡張機能</li>
+        <li>これらに含まれるエンジンと、書き出したゲームに入るエンジンの実行部分</li>
+        <li>テンプレートプロジェクトとチュートリアルの素材</li>
+      </ul>
+      <p>Liminalia をダウンロードするか、使い始めた時点で、この利用条件に同意したものとします。Liminalia Studio は、はじめて起動したときと、この利用条件を変えたあとの初回起動で、要点を示して同意を求めます。「同意する」をクリックするまで、プロジェクトは開けません。Liminalia に含まれるオープンソースのコンポーネントは、それぞれのライセンスに従います（<a href="/license/third-party/">オープンソースのライセンス</a>）。コンポーネントのライセンスとこの利用条件が食い違うときは、コンポーネントについては、そのコンポーネントのライセンスを優先します。</p>
+      <p>この利用条件は、Liminalia のバージョンごとに適用します。将来のバージョンを別の条件で提供することがありますが、すでに手に入れたバージョンは、そのバージョンを手に入れたときの条件で使い続けられます。</p>
+      <p>Liminalia を使うときに扱う情報については、<a href="/privacy/">プライバシーポリシー</a>に書いています。</p>
+
+      <h2 id="ownership">作ったゲームの権利</h2>
+      <p>Liminalia で作ったゲームと、そのシナリオ、画像、音などの権利は、作った人（または、その権利を持つ人）のものです。提供者は、作品の権利を求めません。</p>
+      <p>ただし、書き出したゲームに入るエンジンの実行部分の権利は、提供者に残ります。この部分は、次の「書き出したゲームの配布」の範囲で使えます。</p>
+
+      <h2 id="redistribute">書き出したゲームの配布</h2>
+      <ul>
+        <li>書き出したゲームには、エンジンの実行部分（ゲームを動かすプログラム）が入ります。この部分は、ゲームと一緒になら、無料で再配布できます。</li>
+        <li>使用料（ロイヤリティ）はかかりません。配った数や売上の報告も要りません。</li>
+        <li>Liminalia は、書き出したゲームに透かしや広告、Liminalia のロゴを入れません。</li>
+        <li>エンジンの実行部分だけを取り出して、ゲームを作るためのソフトウェアとして配ることはできません。</li>
+      </ul>
+
+      <h2 id="adult">商用利用と成人向けの作品</h2>
+      <p>個人でも法人でも、Liminalia で作ったゲームを無料で配ったり、売ったりできます。作品の表現の内容について、Liminalia としての制限はありません。成人向けの作品も作って売れます。</p>
+      <p>配るときは、法令と、販売するストアのルールに従い、他人の権利（著作権、肖像権など）を侵さないでください。ストアごとの扱いは<a href="/faq/#adult">よくある質問</a>にまとめています。</p>
+
+      <h2 id="credit">クレジット表記</h2>
+      <p>Liminalia で作ったことの表記は任意です。書かなくてもかまいませんが、スタッフロールや説明書、ストアのページに書いてもらえると、Liminalia を知ってもらうきっかけになります。書くときは、たとえば次のように書けます。</p>
+      <ul class="credit-examples">
+        <li>このゲームは Liminalia で制作しました。</li>
+        <li>使用エンジン　Liminalia</li>
+        <li>Made with Liminalia</li>
+      </ul>
+      <p>「Made with Liminalia」のロゴも使えます。ロゴのファイルと使い方は<a href="/license/logo/">ロゴのページ</a>にあります。</p>
+      <p>作品が提供者の公式の作品や、提供者が推薦する作品であるかのように見える書き方はしないでください。Liminalia の名前とロゴを、作品のクレジット以外で、製品名やサービス名、会社名に使うこともできません。</p>
+      <p>これとは別に、デスクトップ版のゲームに入る Electron などのオープンソースのコンポーネントには、それぞれのライセンス表記が必要です。書き出したフォルダにある <code>LICENSE</code> と <code>LICENSES.chromium.html</code> を、ゲームと一緒に配ってください。Mac 版の zip と dmg、Windows 版と Linux 版の zip と tar.gz にも、この 2 つが入っています（<a href="/license/third-party/#game">書き出したゲームに入るもの</a>）。</p>
+
+      <h2 id="source">作品のソースの公開</h2>
+      <p>作ったゲームのシナリオ、素材、プロジェクトのフォルダを公開してもかまいません。ゲームジャムの決まりなどで、書き出したものと一緒にソースを公開するときも、書き出したもの（エンジンの実行部分を含む）を一緒に配れます。</p>
+      <p>作品をオープンソースのライセンスで公開するときは、そのライセンスがエンジンの実行部分には及ばないことを書き添えてください。たとえば「このリポジトリの dist/ に含まれる Liminalia のエンジンは、Liminalia の利用条件に従います」のように書きます。</p>
+
+      <h2 id="software">Liminalia の再配布、改変、解析</h2>
+      <ul>
+        <li>Liminalia Studio、<code>lim</code>、VS Code の拡張機能は、改変せず、無料で配る場合にかぎり、次の目的で配れます。学校や講座の授業での配布、会社や団体の中での配布、勉強会やゲームジャムでの配布。配るときは、この利用条件と配布元を添えてください。</li>
+        <li>それ以外の再配布（ほかのサイトに置く、ほかの製品に同梱する、有料で配る、改変したものを配る）はできません。ほかの人に勧めるときは、配布元を案内してください。</li>
+        <li>不具合を調べるため、または自分で使うために、Liminalia と書き出したゲームのエンジンの中身を読んだり、解析したりしてもかまいません。</li>
+        <li>改変した Liminalia や、エンジンの実行部分を取り出したものを、ゲームを作るためのソフトウェアとして配ったり、Liminalia の代わりになる製品として提供したりすることはできません。</li>
+        <li>オープンソースのコンポーネントは、それぞれのライセンスに従って、改変、解析、再配布ができます。たとえばデスクトップ版に入る FFmpeg（LGPL）は、そのコンポーネントを差し替えたり、そのために解析したりできます。</li>
+        <li>プラグインでコマンドや画面を追加することは、改変に当たりません。作ったプラグインの権利は、作った人のものです。</li>
+      </ul>
+
+      <h2 id="public">公開しているコンポーネント</h2>
+      <p>コマンドラインの <code>lim</code> と、エンジン、プラグイン、VS Code の拡張機能のためのコンポーネントのソースを公開しています（GitHub の公開リポジトリと、npm の <code>@liminalia/sdk</code> と <code>@liminalia/cli</code>）。制作アプリ（Liminalia Studio）の画面は公開していません。</p>
+      <ul>
+        <li>プラグインを書くためのコンポーネント <code>@liminalia/sdk</code> は、<a href="https://opensource.org/license/mit">MIT ライセンス</a>です。このコンポーネントだけは、MIT ライセンスの条件で、使う、改変する、配ることができます。</li>
+        <li>そのほかの公開しているコンポーネント（<code>lim</code> の <code>@liminalia/cli</code> と、その中に入っているエンジンのコンポーネント、公開リポジトリのそのほかのソース、VS Code の拡張機能のソース）は、この利用条件に従います。ソースが読めても、オープンソースのライセンスではありません。</li>
+        <li>npm などからインストールした <code>lim</code> で、ゲームを作成、確認、書き出しできます。そうして作ったゲームも、Liminalia Studio で作ったものと同じく<a href="#ownership">作った人のもの</a>で、<a href="#redistribute">書き出したゲームの配布</a>の条件で、無料で配ったり売ったりできます。</li>
+        <li>これらのコンポーネントは、Liminalia のプラグイン、エディターの拡張機能、Liminalia と連携するツールを開発するために、インストールして参照したり、型チェックやテストに使用したりすることもできます。作ったものの権利は、作った人のものです。</li>
+        <li>これらのコンポーネントを改変して配ること、ほかのゲームを作るためのソフトウェアや Liminalia の代わりになる製品に組み込むことはできません（<a href="#software">Liminalia の再配布、改変、解析</a>と同じです）。</li>
+        <li>公開リポジトリへの不具合の報告や修正の提案は歓迎します。送られた修正は、提供者が Liminalia に取り込み、この利用条件で配ることがあります。</li>
+      </ul>
+
+      <h2 id="port">家庭用ゲーム機への移植</h2>
+      <p>Liminalia は、家庭用ゲーム機向けの書き出しに対応していません。家庭用ゲーム機への移植のためにエンジンを改変したいときは、個別に許諾することがあります。<a href="#law">お問い合わせ</a>の宛先にご相談ください。</p>
+
+      <h2 id="samples">テンプレートとサンプル素材</h2>
+      <p>Studio の新規作成と <code>lim new</code> で作るプロジェクト、<a href="/tutorial/">チュートリアル</a>、このサイトの案内のゲームに入っている背景、立ち絵、BGM、効果音（まとめて「サンプル素材」と呼びます）は、<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.ja">CC0 1.0</a> で提供します。自分のゲームに使う、改変する、素材だけを配る、売るなど、どの使い方にも条件はありません。</p>
+      <ul>
+        <li>絵（背景と立ち絵）は、OpenAI の画像生成（Codex）で作りました。音は、Liminalia のスクリプトで合成しました。</li>
+        <li>Studio の新規作成と <code>lim new</code> で作るプロジェクトの直下には、この説明を書いた「素材について.txt」（原文が英語のプロジェクトは SAMPLE-ASSETS.txt）が入ります。書き出したゲームには入りません。</li>
+        <li>絵をそのまま使ってゲームを配るときは、販売するストアのルールに従って、AI で作った素材を使っていることを申告してください（Steam の AI の申告、DLsite の AI 生成作品の扱いなど）。</li>
+        <li>AI で作った絵は、ほかの作品に似ている可能性を完全には否定できません。提供者は、サンプル素材がほかの人の権利を侵さないことを保証しません。公開する作品では、自分で用意した素材に差し替えることを勧めます。</li>
+      </ul>
+
+      <h2 id="warranty">保証しないこと</h2>
+      <p>Liminalia は、現状のまま提供します。提供者は、次のことを保証しません。</p>
+      <ul>
+        <li>不具合がないこと</li>
+        <li>特定の目的に合うこと</li>
+        <li>すべての環境で動くこと</li>
+        <li>書き出したゲームが、ストアの審査に通ること</li>
+      </ul>
+      <p>大切なプロジェクトは、バックアップを取っておいてください。</p>
+
+      <h2 id="liability">責任の範囲</h2>
+      <p>Liminalia を使ったこと、または使えなかったことで生じた損害（プロジェクトやセーブデータが失われたこと、販売の機会を失ったことなど）について、提供者は責任を負いません。ただし、提供者の故意または重大な過失による場合は除きます。</p>
+      <p>消費者契約法など、法令によってこの制限が認められない場合は、その範囲で、法令に従って責任を負います。</p>
+
+      <h2 id="changes">利用条件の変更</h2>
+      <ul>
+        <li>提供者は、この利用条件を変更することがあります。変更するときは、変更の内容と変更が有効になる日を、有効になる日の 30 日前までに、このサイトと X の <a href="https://x.com/skyt_a">@skyt_a</a> でお知らせします。</li>
+        <li>法令の改正に合わせるための変更と、利用する人に不利益のない変更は、30 日を待たずに有効にすることがあります。その場合も、変更の内容をこのサイトでお知らせします。</li>
+        <li>変更が有効になったあとに Liminalia を使うと、変更後の利用条件に同意したものとします。</li>
+        <li>変更の前に書き出して配ったゲームは、変更のあとも、そのまま配り続けられます。</li>
+      </ul>
+
+      <h2 id="end">提供を終えるとき</h2>
+      <p>提供者は、Liminalia の提供や更新を終えることがあります。終えたあとも、それまでに書き出したゲームは、この利用条件のとおりに配り続けたり売り続けたりできます。手元の Liminalia も、そのバージョンの条件で使い続けられます。</p>
+
+      <h2 id="law">準拠法、管轄、お問い合わせ</h2>
+      <p>この利用条件は、日本の法律に従って解釈します。この利用条件について争いが起きたときは、提供者の住所地を管轄する地方裁判所を、第一審の専属的な合意管轄裁判所とします。</p>
+      <p>この利用条件を訳したものと日本語のものが食い違うときは、日本語のものを優先します。</p>
+      <p>利用条件についてのお問い合わせは、X の <a href="https://x.com/skyt_a">@skyt_a</a>{CONTACT_EMAIL && <>、またはメール（<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>）</>}にお寄せください。</p>
+    </article>
+  </div>
+</Base>
+<style>
+  .license h1 { margin-bottom: 0; }
+  .license .lead { margin-top: 16px; }
+  .license-toc { margin-top: 32px; padding: 16px 20px; border: var(--line) solid var(--mauve-6); border-radius: var(--r-box); }
+  .license-toc ol { margin: 0; padding-left: 1.4em; font-size: var(--fs-s); line-height: 1.6; }
+  .license-toc li { margin: 0; }
+  .license-toc a { display: inline-flex; align-items: center; min-height: 32px; }
+  @media (max-width: 860px), (pointer: coarse) { .license-toc a { min-height: 44px; } }
+  .license h2 { scroll-margin-top: 96px; }
+  .credit-examples { list-style: none; padding: 16px 20px !important; background: var(--mauve-2); border: var(--line) solid var(--mauve-6); border-radius: var(--r-box); }
+  .credit-examples li { margin: 0; }
+  .pending { color: var(--violet-11); font-weight: 500; }
+  .dates { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 8px !important; font-size: var(--fs-s); color: var(--mauve-11); }
+</style>

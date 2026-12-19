@@ -1,0 +1,6 @@
+# dist/openapi.json（scripts/openapi.mjs が作る）の検査の設定
+extends:
+  - recommended
+rules:
+  # 英語のトップの道筋は本当に /en/ で、/en は /en/ へ転送される
+  no-path-trailing-slash: off

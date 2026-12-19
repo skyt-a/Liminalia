@@ -1,0 +1,70 @@
+---
+import Base from "../layouts/Base.astro";
+import license from "../../../LICENSE?raw";
+interface Props { english: boolean }
+const { english } = Astro.props;
+const t = (ja: string, en: string) => english ? en : ja;
+const base = english ? "/en" : "";
+const title = t("ライセンスと利用条件", "License and terms");
+const lead = t(
+  "Liminalia の自作コードは MIT ライセンスです。ゲームは無料で配布することも販売することもでき、ソースの公開は不要です。",
+  "Liminalia’s original code is available under the MIT License. You can distribute or sell your games and keep their source private.",
+);
+---
+<Base title={title} description={lead}>
+  <div class="wrap page">
+    <article class="prose">
+      <h1>{title}</h1>
+      <p class="lead">{lead}</p>
+      <p><a href="#mit">{t("MIT ライセンス全文", "Full MIT License")}</a> / <a href={base + "/license/legacy/"}>{t("旧版の利用条件", "Legacy terms")}</a></p>
+
+      <h2 id="scope">{t("このライセンスが適用される範囲", "Scope")}</h2>
+      <p>{t("このページは、MIT ライセンスを同梱した版に適用します。エンジン、Studio、CLI、VS Code 拡張機能、SDK、公式サイトの自作コードと技術文書が対象です。", "This page applies to editions supplied with the MIT License. It covers the original code and documentation for the engine, Studio, CLI, VS Code extension, SDK and website.")}</p>
+      <p><a href="https://github.com/skyt-a/Liminalia/blob/main/NOTICE.md">{t("素材と外部コンポーネントの区分", "Assets and third-party components")}</a> / <a href={base + "/license/third-party/"}>{t("ライセンス一覧", "License notices")}</a> / <a href={base + "/privacy/"}>{t("プライバシーポリシー", "Privacy policy")}</a></p>
+
+      <h2 id="ownership">{t("作ったゲームの権利", "Your game")}</h2>
+      <p>{t("シナリオ、画像、音楽、独自のプラグインの権利は作者や各権利者に残ります。ゲームに適用する条件は、使用した素材や外部コンポーネントの条件に従って作者が決められます。使用料や売上の報告は不要です。", "You and other rights holders retain the rights to your writing, images, music and plugins. You choose your game’s terms subject to the licenses of components and assets you use. No royalties or sales reports are required.")}</p>
+
+      <h2 id="redistribute">{t("書き出したゲームを配布するとき", "When you distribute an exported game")}</h2>
+      <ul>
+        <li>{t("書き出し時に生成される ", "Keep the generated ")}<code>THIRD_PARTY_LICENSES.txt</code>{t(" を残してください。Liminalia の実行部分と Vite の著作権表示と許諾文が入っています。", " with your game. It includes notices for the Liminalia runtime and Vite.")}</li>
+        <li>{t("デスクトップ版では Electron の ", "Desktop builds also include Electron’s ")}<code>LICENSE</code>{t(" と ", " and ")}<code>LICENSES.chromium.html</code>{t(" も同梱してください。", ". Keep both files.")}</li>
+        <li>{t("外部 SDK、プラグイン、フォント、追加した素材の条件を各提供元で確認してください。", "Check the terms for additional SDKs, plugins, fonts and assets with their providers.")}</li>
+      </ul>
+
+      <h2 id="adult">{t("商用利用と成人向けの作品", "Commercial use and adult games")}</h2>
+      <p>{t("個人でも法人でも、商用ゲームや成人向けの作品を制作、販売できます。配布先のルールと適用される法令を確認してください。", "Individuals and organizations may create and sell commercial games, including adult games. Check applicable laws and distribution platform rules.")}</p>
+
+      <h2 id="credit">{t("クレジット表記", "Credits")}</h2>
+      <p>{t("スタッフロールやストアで Liminalia を紹介するかは任意です。ライセンス文書は削除しないでください。公式ロゴは別の条件で提供しています。", "A credit in the game or store listing is optional. Keep the license notices. Separate terms apply to the official logos.")}</p>
+      <p><a href={base + "/license/logo/"}>{t("ロゴの使い方", "Logo guidelines")}</a></p>
+
+      <h2 id="source">{t("作品のソースの公開", "Sharing your project")}</h2>
+      <p>{t("作品のソースは公開しても、手元に保管してもかまいません。ほかの人が作った素材やコードを公開する場合は再配布の可否を確認してください。", "You may publish your project sources or keep them private. Check redistribution rights before sharing work by others.")}</p>
+
+      <h2 id="software">{t("Liminalia の改変と再配布", "Modifying and redistributing Liminalia")}</h2>
+      <p>{t("自作コードは改変、再配布、販売できます。コピーや重要な部分を配布する際は、下記の著作権表示と許諾文を含めてください。フォークには公式版と区別できる名称とアイコンを使ってください。", "You may modify, redistribute and sell the original code. Include the copyright and permission notice below in copies or substantial portions. Use a distinct name and icon for a fork to avoid confusion with the official product.")}</p>
+
+      <h2 id="public">{t("ソースと外部サービス", "Source and external services")}</h2>
+      <p><a href="https://github.com/skyt-a/Liminalia">{t("GitHub でソースを見る", "View source on GitHub")}</a></p>
+      <p>{t("外部 AI やストアのサービスを利用する場合は、それぞれの契約や料金が適用されます。MIT ライセンスには外部サービスの利用権は含まれません。", "External AI providers and game stores set their own terms and prices. The MIT License grants no access to those services.")}</p>
+      <h2 id="port">{t("ほかの環境への移植", "Porting")}</h2>
+      <p>{t("自作コードを別の環境に移植できます。対象機器の開発キットや配布条件は、提供元に確認してください。", "You may port the original code to other platforms. Consult the platform provider about SDK and distribution requirements.")}</p>
+
+      <h2 id="samples">{t("テンプレートとサンプル素材", "Templates and sample assets")}</h2>
+      <p>{t("新規作品のひな形、チュートリアル、ガイドの指定された背景、立ち絵、BGM、効果音は ", "Designated backgrounds, sprites, music and sound effects in the starter project, tutorials and guide are available under ")}<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>{t(" です。AI で生成した画像を使うときは、ストアの申告ルールを確認してください。", ". Check store disclosure requirements for AI-generated images.")}</p>
+      <h2 id="mit">{t("MIT ライセンス全文", "Full MIT License")}</h2>
+      <pre>{license.trim()}</pre>
+      <h2 id="warranty">{t("保証と責任", "Warranty and liability")}</h2>
+      <p id="liability">{t("適用法令の許す範囲で、ソフトウェアは現状のまま、保証なしで提供します。詳しくは上記の MIT ライセンス本文をご覧ください。", "To the extent permitted by law, the software is provided as is without warranty. See the MIT License above for the full terms.")}</p>
+      <h2 id="changes">{t("以前に入手した版", "Earlier versions")}</h2>
+      <p id="end">{t("以前に取得した版は、その版の利用条件に従って引き続き使用できます。配布済みのゲームの条件は変更しません。", "You can continue using earlier versions under the terms you received with them. These terms do not change the conditions for games already distributed.")}</p>
+      <p><a href={base + "/license/legacy/"}>{t("旧版の利用条件を読む", "Read the legacy terms")}</a></p>
+      <h2 id="law">{t("お問い合わせ", "Contact")}</h2>
+      <p><a href="https://x.com/skyt_a">@skyt_a</a></p>
+    </article>
+  </div>
+</Base>
+<style>
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

@@ -1,0 +1,16 @@
+{
+  "name": "@liminalia/plugin-host",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "プラグインを読み込んで動かすエンジンの側の部品（命令の定義を仕様にする、プラグインと作品の検査）。プラグインを書く人は @liminalia/sdk を使う",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@liminalia/lang": "workspace:*",
+    "@liminalia/runtime": "workspace:*",
+    "@liminalia/sdk": "workspace:*"
+  }
+}

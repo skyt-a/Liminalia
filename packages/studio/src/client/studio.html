@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Liminalia Studio</title>
+    <style>
+      html { background: #f5f4fb; color-scheme: light; }
+      html.dark-theme { background: #0c0d18; color-scheme: dark; }
+    </style>
+    <script>
+      (() => {
+        let t = new URLSearchParams(location.search).get("theme");
+        if (t !== "auto" && t !== "light" && t !== "dark") {
+          try {
+            t = localStorage.getItem("liminalia.studio.theme");
+          } catch {
+            // localStorage が読めない環境では OS の配色に従う
+          }
+        }
+        const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        const root = document.documentElement;
+        if (t === "light" || t === "dark") root.dataset.theme = t;
+        root.classList.toggle("dark-theme", dark);
+        root.classList.toggle("light-theme", !dark);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="studio"></div>
+    <script type="module">
+      import { studioPlugins } from "virtual:liminalia/studio";
+      import { mountStudio, S } from "@liminalia/studio/client";
+      const lan = new URLSearchParams(location.search).get("lan") === "1";
+      const status = document.createElement("span");
+      status.setAttribute("role", "status");
+      status.textContent = S.lan.connectedToMac;
+      const mobile = lan ? {
+        syncButton: () => status,
+        setConnected: connected => {
+          const label = connected ? S.lan.connectedToMac : S.lan.reconnecting;
+          if (status.textContent !== label) status.textContent = label;
+        },
+      } : undefined;
+      mountStudio(document.getElementById("studio"), { plugins: studioPlugins, ...(mobile ? { mobile, layout: "touch" } : {}) });
+    </script>
+  </body>
+</html>

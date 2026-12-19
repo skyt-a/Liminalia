@@ -1,0 +1,394 @@
+---
+import Base from "../layouts/Base.astro";
+import {
+  OFFICIAL_PLUGINS,
+  PLUGIN_CATEGORY_LABELS,
+  PLUGIN_CATEGORY_ORDER,
+  PLUGIN_SCOPE_LABELS,
+  type OfficialPluginCategory,
+} from "../data/official-plugins";
+import { PLUGIN_GUIDES } from "../data/plugin-guides";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const en = lang === "en";
+const p = (path: string) => (en ? `/en${path}` : path);
+
+const T = en
+  ? {
+      title: "Official plugins",
+      description: "Official Liminalia plugins for Live2D and Spine sprite models and remote Studio connections, plus guides for building custom plugins.",
+      lead: "Starting in 0.14.0, investigation scenes, advanced effects, localization, PSD sprite import, TyranoScript backporting, automated testing, and store publishing are all built into Liminalia. Features that require external runtimes or tunnel setup can be installed from ",
+      repo: "the public plugin repository",
+      leadTail: ".",
+      searchLabel: "Search official plugins",
+      searchPlaceholder: "Search by name or use case (Live2D, Spine, remote access)",
+      clear: "Clear",
+      reset: "Reset filters",
+      scopeAll: "All types",
+      catAll: "All categories",
+      count: (n: number) => `${n} plugins`,
+      empty: "No official plugins match the current filters.",
+      commandsLabel: "Commands",
+      noteLabel: "Before use",
+      installCmdLabel: "CLI",
+      copy: "Copy",
+      copied: "Copied",
+      idLabel: "ID",
+      installTitle: "How to install",
+      steps: [
+        "Open the Plugins screen in Studio, search by keyword or category, and click Install.",
+        "Or run lim plugin search <keyword> and lim plugin install <id> in your project folder.",
+        "Restart Studio to activate the installed plugin.",
+      ],
+      installNote: "Installed plugins are saved to plugins/<id> and added to liminalia.json. Reinstalling keeps a backup in .liminalia/backups/plugins.",
+      makeTitle: "Make your own plugins",
+      makeLead: "You can also build custom commands, rendering, Studio screens, CLI commands, and build targets with @liminalia/sdk.",
+      links: [
+        [p("/howto/plugin-command/"), "Make your first command", "Create a plugin in Studio and use a custom command in a scenario."],
+        [p("/docs/plugins/"), "Writing plugins", "Full reference for commands, rendering, data schemas, Studio UI, and server routes."],
+        [p("/guide/review-plugins/#plugins"), "The Plugins screen in Studio", "Search, install, reorder, and create plugins in Studio."],
+      ],
+    }
+  : {
+      title: "公式プラグイン",
+      description: "Live2D や Spine の立ち絵モデル表示、外出先からの Studio 接続に対応する Liminalia の公式プラグイン一覧と、独自プラグインの開発案内です。",
+      lead: "0.14.0 以降では、探索パート、高度な演出、多言語翻訳、PSD 立ち絵のインポート、TyranoScript への書き戻し、自動テスト、ストア配信などの機能は Liminalia 本体に標準搭載されています。外部ランタイムの配置や外部トンネルの設定が必要な機能は、",
+      repo: "公開プラグインリポジトリ",
+      leadTail: " から追加できます。",
+      searchLabel: "公式プラグインを検索",
+      searchPlaceholder: "名前や用途で検索（Live2D、Spine、外出先など）",
+      clear: "クリア",
+      reset: "条件をリセット",
+      scopeAll: "すべて",
+      catAll: "すべての分類",
+      count: (n: number) => `${n} 件`,
+      empty: "条件に合う公式プラグインは見つかりませんでした。",
+      commandsLabel: "コマンド",
+      noteLabel: "使う前に",
+      installCmdLabel: "CLI で導入",
+      copy: "コピー",
+      copied: "コピーしました",
+      idLabel: "ID",
+      installTitle: "インストール方法",
+      steps: [
+        "Studio の「プラグイン」画面でキーワードや分類から検索し、「インストール」をクリックします。",
+        "コマンドラインからは、プロジェクトのフォルダで lim plugin search <キーワード>、lim plugin install <ID> を実行します。",
+        "Studio を再起動すると、追加した画面やコマンドが有効になります。",
+      ],
+      installNote: "インストールしたプラグインはプロジェクトの plugins/<ID> に保存され、liminalia.json の plugins に追加されます。再インストール時は .liminalia/backups/plugins にバックアップを保存します。",
+      makeTitle: "プラグインを作る",
+      makeLead: "独自のコマンドや演出、Studio の追加画面は @liminalia/sdk で開発できます。",
+      links: [
+        [p("/howto/plugin-command/"), "はじめてのコマンドを作る", "Studio でプラグインを新規作成し、小さなコマンドを一つ作ってシナリオで使う手順。"],
+        [p("/docs/plugins/"), "プラグインの書き方", "コマンド、描画、データ形式、Studio の画面、開発サーバー側の処理など、プラグインで実装できる内容の仕様。"],
+        [p("/guide/review-plugins/#プラグイン"), "Studio の「プラグイン」画面", "検索、インストール、新規作成、既存プラグインの追加、データの編集。"],
+      ],
+    };
+
+const categoryLabel = (cat: OfficialPluginCategory) => PLUGIN_CATEGORY_LABELS[cat][lang];
+---
+<Base title={T.title} current={p("/plugins/")} lang={lang} description={T.description}>
+  <div class="wrap page">
+    <h1 class="page-title">{T.title}</h1>
+    <p class="lead">
+      {T.lead}<a href="https://github.com/skyt-a/liminalia-plugin">{T.repo}</a>{T.leadTail}
+    </p>
+
+    {OFFICIAL_PLUGINS.length > 6 && (
+      <section class="plugin-controls" aria-label={T.searchLabel} data-search-ignore>
+        <div class="plugin-search-row">
+          <div class="plugin-search-box">
+            <input
+              type="search"
+              id="plugin-search-input"
+              placeholder={T.searchPlaceholder}
+              aria-label={T.searchLabel}
+              autocomplete="off"
+            />
+            <button type="button" id="plugin-search-clear" class="plugin-clear-btn" hidden>{T.clear}</button>
+          </div>
+          <div class="plugin-scope-group" role="group" aria-label={T.scopeAll}>
+            <button type="button" class="scope-btn is-on" data-scope="all" aria-pressed="true">{T.scopeAll}</button>
+            <button type="button" class="scope-btn" data-scope="project" aria-pressed="false">{PLUGIN_SCOPE_LABELS.project[lang]}</button>
+            <button type="button" class="scope-btn" data-scope="tool" aria-pressed="false">{PLUGIN_SCOPE_LABELS.tool[lang]}</button>
+          </div>
+        </div>
+        <div class="plugin-cat-row" role="group" aria-label={T.catAll}>
+          <button type="button" class="cat-chip is-on" data-category="all" aria-pressed="true">{T.catAll}</button>
+          {PLUGIN_CATEGORY_ORDER.map((cat) => (
+            <button type="button" class="cat-chip" data-category={cat} aria-pressed="false">{categoryLabel(cat)}</button>
+          ))}
+        </div>
+        <p class="plugin-count" id="plugin-count" data-total={OFFICIAL_PLUGINS.length} data-lang={lang}>
+          {T.count(OFFICIAL_PLUGINS.length)}
+        </p>
+      </section>
+    )}
+
+    <section class="plugin-list" aria-labelledby="list-title" id="plugin-list">
+      <h2 id="list-title" class="visually-hidden">{T.title}</h2>
+      {OFFICIAL_PLUGINS.map((item) => {
+        const name = en ? item.nameEn : item.name;
+        const desc = en ? item.descriptionEn : item.description;
+        const note = en ? item.noteEn : item.note;
+        const searchBlob = [
+          item.id,
+          item.name,
+          item.nameEn,
+          item.description,
+          item.descriptionEn,
+          ...item.tags,
+          ...(item.commands ?? []),
+        ].join(" ").toLowerCase();
+        const installCmd = `lim plugin install ${item.id}`;
+        return (
+          <article
+            class="plugin"
+            id={item.id}
+            aria-labelledby={`${item.id}-name`}
+            data-plugin-card
+            data-category={item.category}
+            data-scope={item.scope}
+            data-search={searchBlob}
+          >
+            <div class="plugin-head">
+              <h3 id={`${item.id}-name`}><a href={PLUGIN_GUIDES.has(item.id) ? p(`/plugins/${item.id}/`) : `#${item.id}`}>{name}</a></h3>
+              <div class="plugin-badges">
+                <span class:list={["plugin-badge", item.scope === "project" ? "is-project" : "is-tool"]}>
+                  {PLUGIN_SCOPE_LABELS[item.scope][lang]}
+                </span>
+                <span class="plugin-badge">{categoryLabel(item.category)}</span>
+              </div>
+            </div>
+            <p class="plugin-desc">{desc}</p>
+            <dl class="plugin-meta">
+              {item.commands && item.commands.length > 0 && (
+                <div>
+                  <dt>{T.commandsLabel}</dt>
+                  <dd class="plugin-cmds">{item.commands.map((c) => <code>{c}</code>)}</dd>
+                </div>
+              )}
+              {note && (
+                <div>
+                  <dt>{T.noteLabel}</dt>
+                  <dd>{note}</dd>
+                </div>
+              )}
+              <div>
+                <dt>{T.installCmdLabel}</dt>
+                <dd class="plugin-cli">
+                  <code>{installCmd}</code>
+                  <button type="button" class="plugin-copy-btn" data-copy={installCmd} data-label={T.copy} data-done={T.copied}>{T.copy}</button>
+                </dd>
+              </div>
+              <div>
+                <dt>{T.idLabel}</dt>
+                <dd><code>{item.id}</code></dd>
+              </div>
+            </dl>
+          </article>
+        );
+      })}
+      <div class="plugin-empty" id="plugin-empty" hidden>
+        <p>{T.empty}</p>
+        <button type="button" id="plugin-reset-btn" class="plugin-reset-btn">{T.reset}</button>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="install-title">
+      <h2 id="install-title" class="section-title">{T.installTitle}</h2>
+      <ol class="steps">
+        {T.steps.map((s) => <li>{s}</li>)}
+      </ol>
+      <p class="note">{T.installNote}</p>
+    </section>
+
+    <section class="block" aria-labelledby="make-title">
+      <h2 id="make-title" class="section-title">{T.makeTitle}</h2>
+      <p class="lead">{T.makeLead}</p>
+      <ul class="links">
+        {T.links.map(([href, label, text]) => (
+          <li><a href={href}>{label}</a><p>{text}</p></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<script is:inline>
+  (() => {
+    const input = document.getElementById("plugin-search-input");
+    const clearBtn = document.getElementById("plugin-search-clear");
+    const resetBtn = document.getElementById("plugin-reset-btn");
+    const countEl = document.getElementById("plugin-count");
+    const emptyEl = document.getElementById("plugin-empty");
+    const cards = Array.from(document.querySelectorAll("[data-plugin-card]"));
+    const scopeBtns = Array.from(document.querySelectorAll("[data-scope]"));
+    const catBtns = Array.from(document.querySelectorAll("[data-category]"));
+    if (!input || !countEl) return;
+
+    const lang = countEl.dataset.lang || "ja";
+    const total = Number(countEl.dataset.total || cards.length);
+    let activeScope = "all";
+    let activeCategory = "all";
+
+    const params = new URLSearchParams(location.search);
+    if (params.get("q")) input.value = params.get("q");
+    if (params.get("scope") === "project" || params.get("scope") === "tool") activeScope = params.get("scope");
+    if (params.get("category") && catBtns.some((b) => b.dataset.category === params.get("category"))) activeCategory = params.get("category");
+
+    function syncButtons() {
+      for (const b of scopeBtns) {
+        const on = b.dataset.scope === activeScope;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      for (const b of catBtns) {
+        const on = b.dataset.category === activeCategory;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+    }
+
+    function applyFilter(updateUrl) {
+      const raw = input.value.trim();
+      const terms = raw.toLowerCase().split(/[\s\u3000]+/).filter(Boolean);
+      if (clearBtn) clearBtn.hidden = raw.length === 0;
+      let shown = 0;
+      for (const card of cards) {
+        const matchScope = activeScope === "all" || card.dataset.scope === activeScope;
+        const matchCat = activeCategory === "all" || card.dataset.category === activeCategory;
+        const hay = card.dataset.search || "";
+        const matchQuery = terms.every((t) => hay.includes(t));
+        const visible = matchScope && matchCat && matchQuery;
+        card.hidden = !visible;
+        if (visible) shown++;
+      }
+      if (emptyEl) emptyEl.hidden = shown > 0;
+      countEl.textContent =
+        lang === "en"
+          ? shown === total ? `${total} plugins` : `Showing ${shown} of ${total} plugins`
+          : shown === total ? `${total} 件` : `${total} 件中 ${shown} 件を表示`;
+      if (updateUrl) {
+        const next = new URLSearchParams();
+        if (raw) next.set("q", raw);
+        if (activeScope !== "all") next.set("scope", activeScope);
+        if (activeCategory !== "all") next.set("category", activeCategory);
+        const qs = next.toString();
+        history.replaceState(null, "", qs ? `${location.pathname}?${qs}${location.hash}` : `${location.pathname}${location.hash}`);
+      }
+    }
+
+    input.addEventListener("input", () => applyFilter(true));
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        applyFilter(true);
+        input.focus();
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        input.value = "";
+        activeScope = "all";
+        activeCategory = "all";
+        syncButtons();
+        applyFilter(true);
+        input.focus();
+      });
+    }
+    for (const b of scopeBtns) {
+      b.addEventListener("click", () => {
+        activeScope = b.dataset.scope || "all";
+        syncButtons();
+        applyFilter(true);
+      });
+    }
+    for (const b of catBtns) {
+      b.addEventListener("click", () => {
+        activeCategory = b.dataset.category || "all";
+        syncButtons();
+        applyFilter(true);
+      });
+    }
+    for (const btn of document.querySelectorAll(".plugin-copy-btn")) {
+      btn.addEventListener("click", async () => {
+        const text = btn.getAttribute("data-copy") || "";
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = btn.getAttribute("data-done") || "Copied";
+          setTimeout(() => {
+            btn.textContent = btn.getAttribute("data-label") || "Copy";
+          }, 1600);
+        } catch {}
+      });
+    }
+
+    syncButtons();
+    applyFilter(false);
+  })();
+</script>
+
+<style>
+  .plugin-controls { margin-top: 28px; padding: 20px 22px; border-radius: var(--r-big); border: var(--line) solid var(--hair); background: var(--surface-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--card-shadow); display: flex; flex-direction: column; gap: 14px; }
+  .plugin-search-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .plugin-search-box { position: relative; flex: 1 1 320px; display: flex; align-items: center; }
+  .plugin-search-box input { width: 100%; height: 46px; padding: 0 76px 0 18px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--bg2); color: var(--ink); font: inherit; font-size: 15px; }
+  .plugin-search-box input:focus { outline: 2px solid var(--fill); outline-offset: 1px; }
+  .plugin-clear-btn { position: absolute; right: 10px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--sub); font: inherit; font-size: 13px; cursor: pointer; }
+  .plugin-clear-btn:hover { color: var(--ink); }
+  .plugin-scope-group { display: inline-flex; padding: 4px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--bg2); gap: 2px; }
+  .scope-btn { min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--sub); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  .scope-btn.is-on { background: var(--fill); color: #fff; font-weight: 700; }
+  .plugin-cat-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cat-chip { min-height: 36px; padding: 0 16px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--bg2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .cat-chip:hover { border-color: var(--fill); color: var(--acc); } }
+  .cat-chip.is-on { border-color: var(--fill); background: var(--tint); color: var(--acc); font-weight: 700; }
+  .plugin-count { margin: 0; font: 13px var(--mono); color: var(--sub); font-variant-numeric: tabular-nums; }
+
+  .plugin-list { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 16px; }
+  .plugin { display: flex; flex-direction: column; padding: 22px 24px; border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); scroll-margin-top: 96px; transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .plugin:hover { border-color: var(--fill); background: var(--bg2); box-shadow: var(--card-shadow); } }
+  .plugin[hidden] { display: none; }
+  .plugin-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+  .plugin h3 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.45; }
+  .plugin h3 a { color: var(--ink); text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) { .plugin h3 a:hover { color: var(--acc); } }
+  .plugin-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .plugin-badge { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--bg2); color: var(--sub); font-size: 12px; font-weight: 700; }
+  .plugin-badge.is-project { border-color: var(--fill); background: var(--tint); color: var(--acc); }
+  .plugin-desc { margin-top: 10px; color: var(--sub); font-size: 15px; line-height: 1.75; }
+  .plugin-meta { margin-top: auto; padding-top: 14px; border-top: var(--line) solid var(--hair); }
+  .plugin-meta > div { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 0 14px; padding: 5px 0; align-items: baseline; }
+  .plugin-meta dt { font-size: 13px; font-weight: 500; color: var(--sub); }
+  .plugin-meta dd { margin: 0; font-size: 14px; min-width: 0; }
+  .plugin-cmds { display: flex; flex-wrap: wrap; gap: 6px; }
+  .plugin-cmds code { padding: 2px 8px; border-radius: 6px; background: var(--bg2); border: var(--line) solid var(--hair); font-size: 13px; }
+  .plugin-cli { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .plugin-copy-btn { min-height: 28px; padding: 0 12px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--bg2); color: var(--ink); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) { .plugin-copy-btn:hover { border-color: var(--fill); color: var(--acc); } }
+  .plugin-empty { grid-column: 1 / -1; padding: 36px 24px; text-align: center; border: var(--line) solid var(--hair); border-radius: var(--r-big); background: var(--surface-glass); color: var(--sub); }
+  .plugin-reset-btn { margin-top: 12px; min-height: 40px; padding: 0 18px; border: var(--line) solid var(--fill); border-radius: 999px; background: var(--tint); color: var(--acc); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+  .block { margin-top: 80px; padding-top: 48px; border-top: var(--line) solid var(--hair); max-width: 880px; }
+  .steps { margin-top: 16px; padding-left: 1.4em; }
+  .steps li { margin: 8px 0; }
+  .note { margin-top: 16px; color: var(--sub); font-size: 14px; }
+  .links { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+  .links li { padding: 18px 20px; border-radius: var(--r-box); border: var(--line) solid var(--hair); background: var(--surface-glass); }
+  .links a { display: inline-flex; align-items: center; font-weight: 700; text-decoration: none; color: var(--acc); }
+  @media (hover: hover) and (pointer: fine) { .links a:hover { text-decoration: underline; } }
+  .links p { margin-top: 6px; font-size: 14px; color: var(--sub); line-height: 1.7; }
+  @media (pointer: coarse) {
+    .scope-btn, .cat-chip, .plugin-copy-btn { min-height: 44px; }
+  }
+  @media (max-width: 600px) {
+    .plugin-controls { padding: 16px; }
+    .plugin-meta > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  }
+</style>

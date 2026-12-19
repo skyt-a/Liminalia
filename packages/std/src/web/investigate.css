@@ -1,0 +1,202 @@
+/* @investigate（クリック調査画面）。標準システム画面の CSS 変数（--lm-*）を参照するためテーマに応じた見た目になる */
+@layer liminalia {
+  .lm-investigate {
+    position: absolute;
+    inset: 0;
+    color: var(--lm-fg);
+    font-family: var(--lm-ui-font, inherit);
+  }
+
+  .lm-investigate-stage,
+  .lm-investigate-spots {
+    position: absolute;
+    inset: 0;
+  }
+
+  .lm-investigate-bg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .lm-investigate-spot {
+    position: absolute;
+    padding: 0;
+    background: transparent;
+    border: 0.5px solid transparent;
+    border-radius: var(--lm-radius, 4px);
+    cursor: pointer;
+  }
+
+  .lm-investigate-spot:hover,
+  .lm-investigate-spot:focus-visible,
+  .lm-investigate-spot[data-armed="true"] {
+    border-color: var(--lm-accent);
+    background: color-mix(in srgb, var(--lm-accent) 14%, transparent);
+    outline: none;
+  }
+
+  /* 調査済みスポット: 右上に完了インジケータを表示する */
+  .lm-investigate-spot[data-done="true"]::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--lm-fg-muted, var(--lm-fg));
+  }
+
+  .lm-investigate-head {
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    /* タッチ端末では右上のメニューボタンと重ならないよう余白を空ける（--lm-menu-room-x: web の input.css） */
+    right: max(24px, var(--lm-menu-room-x, 0px));
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    pointer-events: none;
+  }
+
+  .lm-investigate-head > * {
+    pointer-events: auto;
+  }
+
+  .lm-investigate-title {
+    margin: 0;
+    padding: 6px 14px;
+    font: 400 calc(20px * var(--lm-text-scale, 1) * var(--lm-touch, 1)) var(--lm-text-font, inherit);
+    letter-spacing: 0.1em;
+    background: var(--lm-screen-bg);
+    border-radius: var(--lm-radius, 4px);
+  }
+
+  .lm-investigate-finish {
+    margin-left: auto;
+  }
+
+  /* 「場所を示す」ボタンを右端に寄せ、その右隣に「調べ終える」を並べる */
+  .lm-investigate-reveal {
+    margin-left: auto;
+  }
+
+  .lm-investigate-reveal + .lm-investigate-finish {
+    margin-left: 0;
+  }
+
+  /* 必須調査スポットの達成数カウンタ（progress） */
+  .lm-investigate-progress {
+    padding: 6px 12px;
+    font-size: calc(16px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    font-variant-numeric: tabular-nums;
+    color: var(--lm-fg-muted, var(--lm-fg));
+    background: var(--lm-screen-bg);
+    border-radius: var(--lm-radius, 4px);
+  }
+
+  /* 「場所を示す」有効中はすべての調査可能スポットをハイライト表示する */
+  .lm-investigate[data-reveal="true"] .lm-investigate-spot {
+    border-color: var(--lm-accent);
+    background: color-mix(in srgb, var(--lm-accent) 14%, transparent);
+  }
+
+  .lm-investigate-finish:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /* 視点切り替えタブの顔アイコン付きレイアウト */
+  .lm-investigate-view[data-face="true"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lm-investigate-face {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 0.5px solid var(--lm-border);
+  }
+
+  .lm-investigate-view[aria-pressed="false"] .lm-investigate-face {
+    opacity: 0.6;
+  }
+
+  /* 調査開始時の導入タイトル表示（初回進入時のみ） */
+  .lm-investigate-opening {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--lm-screen-bg) 70%, transparent);
+    cursor: pointer;
+  }
+
+  .lm-investigate-opening-title {
+    margin: 0;
+    font: 400 calc(40px * var(--lm-text-scale, 1) * var(--lm-touch, 1)) var(--lm-text-font, inherit);
+    letter-spacing: 0.2em;
+    color: var(--lm-fg);
+  }
+
+  .lm-investigate-tip {
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    padding: 8px 18px;
+    font-size: calc(16px * var(--lm-text-scale, 1) * var(--lm-touch, 1));
+    background: var(--lm-screen-bg);
+    border: 0.5px solid var(--lm-border);
+    border-radius: var(--lm-radius, 4px);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* タッチ操作で1回タップしてラベル表示中（選択待機）の状態。ラベル自体のタップでも調査を実行できる */
+  .lm-investigate-tip.is-armed {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  /*
+   * タッチ端末および縦画面レイアウト（ステージの .lm-touch / style.css の --lm-touch, --lm-touch-target）:
+   * タブ・バッジ・ボタンを拡大し、タップ領域を確保する。デスクトップ横画面では標準サイズのままにする。
+   */
+  .lm-touch .lm-investigate .lm-tab {
+    font-size: calc(16px * var(--lm-text-scale, 1) * var(--lm-touch));
+    min-height: var(--lm-touch-target);
+  }
+
+  .lm-touch .lm-investigate .lm-button {
+    font-size: calc(17px * var(--lm-text-scale, 1) * var(--lm-touch));
+    min-height: var(--lm-touch-target);
+  }
+
+  .lm-touch .lm-investigate-head {
+    flex-wrap: wrap;
+  }
+
+  .lm-touch .lm-investigate-face {
+    width: calc(36px * var(--lm-touch));
+    height: calc(36px * var(--lm-touch));
+  }
+
+  .lm-touch .lm-investigate-spot[data-done="true"]::after {
+    width: calc(8px * var(--lm-touch));
+    height: calc(8px * var(--lm-touch));
+  }
+
+  /* 小さな調査スポットも指でタップしやすいよう透明なヒット領域を最小タップサイズ（--lm-touch-target）まで広げる */
+  .lm-touch .lm-investigate-spot::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - var(--lm-touch-target)) / 2));
+  }
+}

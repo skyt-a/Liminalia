@@ -1,0 +1,120 @@
+/*
+ * エンジン標準 CSS はカスケードレイヤー liminalia に配置する。プロジェクト側のカスタム CSS（レイヤー外）から詳細度を競わずに上書きできる。
+ */
+@layer liminalia {
+/*
+ * 共通プレイヤー入力 UI（input.ts）のスタイル。カスタムシステム画面のプロジェクトでも共用されるため、
+ * 既定テーマの CSS 変数（--lm-*）が未定義の環境でもフォールバック色で描画できるようにし、プロジェクト CSS から上書き可能とする。
+ */
+
+/* キーボード・ゲームパッドによるフォーカスリング */
+
+.stage.lm-nav button:focus,
+.stage.lm-nav input:focus {
+  outline: 2px solid var(--lm-accent, #a9bfd2);
+  outline-offset: 3px;
+}
+
+/* タッチ端末用メニューボタン */
+
+.lm-touch-menu {
+  display: none;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 10px 22px;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: var(--lm-fg, #ecebe6);
+  background: rgba(10, 12, 18, 0.55);
+  border: 1px solid var(--lm-border, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lm-radius, 4px);
+  z-index: 5;
+}
+
+.lm-rotate {
+  display: none;
+}
+
+/* タッチ入力対応デバイスでのみメニューボタンを表示する */
+@media (any-pointer: coarse) {
+  .lm-touch-menu:not([hidden]) {
+    display: block;
+  }
+}
+
+/*
+ * 横長プロジェクトを縦向きで保持した際の回転案内（ステージ外に配置され input.ts が制御する）。
+ * is-cover は画面全体を覆うフルスクリーン警告（小画面端末用。ゲームを一時停止）、is-notice は上部バナー通知（タブレット等の大画面用。「このまま遊ぶ」で閉じられる）。
+ */
+.lm-rotate.is-cover,
+.lm-rotate.is-notice {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #ecebe6;
+  /* システム UI と共通のフォントを使用する（iOS 26 シミュレータの Safari で system-ui 指定時に日本語が豆腐化する不具合の回避） */
+  font: 18px/1.6 var(--lm-ui-font, sans-serif);
+  text-align: center;
+}
+
+.lm-rotate.is-cover {
+  inset: 0;
+  padding: 32px;
+  background: #000;
+}
+
+.lm-rotate.is-notice {
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 10px 12px 10px 20px;
+  background: rgba(10, 12, 18, 0.9);
+  border: 0.5px solid var(--lm-border, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lm-radius, 4px);
+}
+
+.lm-rotate-keep {
+  display: none;
+  white-space: nowrap;
+  padding: 6px 16px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0.5px solid var(--lm-accent, #a9bfd2);
+  border-radius: var(--lm-radius, 4px);
+}
+
+.lm-rotate.is-notice .lm-rotate-keep {
+  display: inline-block;
+}
+
+/* Studio のプレビューでタッチ端末表示をエミュレートしている場合（html.lm-emulate-touch。main.ts） */
+html.lm-emulate-touch .lm-touch-menu:not([hidden]) {
+  display: block;
+}
+
+/*
+ * メニュー併用可能なゲーム内対話画面（調査画面、マップ、図鑑、アイテム選択画面）の表示中（.stage.lm-menu-room）は、
+ * タッチ端末で右上のメニューボタンと重ならないよう予約余白変数を公開する（右端から --lm-menu-room-x、上端から --lm-menu-room-y、ステージ論理 px）。
+ */
+@media (any-pointer: coarse) {
+  .stage.lm-menu-room {
+    --lm-menu-room-x: 184px;
+    --lm-menu-room-y: 84px;
+  }
+}
+
+html.lm-emulate-touch .stage.lm-menu-room {
+  --lm-menu-room-x: 184px;
+  --lm-menu-room-y: 84px;
+}
+
+/* 縦持ち回転案内の表示切り替えは input.ts が画面向きと html.lm-emulate-touch を監視して制御する（上記の .lm-rotate） */
+}

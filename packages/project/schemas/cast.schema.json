@@ -1,0 +1,279 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "cast.json（Liminalia の話者とキャラクター）",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "この Schema の場所（エディタの補完と説明に使う）"
+    },
+    "speakers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "台詞の話者として認める名前（名前欄に出す名前）。行頭がこの名前で、すぐ後に括弧か引用符が来る行が台詞になる"
+    },
+    "cast": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "defaultAppearance": {
+            "description": "`appearance` パラメータ省略時に使用する既定の立ち絵セット名。",
+            "type": "string"
+          },
+          "speaker": {
+            "description": "シナリオ台詞行での話者名（キャラクター ID と異なる場合に指定）。口パクやメッセージ装飾の対象キャラクター判定に使用する。",
+            "type": "string"
+          },
+          "color": {
+            "description": "名前欄の文字色（`\"#e05a7a\"` などの CSS カラー）。省略時はシステム UI の既定色を使用する。",
+            "type": "string"
+          },
+          "text": {
+            "description": "このキャラクターの台詞本文のテキストスタイル（メッセージウィンドウ、NVL、吹き出し共通）。\n`color` は文字色、`font` はフォント（CSS の `font-family`）、`italic` は斜体指定。省略項目はプロジェクトの既定設定（`ui.text`）に従い、本文内の `{c …}` 等のインライン装飾が優先される。",
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string"
+              },
+              "font": {
+                "type": "string"
+              },
+              "italic": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "nameImage": {
+            "description": "このキャラクターの発話時に名前欄の背景として表示する画像パス（`images` からの相対パス。テキストは重ねて表示され、省略時は `ui.name.image` に従う）。",
+            "type": "string"
+          },
+          "windowImage": {
+            "description": "このキャラクターの発話中に使用するメッセージウィンドウ画像（`images` からの相対パス。`@window-image` 指定が優先され、省略時は `ui.message.image` に従う）。",
+            "type": "string"
+          },
+          "appearances": {
+            "description": "立ち絵セットのマップ。立ち絵を持たないキャラクター（名前色のみ設定する話者など）は空オブジェクトでよい。",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "description": "立ち絵セットの表示名。",
+                  "type": "string"
+                },
+                "layers": {
+                  "description": "パーツ合成のレイヤー定義配列。差分の `parts` で各レイヤーのパーツを選択するほか、`@chara` で `smile+blush` のように `+` 区切りでパーツを上書き合成できる。",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "description": "パーツ名から画像パス（または `{ image, x, y }`）へのマップ。",
+                        "type": "object",
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "image": {
+                                  "type": "string"
+                                },
+                                "x": {
+                                  "type": "number"
+                                },
+                                "y": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "image"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "default": {
+                        "description": "差分の `parts` でこのレイヤーが指定されなかった場合に使用する既定パーツ名（省略時は非表示）。",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "options"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "defaultVariant": {
+                  "description": "差分名を指定せずに表示した際の標準の差分。省略時は `normal` → `default` の順で存在するものが使われる。",
+                  "type": "string"
+                },
+                "face": {
+                  "description": "顔グラフィック表示用に立ち絵（パーツ合成時は合成後の画像）から切り出す矩形範囲（px）。差分個別の `face` 画像が未設定の場合に使用する。",
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "width": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
+                },
+                "variants": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "image": {
+                        "description": "立ち絵画像のパス（`characters` からの相対パス）。パーツ合成差分（`parts` 使用時）ではサムネイルやサイズ基準用の代表画像となり、空文字の場合は最下層レイヤーの画像が使われる。",
+                        "type": "string"
+                      },
+                      "parts": {
+                        "description": "パーツ合成差分の構成（立ち絵セットの `layers` 名 → 使用するパーツ画像名。`\"\"` 指定時はそのレイヤーを非表示）。\n未指定のレイヤーはそのレイヤーの `default`（未設定なら非表示）を使用し、下層から順に重ねて 1 枚の立ち絵として描画する。",
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "cacheKey": {
+                        "description": "画像差し替え時にブラウザキャッシュを回避するためのクエリ用キャッシュキー。",
+                        "type": "string"
+                      },
+                      "frame": {
+                        "description": "表示枠。省略時は画像の実寸で画面下部中央に表示される。",
+                        "type": "object",
+                        "properties": {
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          },
+                          "positions": {
+                            "description": "立ち位置名から左上座標へのマップ。",
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "left": {
+                                  "type": "number"
+                                },
+                                "top": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "left",
+                                "top"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "flipAxis": {
+                            "description": "左右反転（`@chara` の `flip`）時の基準軸となる、画像左端からの X 座標（元画像の px 単位、省略時は画像中央）。\nStudio の「頭の大きさを揃える」機能で、反転時に差分間で顔の位置が横ずれしないよう設定される。",
+                            "type": "number"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "lip": {
+                        "description": "口パク用の重ね合わせ画像配列（`characters` からの相対パス。`image` と同サイズで口部分のみを描画した差分）。\n「半開き → 全開」の順に並べ、発話中に `image` の上へ重ねて切り替える。",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "blink": {
+                        "description": "まばたき用の重ね合わせ画像配列（「半目 → 閉じ目」の順）。一定間隔で `image` の上へ重ねて表示する。",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "face": {
+                        "description": "顔グラフィック用の個別画像パス（`characters` からの相対パス）。省略時は立ち絵セットの `face` 矩形で立ち絵から切り出す。",
+                        "type": "string"
+                      },
+                      "model": {
+                        "description": "静止画の代わりにプラグインや組み込みレンダラで描画する立ち絵モデル設定（Live2D、Spine、`sway` など）。\n`type` で描画方式（`WebPlugin` の `extensions.spriteParts`）を選択し、その他のプロパティは各レンダラに渡される。`image` は配置とサイズ決定用の基準画像として使われる。\nキャラクター直下の `model` と同じ `type` の場合はプロパティがマージされる（キャラクター側にモデル本体、差分側に表情やモーションだけを指定する使い方が可能）。",
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "image"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "variants"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "model": {
+            "description": "このキャラクターの全差分に共通適用する立ち絵モデル設定（差分の `model` と同形式。差分側に異なる `type` があれば差分側を優先し、同一 `type` なら設定をマージする）。\n`{ \"type\": \"sway\" }` を指定すると一枚絵の立ち絵に呼吸・首の傾き・髪揺れのアニメーションを付与できる。\n公式プラグイン導入時は `{ \"type\": \"live2d\", \"src\": \"…\" }`（Live2D）や `{ \"type\": \"spine\", \"src\": \"…\" }`（Spine）も指定可能。",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": {}
+          },
+          "side": {
+            "description": "登場順の自動配置における優先配置側。`left` は左寄せ、`right` は右寄せにする（同じ側どうしは登場順）。\n`at=` 等で立ち位置を明示して表示した場合には影響しない。",
+            "enum": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "required": [
+          "appearances"
+        ],
+        "additionalProperties": false
+      },
+      "description": "キャラクター（立ち絵の持ち主）。名前 → 立ち絵セット・差分・立ち位置など"
+    }
+  },
+  "additionalProperties": false
+}

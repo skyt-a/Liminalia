@@ -1,0 +1,107 @@
+// The Last Night at the Lighthouse: a Liminalia example game written in English. It takes about five minutes to read.
+// The art and sound were drawn and synthesized by examples/scripts/assets.ts alone, without AI.
+// How to run it is in examples/README.md. The Japanese version is examples/lighthouse.
+// New Game starts at the top of this file (entry in liminalia.json).
+//
+// Scenes in this file:
+//   start    Evening on the cape. Yuika visits the lighthouse and meets Haru, its keeper
+//   choice   Help light the lamp, or watch the sea from outside (remembered in a variable)
+//   night    Night. The last time the lamp is lit by hand
+//   promise  Say you'll come back, or just nod (also remembered in a variable)
+//   morning  Morning. The ending depends on your choices
+
+# start
+@set game.helped = false
+@set game.promised = false
+@mask
+@bg cape_dusk.png
+@bgm waves.wav volume=50 time=2s
+@mask-off time=1500ms
+@window show time=300ms
+A white lighthouse stands at the tip of the cape.
+When I was little, I looked up at it every summer.
+From next month, they say, its lamp will be switched on from a control room in town.
+@chara Yuika normal at=left time=400ms
+Yuika "It's still standing."
+@chara Haru normal at=right time=400ms
+Haru "Of course it is. Buildings are more patient than people."
+@chara Yuika surprised at=left
+Yuika "Oh! I'm sorry, I didn't mean to wander so close."
+@chara Haru smile at=right
+Haru "It's fine. Tonight is the last night anyone will be here."
+@chara Yuika normal at=left
+The man said his name was Haru, and that he had kept this lighthouse for twenty years.
+Haru "When the sun goes down, I'll light the lamp by hand one last time.{click}{br}Do you want to watch?"
+
+# choice
+@choice
+- Help light the lamp -> #help
+- Watch the sea from outside -> #watch
+@end
+
+# help
+@set game.helped = true
+Haru "Then let's climb. There are a hundred and twelve steps."
+With every turn of the spiral stairs, the sound of the waves grew fainter.
+At the very top, in the lamp room, a great lens lay quietly asleep.
+@jump #night
+
+# watch
+Haru "That's good too. The light looks best from outside."
+@chara-hide Haru time=400ms
+When Haru disappeared through the door, only the sea and I were left on the cape.
+@jump #night
+
+# night
+@scene-change cape_night.png time=1200ms
+@se bell.wav
+A bell rang once, and the lighthouse came alive.
+A band of light swept slowly across the sea.
+@chara Yuika normal at=left time=400ms
+@chara Haru normal at=right time=400ms
+@if game.helped
+  Yuika "When the lens turns, the floor trembles a little, doesn't it?"
+  Haru "You noticed. Hardly anyone left knows that."
+@else
+  Yuika "From outside, it looked like the light was breathing."
+  Haru "The lighthouse would be glad to hear that."
+@end
+Haru "From tomorrow, no one will climb up here anymore."
+
+# promise
+@choice
+- Say "I'll come back" -> #say
+- Just nod -> #nod
+@end
+
+# say
+@set game.promised = true
+@chara Yuika smile at=left
+Yuika "I'll come back. No matter who lights the lamp, I'll come to see it."
+@chara Haru smile at=right
+Haru "Yes. I'll be waiting. Waiting is what lighthouses do best."
+@jump #morning
+
+# nod
+@chara Yuika normal at=left
+I couldn't find the words, so I only nodded.
+Haru "That's enough."
+@jump #morning
+
+# morning
+@scene-change cape_morning.png time=1200ms
+@chara Yuika normal at=center time=400ms
+When morning came, the lighthouse was just a white tower again.
+@if game.helped && game.promised
+  @chara Yuika smile at=center
+  There was a small brass key in my pocket. Only later did I realize it was the key to the lamp room.
+@elif game.promised
+  A note on the door said, "Come again."
+@else
+  No one was on the cape anymore. But the sound of the waves was the same as yesterday.
+@end
+@chara-hide-all time=1s
+The End
+@window hide time=300ms
+@mask time=2s
+@wait 1s

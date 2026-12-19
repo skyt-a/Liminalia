@@ -1,0 +1,95 @@
+---
+/**
+ * オープンソースのライセンスの英語版（日本語版 pages/license/third-party.astro と同じ構成と見た目）。
+ * 部品の表は data/third-party.ts を日本語版と共有する。
+ */
+import Base from "../../../layouts/Base.astro";
+import * as T from "../../../data/third-party";
+
+// 版を二つ並べた欄（pako の「1.0.11、2.1.0」）は、英語の区切りにする
+const rows = (list: [string, string, string][]) => list.map(([n, v, l]) => [n, v.replaceAll("、", ", "), l] as const);
+const STUDIO = rows(T.STUDIO);
+const VSCODE = rows(T.VSCODE);
+const CLI = rows(T.CLI);
+const LICENSES = T.LICENSES;
+---
+<Base title="Open source licenses" lang="en" description="The open source components in Liminalia Studio, lim, the VS Code extension and exported games, with their licenses.">
+  <div class="wrap page">
+    <article class="prose">
+      <p class="crumbs"><a href="/en/license/">License and terms</a></p>
+      <h1>Open source licenses</h1>
+      <p>These are the open source components included in what Liminalia distributes and in exported games. Each component is used under its license. The full license texts are in <code>THIRD-PARTY-NOTICES.txt</code> inside the app for Liminalia Studio (open it from Help → Open Source Licenses in the menu), and otherwise in the <code>LICENSE</code> file in each component's folder and at the links under <a href="#license-texts">License types</a> below.</p>
+
+      <h2 id="game">What's included in exported games</h2>
+      <p>When you distribute your game, also distribute the license notices for the following components.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Export target</th><th>Component</th><th>License</th></tr></thead>
+          <tbody>
+            <tr><td>Mac, Windows, Linux</td><td>Electron {T.GAME_ELECTRON}</td><td>MIT</td></tr>
+            <tr><td>Mac, Windows, Linux</td><td>Chromium, included in Electron, and its components (FFmpeg and others)</td><td>BSD-3-Clause and others. Listed in <code>LICENSES.chromium.html</code></td></tr>
+            <tr><td>Mac, Windows, Linux</td><td>Node.js, included in Electron</td><td>MIT and others</td></tr>
+            <tr><td>Desktop builds with Steam integration</td><td>steamworks.js 0.4.0</td><td>MIT</td></tr>
+            <tr><td>Desktop builds with Steam integration</td><td>Redistributable libraries from the Steamworks SDK</td><td>Valve's Steamworks SDK terms</td></tr>
+            <tr><td>All</td><td>Liminalia runtime</td><td>MIT</td></tr>
+            <tr><td>All</td><td>The loading code Vite {T.GAME_VITE} adds when exporting</td><td>MIT</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>Every export includes <code>THIRD_PARTY_LICENSES.txt</code> with the copyright and license notices for the Liminalia runtime and the Vite component. In the browser version it's at the top of the folder (and the zip). Keep it and distribute it with your game.</li>
+        <li>Exporting a desktop version creates Electron's <code>LICENSE</code>, <code>LICENSES.chromium.html</code>, which collects the licenses of Chromium's components, and <code>THIRD_PARTY_LICENSES.txt</code> in the export folder. Distribute all three with your game. They're also included in the zip and dmg for Mac and in the zip and tar.gz for Windows and Linux.</li>
+        <li>The Android and iOS versions contain no external libraries besides the Vite loading code (<code>THIRD_PARTY_LICENSES.txt</code> is inside the app too) and OS components. If you add your own libraries (AAR) for Google Play billing or Google Play Games achievements, follow those libraries' terms.</li>
+        <li>Liminalia never adds fonts to exported games. Fonts you put in your project are subject to their own licenses.</li>
+      </ul>
+
+      <h2 id="studio">What's included in Liminalia Studio</h2>
+      <p>The Claude Agent SDK is subject to <a href="https://code.claude.com/docs/en/legal-and-compliance">Anthropic’s terms</a>. Steam libraries are installed separately and included only in games exported with in-game integration enabled.</p>
+      <p>These are the components in Liminalia Studio {T.STUDIO_LIST_VERSION} (Mac). In the Windows version, the names of the OS- and CPU-specific components (those with <code>darwin-arm64</code> in their names) differ, and <code>fsevents</code> isn't included.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Component</th><th>Version</th><th>License</th></tr></thead>
+          <tbody>
+            <tr><td>Electron (including Chromium and Node.js)</td><td>{T.STUDIO_ELECTRON}</td><td>MIT and others</td></tr>
+            {STUDIO.map(([name, version, license]) => <tr><td><code>{name}</code></td><td>{version}</td><td>{license}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p>The interface uses the Zen Kaku Gothic New, Zen Old Mincho and JetBrains Mono fonts (SIL Open Font License 1.1).</p>
+
+      <h2 id="vscode">What's included in the VS Code extension</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Component</th><th>Version</th><th>License</th></tr></thead>
+          <tbody>
+            {VSCODE.map(([name, version, license]) => <tr><td><code>{name}</code></td><td>{version}</td><td>{license}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="cli">What lim uses</h2>
+      <p>Installing <code>lim</code> with npm also installs the following components and the components they use.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Component</th><th>Version</th><th>License</th></tr></thead>
+          <tbody>
+            {CLI.map(([name, version, license]) => <tr><td><code>{name}</code></td><td>{version}</td><td>{license}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="license-texts">License types</h2>
+      <ul class="license-list">
+        {LICENSES.map(([id, url]) => <li><a href={url}>{id}</a></li>)}
+      </ul>
+    </article>
+  </div>
+</Base>
+<style>
+  .crumbs { margin-bottom: 4px; }
+  .prose .table-scroll { margin-top: 12px; overflow-x: auto; }
+  .prose .table-scroll table { display: table; background: none; }
+  .prose td code { overflow-wrap: anywhere; }
+  .license-list { display: flex; flex-wrap: wrap; gap: 0 24px; list-style: none; padding-left: 0 !important; }
+  .license-list a { display: inline-flex; align-items: center; min-height: 44px; }
+</style>

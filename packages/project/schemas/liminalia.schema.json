@@ -1,0 +1,4805 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "liminalia.json（Liminalia の作品の設定）",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "format": {
+      "description": "シナリオ（.lim）のフォーマットバージョン（@liminalia/lang の SCRIPT_FORMAT）。lim new と lim migrate が記録する。省略時はバージョン未指定のシナリオとして扱う。\nエンジンの対応バージョンより新しい場合は lim check が診断を返す。",
+      "type": "number"
+    },
+    "engines": {
+      "description": "対応エンジンバージョンの宣言。liminalia にはエンジン API バージョン（@liminalia/sdk の PLUGIN_API_VERSION）の範囲を指定する（\">=2\"、\"^2\"、\"2 - 3\" など、\nプラグインの package.json やテーマの theme.json と同じ形式）。不一致の場合は lim check や lim new --template が診断を返す。",
+      "type": "object",
+      "properties": {
+        "liminalia": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "author": {
+      "type": "string"
+    },
+    "description": {
+      "description": "プロジェクトの短い説明（ブラウザ版の <meta name=\"description\"> と Linux 版 .desktop の Comment に使用）。",
+      "type": "string"
+    },
+    "screen": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "string"
+    },
+    "titleScreen": {
+      "type": "boolean"
+    },
+    "paths": {
+      "type": "object",
+      "properties": {
+        "scenario": {},
+        "assets": {},
+        "data": {},
+        "cast": {},
+        "lang": {},
+        "voiceLock": {},
+        "out": {}
+      },
+      "additionalProperties": false
+    },
+    "languages": {
+      "description": "プレイ可能な言語一覧。先頭が原文言語で、他言語の翻訳は paths.lang の <言語>.json に配置する。原文言語のみでも指定可能（[\"en\"] ならシステム UI を英語表示）。\n省略時は日本語の原文のみ。",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "featureProfile": {
+      "description": "旧バージョンの機能構成指定（後方互換のため受理のみ。現在はすべての標準コマンドと制作ツールが本体で有効）。",
+      "enum": [
+        "minimal",
+        "full"
+      ]
+    },
+    "variables": {
+      "description": "変数の初期値（\"game.名前\" または \"system.名前\" → 値）。game 変数は「はじめから」のたびにこの値で初期化され、\nsystem 変数は未設定時にこの値になる（ロードしたセーブデータに存在しない game 変数もこの値で補完する）。",
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {},
+                {
+                  "type": "object",
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {},
+                      {}
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {},
+                      {}
+                    ]
+                  }
+                },
+                {}
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ui": {
+      "description": "ゲームの UI と操作の設定（@liminalia/lang の UiConfig）。",
+      "type": "object",
+      "properties": {
+        "fonts": {
+          "description": "読み込むカスタムフォント一覧（others ディレクトリからの相対パス）。本文、名前欄、選択肢、システム画面の `font` から `family` 名で参照する。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "family": {
+                "description": "CSS の `font-family` で参照するフォント名。",
+                "type": "string"
+              },
+              "file": {
+                "description": "フォントファイルのパス（others ディレクトリからの相対パス）。",
+                "type": "string"
+              },
+              "weight": {
+                "description": "フォントの太さ（CSS の `font-weight`）。",
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "family",
+              "file"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "text": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "description": "本文のフォントファミリー（CSS の `font-family`）。",
+              "type": "string"
+            },
+            "fontFile": {
+              "description": "本文用の単一フォントファイル（others からの相対パス、`.woff2`, `.woff`, `.ttf`, `.otf`）。自動登録され `font` より優先して適用される。",
+              "type": "string"
+            },
+            "size": {
+              "description": "本文のフォントサイズ（px、デフォルト 26）。",
+              "type": "number"
+            },
+            "color": {
+              "type": "string"
+            },
+            "lineHeight": {
+              "description": "行高（フォントサイズに対する倍率、デフォルト 1.75）。",
+              "type": "number"
+            },
+            "decoration": {
+              "description": "文字装飾プリセット（`\"none\"`: なし、`\"shadow\"`: ドロップシャドウ、`\"edge\"`: 縁取り）。",
+              "enum": [
+                "none",
+                "shadow",
+                "edge"
+              ]
+            },
+            "decorationColor": {
+              "type": "string"
+            },
+            "shadow": {
+              "description": "カスタム文字影（CSS の `text-shadow`。指定時は `decoration` より優先される）。",
+              "type": "string"
+            },
+            "stroke": {
+              "description": "文字の輪郭線（CSS の `-webkit-text-stroke`、例: `\"0.5px #000\"`）。",
+              "type": "string"
+            },
+            "letterSpacing": {
+              "description": "字間（CSS の `letter-spacing`、例: `\"1.6px\"`, `\"0.04em\"`）。",
+              "type": "string"
+            },
+            "weight": {
+              "description": "フォントの太さ（CSS の `font-weight`）。",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "topGap": {
+              "description": "本文領域の上端に追加する余白（px）。",
+              "type": "number"
+            },
+            "readColor": {
+              "description": "既読ページの本文文字色（省略時は未読と同じ色を維持）。",
+              "type": "string"
+            },
+            "align": {
+              "description": "本文の行揃え（デフォルト `\"left\"`）。`\"center\"` 指定時も文字送り途中で各行のレイアウト位置がずれない（ルビも同様）。",
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "rubySize": {
+              "description": "ルビのフォントサイズ（親文字に対する倍率、デフォルト 0.45。縦書き時のルビ配置オフセットにも連動する）。",
+              "type": "number"
+            },
+            "paragraphGap": {
+              "description": "NVL モードにおける段落間の余白（フォントサイズに対する倍率、デフォルト 0.5。0 なら通常の改行と同じ 1 行送り。縦書き時も同様）。",
+              "type": "number"
+            },
+            "rubyGap": {
+              "description": "ルビと親文字の間隔（親文字サイズに対する倍率、デフォルト 0。縦書き時は親文字の右側面との間隔）。",
+              "type": "number"
+            },
+            "lineChars": {
+              "description": "1 行あたりの最大文字数（全角換算。縦書き時は 1 列の字数、未指定時はウィンドウ内幅いっぱいで折り返す）。",
+              "type": "number"
+            },
+            "lineBreak": {
+              "description": "禁則処理の強度（CSS の `line-break`）。\n`\"strict\"` は促音・拗音（ッ、ゃ等）や長音記号（ー）の行頭配置も禁止、`\"normal\"` は標準、`\"loose\"` は緩め、`\"anywhere\"` は任意位置で折り返し、`\"auto\"` はブラウザ標準に委ねる。\n未指定時はプレイ言語（`<html lang>`）が日本語・中国語なら `\"strict\"`、それ以外は `\"auto\"` となる（カスタム禁則文字セットの個別指定は不可）。",
+              "enum": [
+                "auto",
+                "strict",
+                "normal",
+                "loose",
+                "anywhere"
+              ]
+            },
+            "hangingPunctuation": {
+              "description": "行末の句読点（、。）のぶら下げ組版を有効にするか（CSS の `hanging-punctuation`。対応ブラウザである Safari / iOS でのみ有効）。",
+              "type": "boolean"
+            },
+            "emphasis": {
+              "description": "傍点（`{dot …}`）のスタイル（CSS の `text-emphasis-style`、デフォルト `\"filled sesame\"`。`\"filled dot\"`, `\"open circle\"` なども指定可）。",
+              "type": "string"
+            },
+            "quotes": {
+              "description": "台詞テキスト外側の括弧・引用符の扱い。\n`\"keep\"`（デフォルト）は記述どおり表示し、`\"strip\"` は台詞先頭と末尾が対になる括弧（「…」『…』“…”\"…\"）で囲まれている場合に外側の 1 組を除去する（心の声を表す（…）は維持する）。\nメッセージウィンドウ、NVL、バックログ、吹き出し（`@balloon`）に適用され、`ui.languages` で言語別に切り替え可能（チャット画面では吹き出し自体が括弧の役割を持つため `\"keep\"` でも「…」『…』を除去する）。",
+              "enum": [
+                "keep",
+                "strip"
+              ]
+            },
+            "reveal": {
+              "description": "文字送り時の 1 文字ごとの出現アニメーション。`\"fade\"`（デフォルト）はその場でフェードイン、`\"none\"` は即時表示、`\"rise\"` は少し下から浮かび上がる。\n`revealTime` は 1 文字の出現完了までの時間（ミリ秒。省略時は文字送り間隔に応じて最大 120ms、`\"none\"` では不使用）。文字送り間隔自体はコンフィグと `@text-speed` で決まる。\nカスタム CSS やプラグインからは公開 CSS 変数 `--lm-reveal-animation`, `--lm-reveal-time`, `--lm-reveal-easing` および文字要素（`.ch`, `.ch.shown`）でカスタマイズできる。",
+              "enum": [
+                "none",
+                "fade",
+                "rise"
+              ]
+            },
+            "revealTime": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "description": "メッセージウィンドウの座標とサイズ（px）。未指定の項目はデフォルト配置（画面下部に左右 60px のマージンを空けて配置）に従う。",
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "padding": {
+              "description": "ウィンドウ内部の余白（px 数値または CSS の `padding` 文字列、例: `\"48px 148px 18px 122px\"`）。",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "background": {
+              "type": "string"
+            },
+            "image": {
+              "description": "ウィンドウ背景画像（image ディレクトリからの相対パス）。ウィンドウ全体に伸縮し、`imageSlice` 指定時は 9-slice で四隅を維持する。",
+              "type": "string"
+            },
+            "imageSlice": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            "borderColor": {
+              "description": "ウィンドウ枠線の色（`\"none\"` で枠線非表示）。",
+              "type": "string"
+            },
+            "backdrop": {
+              "description": "メッセージ領域の背面に敷く背景レイヤー（CSS の `background`、グラデーションなど）。ウィンドウ枠とは独立して画面下部に描画される。",
+              "type": "string"
+            },
+            "backdropHeight": {
+              "description": "背面背景レイヤー（backdrop）の高さ（px、デフォルトはウィンドウの高さ）。",
+              "type": "number"
+            },
+            "radius": {
+              "description": "ウィンドウ四隅の角丸半径（px）。",
+              "type": "number"
+            },
+            "scroll": {
+              "description": "ウィンドウ高さを超える本文を改ページせず枠内で縦スクロール表示するか（文字送りに追従して自動スクロールし、マウスホイールで遡って閲覧可能）。\nウィンドウ自体の高さは `height`（未指定時はデフォルト高さ）に固定される。",
+              "type": "boolean"
+            },
+            "vertical": {
+              "description": "本文を縦書き（右から左への行送り、ルビは親文字の右側）で組版するか。シナリオ途中の `@vertical` コマンドで動的に切り替え可能。\n座標・サイズ未指定時は画面右側に縦長ウィンドウとして配置される（`@balloon` の吹き出しは横書きのまま）。",
+              "type": "boolean"
+            },
+            "keepText": {
+              "description": "`true` の場合、クリックでページ送りした後も次の本文行に到達するまで前ページの話者名と本文をウィンドウ上に残す（v0.4.1 以前の挙動）。\nデフォルト（`false`）では TyranoScript の `[p]` と同様、ページ送り直後の最初の演出コマンド（背景変更、立ち絵操作、待機など）の時点でテキストを消去しウィンドウ枠のみ残す\n（個別の背景変更でのみテキストを残したい場合は `@bg` の `keep-text=true` を使用）。",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "name": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "description": "名前欄の表示位置（メッセージウィンドウ左上からの相対 px）。",
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "size": {
+              "type": "number"
+            },
+            "color": {
+              "type": "string"
+            },
+            "background": {
+              "type": "string"
+            },
+            "image": {
+              "description": "名前欄の背景画像（image ディレクトリからの相対パス）。`imageSlice` 指定時は 9-slice で四隅を維持する。",
+              "type": "string"
+            },
+            "imageSlice": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            "borderColor": {
+              "description": "名前欄の枠線の色（`\"none\"` で枠線非表示）。",
+              "type": "string"
+            },
+            "font": {
+              "description": "フォントファミリー（CSS の `font-family`）。",
+              "type": "string"
+            },
+            "weight": {
+              "description": "フォントの太さ（CSS の `font-weight`）。",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "letterSpacing": {
+              "type": "string"
+            },
+            "shadow": {
+              "description": "文字影（CSS の `text-shadow`）。",
+              "type": "string"
+            },
+            "padding": {
+              "description": "名前欄の内側余白（CSS の `padding`）。",
+              "type": "string"
+            },
+            "lineHeight": {
+              "description": "行高（フォントサイズに対する倍率、デフォルト 1.4）。",
+              "type": "number"
+            },
+            "rule": {
+              "description": "話者名の左側に引く縦アクセント線の色。",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "glyph": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "description": "クリック待ちグリフとして表示する文字（デフォルト `\"▼\"`）。",
+              "type": "string"
+            },
+            "image": {
+              "description": "クリック待ちグリフの画像（image ディレクトリからの相対パス。`text` より優先）。",
+              "type": "string"
+            },
+            "color": {
+              "type": "string"
+            },
+            "shape": {
+              "description": "文字や画像の代わりに描画する内蔵ベクター形状（`image` や `text` より優先）。",
+              "enum": [
+                "diamond",
+                "triangle",
+                "dot",
+                "bar"
+              ]
+            },
+            "motion": {
+              "description": "グリフのアニメーション方式（`\"breathe\"` は緩やかな拡縮と明滅）。",
+              "enum": [
+                "none",
+                "bounce",
+                "blink",
+                "breathe"
+              ]
+            },
+            "size": {
+              "description": "グリフの表示サイズ（本文フォントサイズに対する倍率、デフォルト 0.7）。",
+              "type": "number"
+            },
+            "gap": {
+              "description": "本文末尾とグリフの間隔（グリフサイズに対する倍率、デフォルト 0.3。縦書き時は上下方向の間隔）。",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "choice": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "description": "選択肢ボタンの基準幅（px、デフォルト 560）。",
+              "type": "number"
+            },
+            "size": {
+              "type": "number"
+            },
+            "gap": {
+              "description": "選択肢ボタン間の縦間隔（px）。",
+              "type": "number"
+            },
+            "color": {
+              "type": "string"
+            },
+            "background": {
+              "type": "string"
+            },
+            "hoverBackground": {
+              "type": "string"
+            },
+            "borderColor": {
+              "type": "string"
+            },
+            "image": {
+              "description": "通常時およびホバー時のボタン背景画像（image ディレクトリからの相対パス）。`imageSlice` 指定時は 9-slice で四隅を維持する。",
+              "type": "string"
+            },
+            "hoverImage": {
+              "type": "string"
+            },
+            "imageSlice": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            "font": {
+              "description": "フォントファミリー（CSS の `font-family`）。",
+              "type": "string"
+            },
+            "weight": {
+              "description": "フォントの太さ（CSS の `font-weight`）。",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "letterSpacing": {
+              "type": "string"
+            },
+            "lineHeight": {
+              "description": "行高（フォントサイズに対する倍率）。",
+              "type": "number"
+            },
+            "align": {
+              "description": "ボタン内テキストの行揃え（デフォルト `\"center\"`）。",
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padding": {
+              "description": "ボタン内側の余白（CSS の `padding`）。",
+              "type": "string"
+            },
+            "margin": {
+              "description": "ボタン外側の余白（CSS の `margin`）。",
+              "type": "string"
+            },
+            "minHeight": {
+              "description": "ボタンの最小高さ（px）。",
+              "type": "number"
+            },
+            "fixedWidth": {
+              "description": "ボタン幅を `width` に固定して長文を折り返すか（デフォルトは `width` を最小幅としてテキスト長に合わせて広がる）。",
+              "type": "boolean"
+            },
+            "radius": {
+              "description": "ボタン四隅の角丸半径（px）。",
+              "type": "number"
+            },
+            "blur": {
+              "description": "ボタン背面のすりガラスぼかし強度（px 数値または CSS の `backdrop-filter` 文字列）。",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "shadow": {
+              "description": "文字影（CSS の `text-shadow`）。",
+              "type": "string"
+            },
+            "hoverColor": {
+              "description": "ホバー・フォーカス時の文字色、枠線色、およびボックス影（CSS の `box-shadow`）。",
+              "type": "string"
+            },
+            "hoverBorderColor": {
+              "type": "string"
+            },
+            "hoverShadow": {
+              "type": "string"
+            },
+            "ornament": {
+              "description": "ボタンの装飾スタイル（`\"brackets\"`: 左右括弧、`\"underline\"`: 下線）。",
+              "enum": [
+                "none",
+                "brackets",
+                "underline"
+              ]
+            },
+            "ornamentColor": {
+              "description": "装飾の色（未指定時は枠線色に従う）。",
+              "type": "string"
+            },
+            "hideMessage": {
+              "description": "選択肢の表示中にメッセージウィンドウを非表示にするか。",
+              "type": "boolean"
+            },
+            "height": {
+              "description": "ボタンの固定高さ（px）。",
+              "type": "number"
+            },
+            "y": {
+              "description": "先頭ボタンの上端 Y 座標（px）。未指定時は `position` に従って垂直配置する。",
+              "type": "number"
+            },
+            "position": {
+              "description": "選択肢コンテナの配置方式。`\"center\"` は画面垂直中央、`\"top\"` は上部、`\"bottom\"` はメッセージウィンドウ直上（ウィンドウ非表示時は画面下部）。\n`\"avoid-faces\"`（デフォルト）は垂直中央を基準とし、立ち絵の顔領域（`cast.json` の立ち絵セットの `face`、未定義時は画像から推定）と重なる場合のみ重ならない最も近い高さへ移動する。\n`y` が明示されている場合、`\"top\"` と `\"bottom\"` は無視され、`\"avoid-faces\"` は `y` を基準位置として顔回避を行う（`position` 省略かつ `y` 指定時は `y` 固定）。\n`\"inline\"` は独立したオーバーレイを出さず現在の本文末尾に選択肢テキストを直接追加し、選択後も本文の一部として残す（NVL 時は段落と同様に蓄積。プラグインの `screens.choice` やチャット画面では無効）。",
+              "enum": [
+                "center",
+                "top",
+                "bottom",
+                "avoid-faces",
+                "inline"
+              ]
+            },
+            "backdrop": {
+              "description": "選択肢表示中にステージ全面へ敷くオーバーレイ画像（image ディレクトリからの相対パス）。",
+              "type": "string"
+            },
+            "readColor": {
+              "description": "選択済み（遷移先が既読）の選択肢テキスト色（未指定時は通常色より少し薄く表示）。",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "chat": {
+          "description": "チャット画面（`@chat-open`、および `dialogue: true` 時の通常会話）の配色とレイアウト設定。未指定時は `@chat` のデフォルト外観を使用する。",
+          "type": "object",
+          "properties": {
+            "dialogue": {
+              "description": "通常の台詞・地の文・選択肢をチャット画面形式で描画するか。",
+              "type": "boolean"
+            },
+            "me": {
+              "description": "自分側（右側吹き出し）として扱う話者名（`@chat-open me=` 指定時はそちらを優先）。テーマ切り替え時も維持される。",
+              "type": "string"
+            },
+            "title": {
+              "description": "チャット画面上部のヘッダータイトル（`dialogue: true` で `@chat-open` 未実行時の表示名。未指定時はヘッダーバーを非表示）。テーマ切り替え時も維持される。",
+              "type": "string"
+            },
+            "size": {
+              "description": "フォントサイズ（px。デフォルトは `@chat` 画面が 16、`dialogue` モードが 26）とフォントファミリー（CSS の `font-family`）。",
+              "type": "number"
+            },
+            "font": {
+              "type": "string"
+            },
+            "color": {
+              "description": "基本文字色（地の文の注記行および `@chat` での相手側吹き出しのデフォルト文字色）。",
+              "type": "string"
+            },
+            "background": {
+              "description": "チャット画面の背景（CSS の `background`、単色やグラデーション）およびその上にタイル反復する背景画像（image からの相対パス）。",
+              "type": "string"
+            },
+            "image": {
+              "type": "string"
+            },
+            "headBackground": {
+              "description": "上部ヘッダーバーの背景色と文字色。",
+              "type": "string"
+            },
+            "headColor": {
+              "type": "string"
+            },
+            "otherBackground": {
+              "description": "相手側（左側）吹き出しの背景色と文字色。",
+              "type": "string"
+            },
+            "otherColor": {
+              "type": "string"
+            },
+            "meBackground": {
+              "description": "自分側（右側）吹き出しの背景色と文字色。",
+              "type": "string"
+            },
+            "meColor": {
+              "type": "string"
+            },
+            "radius": {
+              "description": "吹き出しの角丸半径（px、デフォルト 16）と発話者側コーナーの角丸半径（px、デフォルト 4）。",
+              "type": "number"
+            },
+            "tailRadius": {
+              "type": "number"
+            },
+            "nameColor": {
+              "description": "話者名の文字色と、地の文（注記行）の文字色。",
+              "type": "string"
+            },
+            "noteColor": {
+              "type": "string"
+            },
+            "showName": {
+              "description": "相手側話者名の表示頻度。`\"always\"`: 毎回表示（デフォルト）、`\"first\"`: 話者が切り替わった最初の吹き出しのみ、`\"none\"`: 非表示。",
+              "enum": [
+                "none",
+                "always",
+                "first"
+              ]
+            },
+            "showFace": {
+              "description": "相手側吹き出しの横に円形アイコンを表示するか（キャストの顔画像、未登録なら話者名の先頭 1 文字）。`faceSize` はアイコン直径（px、デフォルト 56）。",
+              "type": "boolean"
+            },
+            "faceSize": {
+              "type": "number"
+            },
+            "choiceBackground": {
+              "description": "`dialogue` モードで選択肢を表示する際の下部パネル背景色（ボタン自体の外観は `ui.choice` に従う）。",
+              "type": "string"
+            },
+            "typing": {
+              "description": "相手側吹き出しを表示する前にタイピングインジケータ（「…」）を出す時間（ミリ秒、デフォルト 0 で非表示。スキップ中や既読ページでは省略）。",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "system": {
+          "type": "object",
+          "properties": {
+            "preset": {
+              "description": "ベースにした UI テーマプリセット名（Studio の設定画面で選択した `default`, `washi`, `night`, `pastel`, `terminal` など）。\n実際の描画スタイルはテーマ適用時に展開された以下の各プロパティで決まり、このフィールドは後から個別調整した際にも元プリセットを識別するために保持される。",
+              "type": "string"
+            },
+            "theme": {
+              "description": "システム画面（メニュー、セーブ、コンフィグ、バックログなど）のベースカラースキーム。",
+              "enum": [
+                "dark",
+                "light"
+              ]
+            },
+            "accent": {
+              "description": "選択状態や強調要素のアクセントカラー。",
+              "type": "string"
+            },
+            "font": {
+              "description": "システム画面のフォントファミリー。",
+              "type": "string"
+            },
+            "fg": {
+              "description": "システム画面の基本文字色（補助テキストはこの色の不透明度を下げて生成される）。",
+              "type": "string"
+            },
+            "screenBg": {
+              "description": "システム画面の背景色（セーブ、コンフィグ、バックログ等の全画面オーバーレイおよびメニュー・確認ダイアログのパネル背景）。",
+              "type": "string"
+            },
+            "controlBg": {
+              "description": "ボタンやタブの背景色（ホバー・アクティブ時の色はこの色に `accent` を混色して生成される）。",
+              "type": "string"
+            },
+            "border": {
+              "description": "境界線の色（補助罫線はこの色の不透明度を下げて生成される）。",
+              "type": "string"
+            },
+            "radius": {
+              "description": "ボタンおよびパネル四隅の角丸半径（px、デフォルト 4）。",
+              "type": "number"
+            },
+            "titleBg": {
+              "description": "タイトル画面の背景（CSS の `background`、単色やグラデーション。`ui.title.background` の画像がある場合は背面に敷かれる）。",
+              "type": "string"
+            },
+            "titleButtonBg": {
+              "description": "タイトル画面ボタンの背景色（背景イラスト上での視認性確保用。省略時は `controlBg` を使用）。",
+              "type": "string"
+            },
+            "titleShadow": {
+              "description": "タイトルロゴテキストの文字影（CSS の `text-shadow`）。",
+              "type": "string"
+            },
+            "images": {
+              "description": "システム画面の各パーツに使用するカスタム画像設定。",
+              "type": "object",
+              "properties": {
+                "screen": {
+                  "type": "string"
+                },
+                "button": {
+                  "type": "string"
+                },
+                "buttonHover": {
+                  "type": "string"
+                },
+                "frame": {
+                  "type": "string"
+                },
+                "buttonSlice": {
+                  "description": "ボタンおよびフレーム画像の 9-slice 切り出し幅（指定時は四隅を引き伸ばさない）。",
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  ]
+                },
+                "frameSlice": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  ]
+                },
+                "sliderThumb": {
+                  "description": "スライダーつまみ（thumb）のカスタム画像（image ディレクトリからの相対パス）。",
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "ending": {
+          "description": "エンディングタイトル画面（`@title-screen ending=`）の外観設定。未指定時はシステム画面の配色（`system` の `titleBg`, `fg`, `accent`）と本文フォントで描画する。",
+          "type": "object",
+          "properties": {
+            "background": {
+              "description": "背景色またはグラデーション（CSS の `background`）。",
+              "type": "string"
+            },
+            "image": {
+              "description": "背景画像（backgrounds ディレクトリからの相対パス。画面全体に `cover` で配置）。",
+              "type": "string"
+            },
+            "font": {
+              "description": "フォントファミリー（CSS の `font-family`）。",
+              "type": "string"
+            },
+            "color": {
+              "description": "エンディングタイトルの文字色とフォントサイズ（px、デフォルト 48）。",
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            },
+            "letterSpacing": {
+              "description": "エンディングタイトルの字間（CSS の `letter-spacing`、デフォルト `0.16em`）。",
+              "type": "string"
+            },
+            "kindColor": {
+              "description": "種別ラベル（`title=` 併用時にタイトル上部に添える \"BAD END\" など）の文字色。",
+              "type": "string"
+            },
+            "rule": {
+              "description": "タイトルと終幕表記の間の区切り線の色（`\"none\"` で非表示）。",
+              "type": "string"
+            },
+            "markColor": {
+              "description": "終幕表記（「終」など）の文字色とフォントサイズ（px、デフォルト 26）。",
+              "type": "string"
+            },
+            "markSize": {
+              "type": "number"
+            },
+            "mark": {
+              "description": "終幕表記の配置位置。`\"below\"`: タイトルの下（デフォルト）、`\"above\"`: タイトルの上、`\"none\"`: 非表示（区切り線も非表示）。",
+              "enum": [
+                "none",
+                "below",
+                "above"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "chapter": {
+          "description": "章扉・章末画面（`@chapter-card`, `@chapter-end`）の外観設定。未指定時はシステム画面の配色（`system` の `titleBg`, `fg`, `accent`）と本文フォントで描画する。",
+          "type": "object",
+          "properties": {
+            "background": {
+              "description": "背景色またはグラデーション（CSS の `background`）。",
+              "type": "string"
+            },
+            "image": {
+              "description": "背景画像（backgrounds ディレクトリからの相対パス。画面全体に `cover` で配置）。",
+              "type": "string"
+            },
+            "font": {
+              "description": "フォントファミリー（CSS の `font-family`）。",
+              "type": "string"
+            },
+            "color": {
+              "description": "章タイトルの文字色。",
+              "type": "string"
+            },
+            "size": {
+              "description": "章タイトルの基準フォントサイズ（px、デフォルト 52。章末タイトルはその 8/13、縦長画面の章扉は 10/13 にスケールされる）。",
+              "type": "number"
+            },
+            "letterSpacing": {
+              "description": "章タイトルの字間（CSS の `letter-spacing`、デフォルト `0.12em`）。",
+              "type": "string"
+            },
+            "accent": {
+              "description": "章番号（「第一章」など）および区切り線の色。",
+              "type": "string"
+            },
+            "numberSize": {
+              "description": "章番号のフォントサイズ（px、デフォルト 22）。",
+              "type": "number"
+            },
+            "subtitleColor": {
+              "description": "副題の文字色とフォントサイズ（px、デフォルト 18）。",
+              "type": "string"
+            },
+            "subtitleSize": {
+              "type": "number"
+            },
+            "rule": {
+              "description": "章タイトルと副題の間の区切り線の色（`\"none\"` で非表示）。",
+              "type": "string"
+            },
+            "endColor": {
+              "description": "章末表記（「完」など）の文字色とフォントサイズ（px、デフォルト 44）。",
+              "type": "string"
+            },
+            "endSize": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "nvl": {
+          "description": "NVL モード（`@nvl on`）の外観設定。未指定時は暗色半透明の背景上に本文フォント・サイズで下から段落を積み上げる。",
+          "type": "object",
+          "properties": {
+            "background": {
+              "description": "背景色またはグラデーション（CSS の `background`、デフォルトは暗色半透明）。",
+              "type": "string"
+            },
+            "image": {
+              "description": "背景画像（image ディレクトリからの相対パス。`background` の上に画面全体へ `cover` で重ねる）。",
+              "type": "string"
+            },
+            "padding": {
+              "description": "テキスト領域の外周余白（px。単一数値なら四辺共通、4 要素なら `[上, 右, 下, 左]`、デフォルト `[72, 150, 96, 150]`）。",
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              ]
+            },
+            "align": {
+              "description": "テキストの行揃え（`\"left\"`, `\"center\"`, `\"right\"`）。",
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "valign": {
+              "description": "段落の垂直配置位置（デフォルト `\"bottom\"`）。",
+              "enum": [
+                "center",
+                "top",
+                "bottom"
+              ]
+            },
+            "font": {
+              "description": "フォントファミリー（CSS の `font-family`。プレイヤーがコンフィグでフォントを選択している場合はそちらを優先）。",
+              "type": "string"
+            },
+            "color": {
+              "description": "文字色。",
+              "type": "string"
+            },
+            "size": {
+              "description": "フォントサイズ（px。コンフィグの文字サイズ倍率が乗算される）。",
+              "type": "number"
+            },
+            "lineHeight": {
+              "description": "行高（フォントサイズに対する倍率）。",
+              "type": "number"
+            },
+            "fade": {
+              "description": "各段落表示時のフェードイン時間（ミリ秒。0 または省略時はフェードなし）。",
+              "type": "number"
+            },
+            "names": {
+              "description": "台詞段落の先頭に話者名を表示するか（デフォルト `true`）。",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "nvlStyles": {
+          "description": "名前付き NVL スタイル定義（スタイル名 → 外観設定）。`@nvl on style=letter` のように指定し、記述した項目のみベース `nvl` 設定に上書きする\n（手紙、資料文書、端末画面など別紙面にテキストを表示する場面を通常の本文記法のまま表現するために使用する）。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "background": {
+                "description": "背景色またはグラデーション（CSS の `background`、デフォルトは暗色半透明）。",
+                "type": "string"
+              },
+              "image": {
+                "description": "背景画像（image ディレクトリからの相対パス。`background` の上に画面全体へ `cover` で重ねる）。",
+                "type": "string"
+              },
+              "padding": {
+                "description": "テキスト領域の外周余白（px。単一数値なら四辺共通、4 要素なら `[上, 右, 下, 左]`、デフォルト `[72, 150, 96, 150]`）。",
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                ]
+              },
+              "align": {
+                "description": "テキストの行揃え（`\"left\"`, `\"center\"`, `\"right\"`）。",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "valign": {
+                "description": "段落の垂直配置位置（デフォルト `\"bottom\"`）。",
+                "enum": [
+                  "center",
+                  "top",
+                  "bottom"
+                ]
+              },
+              "font": {
+                "description": "フォントファミリー（CSS の `font-family`。プレイヤーがコンフィグでフォントを選択している場合はそちらを優先）。",
+                "type": "string"
+              },
+              "color": {
+                "description": "文字色。",
+                "type": "string"
+              },
+              "size": {
+                "description": "フォントサイズ（px。コンフィグの文字サイズ倍率が乗算される）。",
+                "type": "number"
+              },
+              "lineHeight": {
+                "description": "行高（フォントサイズに対する倍率）。",
+                "type": "number"
+              },
+              "fade": {
+                "description": "各段落表示時のフェードイン時間（ミリ秒。0 または省略時はフェードなし）。",
+                "type": "number"
+              },
+              "names": {
+                "description": "台詞段落の先頭に話者名を表示するか（デフォルト `true`）。",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "title": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "description": "タイトル画面の背景画像（backgrounds ディレクトリからの相対パス）。",
+              "type": "string"
+            },
+            "bgm": {
+              "description": "タイトル画面の BGM（bgm ディレクトリからの相対パス）。",
+              "type": "string"
+            },
+            "bgmVolume": {
+              "description": "タイトル画面 BGM の再生音量（0〜100、デフォルト 100）。",
+              "type": "number"
+            },
+            "resume": {
+              "description": "「つづきから」選択時にロード画面を開かず、最新セーブ（通常・クイック・オートセーブの中で最新のもの）から即座に再開するか。",
+              "type": "boolean"
+            },
+            "logo": {
+              "description": "作品タイトルテキストの代わりに表示するロゴ画像（image ディレクトリからの相対パス）。",
+              "type": "string"
+            },
+            "showName": {
+              "description": "作品タイトルテキストを表示するか（デフォルト `true`。`logo` 指定時はデフォルト非表示）。",
+              "type": "boolean"
+            },
+            "menu": {
+              "description": "タイトル画面メニューボタン群のレイアウト設定。",
+              "type": "object",
+              "properties": {
+                "align": {
+                  "description": "タイトルロゴとメニューボタン群の水平配置（デフォルト `\"center\"`）。",
+                  "enum": [
+                    "left",
+                    "center",
+                    "right"
+                  ]
+                },
+                "direction": {
+                  "description": "メニューボタンの並び方向（デフォルト `\"column\"`）。",
+                  "enum": [
+                    "column",
+                    "row"
+                  ]
+                },
+                "gap": {
+                  "description": "メニューボタン間の間隔（px、デフォルト 14）。",
+                  "type": "number"
+                },
+                "width": {
+                  "description": "メニューボタンの最小幅（px、デフォルト 280）。",
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "variants": {
+              "description": "クリア進行状況などに応じたタイトル画面の条件付きバリエーション配列。\n`if`（`system.*` 変数の条件式）が真となる最初の要素が選ばれ、記述されたプロパティのみベースのタイトル設定を上書きする。\n例: `[{ \"if\": \"(system.cleared_true)\", \"background\": \"title_after.png\", \"bgm\": \"title2.ogg\" }]`",
+              "type": "array",
+              "items": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "menuBar": {
+          "description": "ゲーム画面上のクイックメニューバー（メッセージウィンドウ付近の操作ボタン列）の設定。",
+          "type": "object",
+          "properties": {
+            "items": {
+              "description": "表示するボタン項目と並び順（指定した項目のみを配列順に配置する）。",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "auto"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "quick-save"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "quick-load"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "save"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "load"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "skip"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "rollback"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "rollforward"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "prev-choice"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "next-choice"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "next-unread"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "backlog"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "replay-voice"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "items"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "config"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "help"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "screenshot"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "hide"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "title"
+                    ]
+                  },
+                  {
+                    "enum": [
+                      "fullscreen"
+                    ]
+                  },
+                  {}
+                ]
+              }
+            },
+            "position": {
+              "description": "メニューバーの配置位置（`\"hidden\"` で非表示。非表示時も右クリックや Esc のポーズメニューから各機能を利用可能。デフォルト `\"bottom-right\"`）。",
+              "enum": [
+                "bottom-right",
+                "bottom-left",
+                "bottom-center",
+                "top-right",
+                "top-left",
+                "hidden"
+              ]
+            },
+            "x": {
+              "description": "メニューバー左端の X 座標（px、ゲーム画面座標系）。指定時は `position` の左右配置より優先される（`position: \"hidden\"` の場合は非表示のまま）。",
+              "type": "number"
+            },
+            "y": {
+              "description": "メニューバー上端の Y 座標（px、ゲーム画面座標系）。指定時は `position` の上下配置より優先される。",
+              "type": "number"
+            },
+            "touchButton": {
+              "description": "タッチデバイス向けに表示するフローティングメニューボタン（メニューバー非表示時でもタッチ操作でメニューを開けるようにするため）。\n`false` で非表示にする（タッチ長押しやプロジェクト独自のメニューボタンを使う場合）。",
+              "type": "boolean"
+            },
+            "images": {
+              "description": "各ボタンの通常時アイコン画像（アクション名 → image ディレクトリからの相対パス。指定したボタンはテキストラベルの代わりに画像を表示）。",
+              "type": "object",
+              "properties": {
+                "auto": {},
+                "quick-save": {},
+                "quick-load": {},
+                "save": {},
+                "load": {},
+                "skip": {},
+                "rollback": {},
+                "rollforward": {},
+                "prev-choice": {},
+                "next-choice": {},
+                "next-unread": {},
+                "backlog": {},
+                "replay-voice": {},
+                "items": {},
+                "config": {},
+                "help": {},
+                "screenshot": {},
+                "hide": {},
+                "title": {},
+                "fullscreen": {}
+              },
+              "additionalProperties": false
+            },
+            "imageWidth": {
+              "description": "画像ボタンの表示幅（px。指定時はこの幅に合わせて元画像のアスペクト比から高さを算出し、未指定時は既定の 44×28 枠内に収める）。",
+              "type": "number"
+            },
+            "activeImages": {
+              "description": "オート再生・スキップ有効中に差し替えるアクティブ状態のボタン画像。",
+              "type": "object",
+              "properties": {
+                "auto": {},
+                "quick-save": {},
+                "quick-load": {},
+                "save": {},
+                "load": {},
+                "skip": {},
+                "rollback": {},
+                "rollforward": {},
+                "prev-choice": {},
+                "next-choice": {},
+                "next-unread": {},
+                "backlog": {},
+                "replay-voice": {},
+                "items": {},
+                "config": {},
+                "help": {},
+                "screenshot": {},
+                "hide": {},
+                "title": {},
+                "fullscreen": {}
+              },
+              "additionalProperties": false
+            },
+            "hoverImages": {
+              "description": "ホバー時（タッチ端末ではタッチ中）のボタン画像。",
+              "type": "object",
+              "properties": {
+                "auto": {},
+                "quick-save": {},
+                "quick-load": {},
+                "save": {},
+                "load": {},
+                "skip": {},
+                "rollback": {},
+                "rollforward": {},
+                "prev-choice": {},
+                "next-choice": {},
+                "next-unread": {},
+                "backlog": {},
+                "replay-voice": {},
+                "items": {},
+                "config": {},
+                "help": {},
+                "screenshot": {},
+                "hide": {},
+                "title": {},
+                "fullscreen": {}
+              },
+              "additionalProperties": false
+            },
+            "pressedImages": {
+              "description": "押下中（active）のボタン画像。",
+              "type": "object",
+              "properties": {
+                "auto": {},
+                "quick-save": {},
+                "quick-load": {},
+                "save": {},
+                "load": {},
+                "skip": {},
+                "rollback": {},
+                "rollforward": {},
+                "prev-choice": {},
+                "next-choice": {},
+                "next-unread": {},
+                "backlog": {},
+                "replay-voice": {},
+                "items": {},
+                "config": {},
+                "help": {},
+                "screenshot": {},
+                "hide": {},
+                "title": {},
+                "fullscreen": {}
+              },
+              "additionalProperties": false
+            },
+            "labels": {
+              "description": "ボタンの表示テキストラベルの上書きマップ（アクション名 → 表示文字列）。",
+              "type": "object",
+              "properties": {
+                "auto": {},
+                "quick-save": {},
+                "quick-load": {},
+                "save": {},
+                "load": {},
+                "skip": {},
+                "rollback": {},
+                "rollforward": {},
+                "prev-choice": {},
+                "next-choice": {},
+                "next-unread": {},
+                "backlog": {},
+                "replay-voice": {},
+                "items": {},
+                "config": {},
+                "help": {},
+                "screenshot": {},
+                "hide": {},
+                "title": {},
+                "fullscreen": {}
+              },
+              "additionalProperties": false
+            },
+            "color": {
+              "description": "テキストボタンの文字色（デフォルトは半透明の白）。",
+              "type": "string"
+            },
+            "shadow": {
+              "description": "メニューバー文字のドロップシャドウ（CSS の `text-shadow`）。",
+              "type": "string"
+            },
+            "hideWithWindow": {
+              "description": "メッセージウィンドウ消去時（`@window hide` 等）にメニューバーも連動して隠すか（デフォルト `true`。`false` ならウィンドウ消去中もバーを残す）。\nシーン転換やトランジション暗転に伴う一時的なウィンドウ非表示中は、この設定に関わらずメニューバーも非表示になる。",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "indicator": {
+          "description": "オート再生中・スキップ中インジケータの表示位置（`\"hidden\"` で非表示、デフォルトは `\"top-left\"`）。\nプラグインでメニューバーが差し替えられている場合（`screens.menuBar`）、インジケータ自体も差し替え（`screens.indicator`）ていなければ `\"hidden\"` になる。",
+          "enum": [
+            "bottom-right",
+            "bottom-left",
+            "top-right",
+            "top-left",
+            "hidden"
+          ]
+        },
+        "cursor": {
+          "description": "カスタムマウスカーソル画像（image ディレクトリからの相対パス）とホットスポット座標（画像左上からの px）。\n`animated: true` の場合は OS カーソルではなくゲーム画面上に画像要素を描画してポインタに追従させる（OS カーソルでは再生されないアニメーション GIF / APNG 用）。",
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "animated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "image"
+          ],
+          "additionalProperties": false
+        },
+        "tap": {
+          "description": "クリック・タップ位置に表示するエフェクト設定（image ディレクトリの画像アニメーションおよび sound ディレクトリの効果音）。",
+          "type": "object",
+          "properties": {
+            "image": {
+              "description": "タップ位置に表示するエフェクト画像（image ディレクトリからの相対パス）。",
+              "type": "string"
+            },
+            "se": {
+              "description": "タップ時に再生する効果音（sound ディレクトリからの相対パス）。",
+              "type": "string"
+            },
+            "size": {
+              "description": "エフェクト画像の表示幅（px、デフォルトは元画像のサイズ）。",
+              "type": "number"
+            },
+            "time": {
+              "description": "エフェクトの表示から消滅までの持続時間（ミリ秒、デフォルト 400）。",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "backgroundFocus": {
+          "description": "背景画像をゲーム画面のアスペクト比に合わせてトリミング表示する際の基準位置（backgrounds からのパス → CSS の `object-position` 文字列、例: `\"30% 50%\"`）。\n`\"*\"` は個別指定のない全背景に対するデフォルト位置（未指定時は中央）。縦長画面で横長背景を使う場合など画面とアスペクト比が異なる背景（タイトル背景を含む）に適用される。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "templates": {
+          "description": "システム画面の HTML テンプレート上書き設定（画面 ID → プロジェクトルートからの HTML ファイル相対パス、例: `\"ui/screens/confirm/confirm.html\"`）。\n標準画面の HTML / CSS をカスタマイズする際に使用し、パーツ（`<template data-part>`）単位で標準テンプレートにマージされるため一部パーツのみの記述も可能。\n同一画面をプラグインの `screens.*` が差し替えている場合はプラグイン側が優先される。対象画面: `confirm`, `menu`, `help`, `ending`, `choice`, `saveload`, `backlog`, `title`, `config`。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "screen": {
+          "description": "画面表示・一時停止の挙動設定。\n- `fullscreen: false`: フルスクリーン切り替えを無効化する（コンフィグの画面項目を非表示にし、Alt+Enter / F11 も無効化）。\n- `pauseScenario`: 標準システム画面（コンフィグ、セーブ、ロード、バックログなど）を開いている間、シナリオ進行や `@wait` 等の時間経過を一時停止するか（デフォルト `true`）。\n- `textScale`: コンフィグの「文字サイズ」倍率の適用範囲。`\"all\"`（本文、選択肢、名前欄、バックログ、システム画面。デフォルト）または `\"message\"`（本文と選択肢のみ）。\n- `pauseInBackground: false`: タブやウィンドウが非アクティブになった際も音声、動画、オート再生、選択肢タイマーを一時停止せず継続する（デフォルトは一時停止して復帰時に再開）。",
+          "type": "object",
+          "properties": {
+            "fullscreen": {
+              "type": "boolean"
+            },
+            "pauseScenario": {
+              "type": "boolean"
+            },
+            "textScale": {
+              "enum": [
+                "all",
+                "message"
+              ]
+            },
+            "pauseInBackground": {
+              "type": "boolean"
+            },
+            "portraitReader": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "saveSlots": {
+          "description": "通常セーブスロット数（8 の倍数に切り上げ、範囲 8〜200、デフォルト 48）。",
+          "type": "number"
+        },
+        "autosave": {
+          "description": "オートセーブ設定。\n- `slots`: スロット数（0〜10、デフォルト 3。古いスロットをローテーションで上書きし、0 の場合はオートセーブ無効かつ `@autosave` も無視）。\n- `leave`: ゲーム終了時やバックグラウンド移行時（タブ切り替え、スマートフォンのホーム移動など）にも自動保存するか（デフォルト `true`、プラグインでロード画面を差し替えている場合は `false`）。\n- `on`: 自動保存のタイミング。`choice` は選択肢表示時（デフォルト `true`）、`chapter` は章開始時（`chapters` のファイル切り替え最初のページおよびおまけの章選択開始時、デフォルト `false`）、`pages` は指定ページ数ごと（0 または未指定で無効）。",
+          "type": "object",
+          "properties": {
+            "slots": {
+              "type": "number"
+            },
+            "leave": {
+              "type": "boolean"
+            },
+            "on": {
+              "type": "object",
+              "properties": {
+                "choice": {
+                  "description": "選択肢の表示時にオートセーブするか（デフォルト `true`）。",
+                  "type": "boolean"
+                },
+                "chapter": {
+                  "description": "章の開始時にオートセーブするか（デフォルト `false`）。",
+                  "type": "boolean"
+                },
+                "pages": {
+                  "description": "指定ページ数を読み進めるごとにオートセーブする間隔（0 または未指定で無効）。",
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "quickSave": {
+          "description": "クイックセーブ設定。`slots` はスロット数（1〜10、デフォルト 3）。\nクイックセーブは空きスロットまたは最古のスロットへ書き込み、クイックロードは最新のスロットから読み込む（1 の場合は単一スロットを常に上書き）。",
+          "type": "object",
+          "properties": {
+            "slots": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "chapterNames": {
+          "description": "セーブ一覧に表示する章・シーン名のマッピング（`\"ファイル#ラベル\"` または `\"ファイル\"` → 表示名。現在位置のラベル一致 → ファイル一致の順で検索）。\n未指定時はおまけの章定義（`extra.chapters`）に該当すればそのタイトル、なければファイル名を使用する（プラグインの `slotChapter` がある場合はそちらを優先）。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "backlog": {
+          "description": "バックログ（履歴）に保持する最大ページ数（10〜2000、デフォルト 300）。",
+          "type": "number"
+        },
+        "backlogChoices": {
+          "description": "選択した選択肢テキストをバックログに記録するか（デフォルト `true`。時間切れで `default` が自動選択された場合も含む）。",
+          "type": "boolean"
+        },
+        "defaults": {
+          "description": "初回起動時におけるコンフィグ各項目の初期値。",
+          "type": "object",
+          "properties": {
+            "textSpeed": {
+              "description": "1 文字あたりの表示間隔（ミリ秒、0〜80）。",
+              "type": "number"
+            },
+            "autoWait": {
+              "description": "オート再生時のページ待機時間（ミリ秒、500〜5000）。",
+              "type": "number"
+            },
+            "master": {
+              "description": "マスター音量（0〜100）。",
+              "type": "number"
+            },
+            "bgm": {
+              "type": "number"
+            },
+            "se": {
+              "type": "number"
+            },
+            "ambience": {
+              "type": "number"
+            },
+            "voice": {
+              "type": "number"
+            },
+            "skipUnread": {
+              "description": "未読テキストもスキップ対象にするか。",
+              "type": "boolean"
+            },
+            "autoAfterChoice": {
+              "description": "選択肢を選んだ後もオート再生・スキップ状態を継続するか（デフォルト `false`）。",
+              "type": "boolean"
+            },
+            "skipAfterChoice": {
+              "type": "boolean"
+            },
+            "fullscreen": {
+              "description": "初回起動時にフルスクリーン表示で開始するか（デスクトップ版のみ有効）。",
+              "type": "boolean"
+            },
+            "windowOpacity": {
+              "description": "メッセージウィンドウ背景の不透明度（0〜100 %、ウィンドウ背景色のアルファ値に乗算）。",
+              "type": "number"
+            },
+            "textScale": {
+              "description": "文字サイズの拡大率（80〜200 %）。",
+              "type": "number"
+            },
+            "duckBgm": {
+              "description": "ボイス再生中に BGM 音量を自動で下げる（ダッキングする）か（デフォルト `true`）。",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "keys": {
+          "description": "キーボードショートカット割り当て（`KeyboardEvent.key` の値、例: `\"Enter\"`, `\" \"`, `\"Escape\"`, `\"s\"`）。指定した操作のみデフォルト割り当てを上書きする。",
+          "type": "object",
+          "properties": {
+            "auto": {},
+            "menu": {},
+            "save": {},
+            "load": {},
+            "skip": {},
+            "rollback": {},
+            "rollforward": {},
+            "backlog": {},
+            "config": {},
+            "screenshot": {},
+            "hide": {},
+            "advance": {},
+            "quickSave": {},
+            "quickLoad": {},
+            "prevChoice": {},
+            "nextChoice": {},
+            "nextUnread": {},
+            "mute": {},
+            "replayVoice": {},
+            "copyText": {}
+          },
+          "additionalProperties": false
+        },
+        "input": {
+          "description": "マウス・タッチ・キー入力の挙動設定。\n- `rightClick`: ゲーム中の右クリック動作（`\"menu\"`: メニューを開く［デフォルト］、`\"hide\"`: メッセージウィンドウの表示切り替え）。\n- `wheelUp`: マウスホイール上回転の動作（`\"backlog\"`: バックログを開く［デフォルト］、`\"rollback\"`: 1 ページ巻き戻す。下回転時は巻き戻し中なら進み直し、通常時は読み進める）。\n- `swipeSide`: 横スワイプ動作（`\"rollback\"`: 右スワイプで巻き戻し・左スワイプで進み直し［デフォルト］、`\"none\"`: 無効）。\n- `skipEffects: false`: クリックや決定キーによる演出スキップ（背景・立ち絵トランジション、カメラ、画面振動、暗転、`@wait` 等の即時完了）を無効化する（個別コマンドでの抑止は `skip=false`）。\n- `middleClick`: ホイールクリック動作（`\"hide\"`: メッセージウィンドウの表示切り替え［デフォルト］、`\"none\"`: 無効）。\n- `numberKeys: false`: 数字キー（1〜9）による選択肢の直接選択を無効化する（デフォルトは有効）。",
+          "type": "object",
+          "properties": {
+            "rightClick": {
+              "enum": [
+                "menu",
+                "hide"
+              ]
+            },
+            "wheelUp": {
+              "enum": [
+                "rollback",
+                "backlog"
+              ]
+            },
+            "swipeSide": {
+              "enum": [
+                "none",
+                "rollback"
+              ]
+            },
+            "skipEffects": {
+              "type": "boolean"
+            },
+            "middleClick": {
+              "enum": [
+                "none",
+                "hide"
+              ]
+            },
+            "numberKeys": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rollback": {
+          "description": "ロールバック（1 ページ単位の巻き戻し・進み直し）設定。\n`enabled` で有効・無効を切り替え（デフォルト `true`）、`fixChoices: true` にすると巻き戻し後に同じ選択肢へ到達した際、前回選んだ項目以外を選べなくする（デフォルト `false`）。\n最大 100 ページ前まで遡ることができ、既読フラグ、おまけ解放状態、環境設定は巻き戻さない。",
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "fixChoices": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tones": {
+          "description": "立ち絵の色調プリセット定義（`@tone` で参照する名前 → 色調パラメータ。組み込みの `sepia`, `mono`, `night`, `evening`, `dark` と同名のものは上書き）。\n`color`（乗算・ブレンド色）、`amount`（適用強度 0〜1、デフォルト 1）、`saturation`（彩度、1 が原色・0 がグレースケール）、`brightness`（明度、1 が基準）、`contrast`（コントラスト、1 が基準）を指定する。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "color": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "saturation": {
+                "type": "number"
+              },
+              "brightness": {
+                "type": "number"
+              },
+              "contrast": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "backgroundTones": {
+          "description": "背景ファイルごとの自動立ち絵色調マッピング（backgrounds からのパス → `tones` または組み込みの色調名）。\n対象背景の表示中、個別に `@tone` が指定されていない立ち絵へ自動的にこの色調を適用する（夜景や夕景で立ち絵だけが浮くのを防ぐため。`@bg` の `tone=` 指定がある場合はそちらを優先）。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "backgroundGrades": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "brightness": {
+                "type": "number"
+              },
+              "saturation": {
+                "type": "number"
+              },
+              "contrast": {
+                "type": "number"
+              },
+              "sepia": {
+                "type": "number"
+              },
+              "hue": {
+                "type": "number"
+              },
+              "blur": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "nextChoice": {
+          "description": "「次の選択肢へジャンプ」の動作設定。`readOnly: true` の場合、次の選択肢までの区間がすべて既読のときのみジャンプする（未読が含まれる場合は通知のみ）。\nデフォルト（`false`）ではコンフィグのスキップ設定に従い、「既読のみスキップ」時は途中の未読ページで停止する。",
+          "type": "object",
+          "properties": {
+            "readOnly": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "face": {
+          "description": "メッセージウィンドウ内の顔グラフィック表示設定。発話中キャラクターの顔画像をウィンドウ内（`side` 側、デフォルトは左）に表示し、本文領域をその分オフセットする。\n画像は `cast.json` の差分 `face` または立ち絵セットの切り出し範囲 `face` を参照し、どちらも未定義の話者では非表示となる。\n`show: \"offstage\"` なら対象キャラクターの立ち絵がステージ上に表示されていないときのみ表示する（デフォルトは `\"always\"`）。縦書き、NVL、吹き出し表示中は非表示。",
+          "type": "object",
+          "properties": {
+            "show": {
+              "description": "`\"always\"`: 発話者の顔を常に表示、`\"offstage\"`: 立ち絵が非表示のときのみ表示、`\"explicit\"`: 話者に連動せず `@face` で明示指定したときのみ表示（`@face-off` で消去）。",
+              "enum": [
+                "always",
+                "offstage",
+                "explicit"
+              ]
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right"
+              ]
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "x": {
+              "description": "顔グラフィックの固定配置座標（メッセージウィンドウ左上からの px、負値も可）。指定時は `side` より優先され、本文の横オフセットを行わない。",
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "chara": {
+          "description": "立ち絵の自動演出設定（シナリオ内の `@chara-config` 指定がある場合はそちらが優先される）。\n`focus` は話者フォーカス演出で、現在発話していないキャラクターの立ち絵を暗くしたり下げたりする（名前欄の話者がキャラクター ID または `cast.json` の `speaker` と一致する立ち絵を発話者と判定し、地の文や発話者の立ち絵がない場面では変化させない）。",
+          "type": "object",
+          "properties": {
+            "focus": {
+              "description": "非発話キャラクターの立ち絵演出。`\"none\"`: 変化なし（デフォルト）、`\"dim\"`: 暗くする、`\"lower\"`: 少し下げる、`\"dim-lower\"`: 暗くして下げる、`\"blur\"`: ぼかす、`\"dim-blur\"`: 暗くしてぼかす。",
+              "enum": [
+                "none",
+                "dim",
+                "blur",
+                "dim-blur",
+                "lower",
+                "dim-lower"
+              ]
+            },
+            "dim": {
+              "description": "暗くする（dim）際の明度倍率（0〜1、デフォルト 0.6）。",
+              "type": "number"
+            },
+            "lower": {
+              "description": "下げる（lower）際の下方向オフセット量（px、デフォルト 12）。",
+              "type": "number"
+            },
+            "jump": {
+              "description": "発話開始時にキャラクターの立ち絵を軽く跳ねさせるか。",
+              "type": "boolean"
+            },
+            "keepText": {
+              "description": "`true` の場合、未登場キャラクターの登場演出待機中（`@chara` の `wait=true`）も前ページの話者名と本文をウィンドウに残す（旧バージョンの挙動）。\nデフォルト（`false`）では、前ページの話者がそのキャラクター自身でない限り名前欄と本文をクリアしてから登場させる。",
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "atmosphere": {
+          "description": "画面全体の空気感プリセット（シナリオ内の `@atmosphere` 指定がある場合はそちらを優先）。\n背景画像の色調（`backgroundGrade`）、立ち絵の環境色調（`@tone` 未指定時の既定色調）、環境光ベール（`bloom`）、周辺減光（`vignette`）を一括で同期させる。",
+          "type": "object",
+          "properties": {
+            "preset": {
+              "description": "空気感プリセット名（省略時は `\"none\"`）。",
+              "enum": [
+                "none",
+                "cinema",
+                "morning",
+                "dusk",
+                "night",
+                "indoor",
+                "rain",
+                "memory"
+              ]
+            },
+            "vignette": {
+              "description": "周辺減光の強さ（0〜100。省略時はプリセットごとの既定値）。",
+              "type": "number"
+            },
+            "bloom": {
+              "description": "環境光ベールの強さ（0〜100。省略時はプリセットごとの既定値）。",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "captions": {
+          "description": "効果音・BGM のサウンド字幕設定（コンフィグで「効果音の字幕」を有効にしたプレイヤー向けに画面右上へ一時表示する）。\n`sounds` は効果音ファイル（sound からのパス）から表示テキストへのマップ（`@se` の `caption=` 指定があればそちらを優先）。`music: true` の場合は BGM 切り替え時に `extra.music` に登録された曲名を表示する。",
+          "type": "object",
+          "properties": {
+            "sounds": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "music": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "help": {
+          "description": "操作説明画面（メニューの「操作説明」および `@open-screen help`）の設定。\nキー・マウス操作一覧は現在の割り当てから自動生成され、`pages`（タイトル、画像、説明文）を追加タブとして並べる。`title: true` ならタイトル画面にも「操作説明」ボタンを表示する。",
+          "type": "object",
+          "properties": {
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "説明用の挿絵画像（image ディレクトリからの相対パス）。",
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "title": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "systemVoice": {
+          "description": "システムボイス設定（voice ディレクトリ内の音声ファイル）。\n`title` はタイトル画面表示時（タイトルコール）、`actions` は各 UI 操作時（`\"start\"`, `\"continue\"`, `\"extra\"` やメニューの `\"save\"`, `\"load\"`, `\"auto\"` など）、`confirm` は確認ダイアログ表示時に再生する。\n候補が複数ある場合は `if`（`system.*` 変数の条件式、例: クリア後限定）を満たすものからランダムに 1 つ選ぶ。`character` を付与するとプレイヤーがコンフィグ画面で担当キャラクターを選択できる。`volume` は 0〜100（デフォルト 100）。",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string"
+                      },
+                      "if": {
+                        "type": "string"
+                      },
+                      "character": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "actions": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "if": {
+                          "type": "string"
+                        },
+                        "character": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "file"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "confirm": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string"
+                      },
+                      "if": {
+                        "type": "string"
+                      },
+                      "character": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "volume": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "contentFilter": {
+          "description": "表現フィルタ（コンフィグ画面に表示される表現抑制トグル）の設定。\nシナリオ分岐は `system.content_filter` で判定し、`assets`（`\"フォルダ/パス\"` → フィルタ有効時に差し替える同フォルダ内の代替パス）で画像・音声アセットを自動置換する。\n`label` はコンフィグ画面での項目名、`default` は初期状態。",
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "default": {
+              "type": "boolean"
+            },
+            "assets": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "contentWarning": {
+          "description": "起動時・タイトル画面の前に表示するコンテンツ警告画面（年齢制限、表現注意、光過敏性発作の注意など）。文面を変更すると同意済みプレイヤーにも再表示され、`always: true` なら起動ごとに毎回表示する。",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "button": {
+              "type": "string"
+            },
+            "always": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        },
+        "splash": {
+          "description": "起動スプラッシュ演出（「クリックで開始」の直後、タイトル画面の前に 1 回だけ再生するロゴ・注意書きシーケンス。プラグインの `splash` がある場合はそちらを優先）。\nクリック、タップ、Enter、Space で次のスライドへスキップできる（`skip: false` の場合はスキップ不可）。",
+          "type": "object",
+          "properties": {
+            "logos": {
+              "description": "順番に表示するロゴスライド配列。`image` は image ディレクトリからの相対パス、`background` は背景色、`time` は表示時間（ミリ秒、デフォルト 2500）。",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string"
+                  },
+                  "background": {
+                    "type": "string"
+                  },
+                  "time": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "notice": {
+              "description": "注意書きスライド設定。`blocks` は見出し（`label`）と本文（`text`、改行区切り）の配列、`time` は自動進行までの時間（ミリ秒、デフォルト 6000）、`auto: false` の場合は入力があるまで待機する。",
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "blocks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "background": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                },
+                "time": {
+                  "type": "number"
+                },
+                "auto": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "skip": {
+              "description": "クリックやキー入力でスプラッシュをスキップして次へ進めるか（デフォルト `true`）。",
+              "type": "boolean"
+            },
+            "fade": {
+              "description": "スプラッシュ終了時に背景色をフェードアウトさせる時間（ミリ秒、デフォルト 600）。",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "settings": {
+          "description": "コンフィグ画面のスライダー範囲および設定値のクランプ範囲、試聴サンプル音声の設定。",
+          "type": "object",
+          "properties": {
+            "samples": {
+              "description": "コンフィグ画面で音量スライダーを操作した際に再生する試聴用サンプル音声（bgm は bgm、se は sound、voice は voice ディレクトリからの相対パス）。\nBGM サンプルは現在 BGM が再生されていない場面（タイトル画面など）でのみ再生し、コンフィグ画面を閉じると停止する。",
+              "type": "object",
+              "properties": {
+                "bgm": {
+                  "type": "string"
+                },
+                "se": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "textSpeedMin": {
+              "type": "number"
+            },
+            "textSpeedMax": {
+              "type": "number"
+            },
+            "textSpeedStep": {
+              "type": "number"
+            },
+            "autoWaitMin": {
+              "type": "number"
+            },
+            "autoWaitMax": {
+              "type": "number"
+            },
+            "autoWaitStep": {
+              "type": "number"
+            },
+            "autoPerChar": {
+              "type": "number"
+            },
+            "voiceSpeakers": {
+              "description": "コンフィグ画面のキャラクター別ボイス音量に一覧表示する話者の範囲。\n`\"heard\"`（デフォルト）は一度ボイスを再生した話者のみ、`\"all\"` は `cast.json` の全話者を最初から表示し、`\"masked\"` は全話者を表示しつつ未聴取の話者名を「？？？」で伏せる。",
+              "enum": [
+                "all",
+                "heard",
+                "masked"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "sound": {
+          "description": "サウンド再生・UI 効果音・ミキシング設定。\n- `movie`: 動画再生（`@movie`, `@bg-movie`, `@blend-movie`, おまけのムービー鑑賞）に適用するコンフィグ音量系統（`\"bgm\"`［デフォルト］, `\"se\"`, `\"voice\"`, またはマスター音量のみの `\"none\"`）。実効音量は「コマンドの volume × 該当系統の音量 × マスター音量」となりミュートも連動する。\n- `streamBgm: false`: 1MB を超える長尺 BGM もストリーミング再生せず事前デコードして再生する（デフォルトはストリーミング再生。シームレスなループ繋ぎ目が必要な場合はデコード再生の方が正確）。\n- `ui`: システム画面の操作効果音（sound からのパス、SE 音量で再生）。`hover`（ホバー・フォーカス移動）、`select`（決定）、`cancel`（閉じる・Esc・右クリック・パッド B）、`open` / `close`（画面の開閉）、`page`（タブ切り替え）、`choice`（選択肢決定）を指定でき、標準画面とプラグイン UI コンポーネント（`ui.button` 等）の双方で鳴る。",
+          "type": "object",
+          "properties": {
+            "movie": {
+              "enum": [
+                "none",
+                "bgm",
+                "se",
+                "voice"
+              ]
+            },
+            "streamBgm": {
+              "type": "boolean"
+            },
+            "ui": {
+              "type": "object",
+              "properties": {
+                "hover": {},
+                "select": {},
+                "cancel": {},
+                "open": {},
+                "close": {},
+                "page": {},
+                "choice": {}
+              },
+              "additionalProperties": false
+            },
+            "mixes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "bgm": {},
+                  "se": {},
+                  "voice": {},
+                  "ambience": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "languages": {
+          "description": "表示言語ごとの UI 外観オーバーライド（言語コード → 上書きする設定項目）。\n現在のプレイ言語に対応する設定をベースの `ui` 設定にマージする（指定したプロパティのみ上書きし、`fonts` は配列連結する）。\n指定可能なグループは `UI_LANGUAGE_GROUPS`（fonts, text, message, name, glyph, choice, chat, system, ending, chapter）で、原文言語に対しても指定可能。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "description": "メッセージウィンドウの座標とサイズ（px）。未指定の項目はデフォルト配置（画面下部に左右 60px のマージンを空けて配置）に従う。",
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "width": {
+                    "type": "number"
+                  },
+                  "height": {
+                    "type": "number"
+                  },
+                  "padding": {
+                    "description": "ウィンドウ内部の余白（px 数値または CSS の `padding` 文字列、例: `\"48px 148px 18px 122px\"`）。",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "background": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "ウィンドウ背景画像（image ディレクトリからの相対パス）。ウィンドウ全体に伸縮し、`imageSlice` 指定時は 9-slice で四隅を維持する。",
+                    "type": "string"
+                  },
+                  "imageSlice": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  },
+                  "borderColor": {
+                    "description": "ウィンドウ枠線の色（`\"none\"` で枠線非表示）。",
+                    "type": "string"
+                  },
+                  "backdrop": {
+                    "description": "メッセージ領域の背面に敷く背景レイヤー（CSS の `background`、グラデーションなど）。ウィンドウ枠とは独立して画面下部に描画される。",
+                    "type": "string"
+                  },
+                  "backdropHeight": {
+                    "description": "背面背景レイヤー（backdrop）の高さ（px、デフォルトはウィンドウの高さ）。",
+                    "type": "number"
+                  },
+                  "radius": {
+                    "description": "ウィンドウ四隅の角丸半径（px）。",
+                    "type": "number"
+                  },
+                  "scroll": {
+                    "description": "ウィンドウ高さを超える本文を改ページせず枠内で縦スクロール表示するか（文字送りに追従して自動スクロールし、マウスホイールで遡って閲覧可能）。\nウィンドウ自体の高さは `height`（未指定時はデフォルト高さ）に固定される。",
+                    "type": "boolean"
+                  },
+                  "vertical": {
+                    "description": "本文を縦書き（右から左への行送り、ルビは親文字の右側）で組版するか。シナリオ途中の `@vertical` コマンドで動的に切り替え可能。\n座標・サイズ未指定時は画面右側に縦長ウィンドウとして配置される（`@balloon` の吹き出しは横書きのまま）。",
+                    "type": "boolean"
+                  },
+                  "keepText": {
+                    "description": "`true` の場合、クリックでページ送りした後も次の本文行に到達するまで前ページの話者名と本文をウィンドウ上に残す（v0.4.1 以前の挙動）。\nデフォルト（`false`）では TyranoScript の `[p]` と同様、ページ送り直後の最初の演出コマンド（背景変更、立ち絵操作、待機など）の時点でテキストを消去しウィンドウ枠のみ残す\n（個別の背景変更でのみテキストを残したい場合は `@bg` の `keep-text=true` を使用）。",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "choice": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "description": "選択肢ボタンの基準幅（px、デフォルト 560）。",
+                    "type": "number"
+                  },
+                  "size": {
+                    "type": "number"
+                  },
+                  "gap": {
+                    "description": "選択肢ボタン間の縦間隔（px）。",
+                    "type": "number"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "background": {
+                    "type": "string"
+                  },
+                  "hoverBackground": {
+                    "type": "string"
+                  },
+                  "borderColor": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "通常時およびホバー時のボタン背景画像（image ディレクトリからの相対パス）。`imageSlice` 指定時は 9-slice で四隅を維持する。",
+                    "type": "string"
+                  },
+                  "hoverImage": {
+                    "type": "string"
+                  },
+                  "imageSlice": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  },
+                  "font": {
+                    "description": "フォントファミリー（CSS の `font-family`）。",
+                    "type": "string"
+                  },
+                  "weight": {
+                    "description": "フォントの太さ（CSS の `font-weight`）。",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "letterSpacing": {
+                    "type": "string"
+                  },
+                  "lineHeight": {
+                    "description": "行高（フォントサイズに対する倍率）。",
+                    "type": "number"
+                  },
+                  "align": {
+                    "description": "ボタン内テキストの行揃え（デフォルト `\"center\"`）。",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "padding": {
+                    "description": "ボタン内側の余白（CSS の `padding`）。",
+                    "type": "string"
+                  },
+                  "margin": {
+                    "description": "ボタン外側の余白（CSS の `margin`）。",
+                    "type": "string"
+                  },
+                  "minHeight": {
+                    "description": "ボタンの最小高さ（px）。",
+                    "type": "number"
+                  },
+                  "fixedWidth": {
+                    "description": "ボタン幅を `width` に固定して長文を折り返すか（デフォルトは `width` を最小幅としてテキスト長に合わせて広がる）。",
+                    "type": "boolean"
+                  },
+                  "radius": {
+                    "description": "ボタン四隅の角丸半径（px）。",
+                    "type": "number"
+                  },
+                  "blur": {
+                    "description": "ボタン背面のすりガラスぼかし強度（px 数値または CSS の `backdrop-filter` 文字列）。",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "shadow": {
+                    "description": "文字影（CSS の `text-shadow`）。",
+                    "type": "string"
+                  },
+                  "hoverColor": {
+                    "description": "ホバー・フォーカス時の文字色、枠線色、およびボックス影（CSS の `box-shadow`）。",
+                    "type": "string"
+                  },
+                  "hoverBorderColor": {
+                    "type": "string"
+                  },
+                  "hoverShadow": {
+                    "type": "string"
+                  },
+                  "ornament": {
+                    "description": "ボタンの装飾スタイル（`\"brackets\"`: 左右括弧、`\"underline\"`: 下線）。",
+                    "enum": [
+                      "none",
+                      "brackets",
+                      "underline"
+                    ]
+                  },
+                  "ornamentColor": {
+                    "description": "装飾の色（未指定時は枠線色に従う）。",
+                    "type": "string"
+                  },
+                  "hideMessage": {
+                    "description": "選択肢の表示中にメッセージウィンドウを非表示にするか。",
+                    "type": "boolean"
+                  },
+                  "height": {
+                    "description": "ボタンの固定高さ（px）。",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "先頭ボタンの上端 Y 座標（px）。未指定時は `position` に従って垂直配置する。",
+                    "type": "number"
+                  },
+                  "position": {
+                    "description": "選択肢コンテナの配置方式。`\"center\"` は画面垂直中央、`\"top\"` は上部、`\"bottom\"` はメッセージウィンドウ直上（ウィンドウ非表示時は画面下部）。\n`\"avoid-faces\"`（デフォルト）は垂直中央を基準とし、立ち絵の顔領域（`cast.json` の立ち絵セットの `face`、未定義時は画像から推定）と重なる場合のみ重ならない最も近い高さへ移動する。\n`y` が明示されている場合、`\"top\"` と `\"bottom\"` は無視され、`\"avoid-faces\"` は `y` を基準位置として顔回避を行う（`position` 省略かつ `y` 指定時は `y` 固定）。\n`\"inline\"` は独立したオーバーレイを出さず現在の本文末尾に選択肢テキストを直接追加し、選択後も本文の一部として残す（NVL 時は段落と同様に蓄積。プラグインの `screens.choice` やチャット画面では無効）。",
+                    "enum": [
+                      "center",
+                      "top",
+                      "bottom",
+                      "avoid-faces",
+                      "inline"
+                    ]
+                  },
+                  "backdrop": {
+                    "description": "選択肢表示中にステージ全面へ敷くオーバーレイ画像（image ディレクトリからの相対パス）。",
+                    "type": "string"
+                  },
+                  "readColor": {
+                    "description": "選択済み（遷移先が既読）の選択肢テキスト色（未指定時は通常色より少し薄く表示）。",
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "fonts": {
+                "description": "読み込むカスタムフォント一覧（others ディレクトリからの相対パス）。本文、名前欄、選択肢、システム画面の `font` から `family` 名で参照する。",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "family": {
+                      "description": "CSS の `font-family` で参照するフォント名。",
+                      "type": "string"
+                    },
+                    "file": {
+                      "description": "フォントファイルのパス（others ディレクトリからの相対パス）。",
+                      "type": "string"
+                    },
+                    "weight": {
+                      "description": "フォントの太さ（CSS の `font-weight`）。",
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "family",
+                    "file"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "text": {
+                "type": "object",
+                "properties": {
+                  "font": {
+                    "description": "本文のフォントファミリー（CSS の `font-family`）。",
+                    "type": "string"
+                  },
+                  "fontFile": {
+                    "description": "本文用の単一フォントファイル（others からの相対パス、`.woff2`, `.woff`, `.ttf`, `.otf`）。自動登録され `font` より優先して適用される。",
+                    "type": "string"
+                  },
+                  "size": {
+                    "description": "本文のフォントサイズ（px、デフォルト 26）。",
+                    "type": "number"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "lineHeight": {
+                    "description": "行高（フォントサイズに対する倍率、デフォルト 1.75）。",
+                    "type": "number"
+                  },
+                  "decoration": {
+                    "description": "文字装飾プリセット（`\"none\"`: なし、`\"shadow\"`: ドロップシャドウ、`\"edge\"`: 縁取り）。",
+                    "enum": [
+                      "none",
+                      "shadow",
+                      "edge"
+                    ]
+                  },
+                  "decorationColor": {
+                    "type": "string"
+                  },
+                  "shadow": {
+                    "description": "カスタム文字影（CSS の `text-shadow`。指定時は `decoration` より優先される）。",
+                    "type": "string"
+                  },
+                  "stroke": {
+                    "description": "文字の輪郭線（CSS の `-webkit-text-stroke`、例: `\"0.5px #000\"`）。",
+                    "type": "string"
+                  },
+                  "letterSpacing": {
+                    "description": "字間（CSS の `letter-spacing`、例: `\"1.6px\"`, `\"0.04em\"`）。",
+                    "type": "string"
+                  },
+                  "weight": {
+                    "description": "フォントの太さ（CSS の `font-weight`）。",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "topGap": {
+                    "description": "本文領域の上端に追加する余白（px）。",
+                    "type": "number"
+                  },
+                  "readColor": {
+                    "description": "既読ページの本文文字色（省略時は未読と同じ色を維持）。",
+                    "type": "string"
+                  },
+                  "align": {
+                    "description": "本文の行揃え（デフォルト `\"left\"`）。`\"center\"` 指定時も文字送り途中で各行のレイアウト位置がずれない（ルビも同様）。",
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "rubySize": {
+                    "description": "ルビのフォントサイズ（親文字に対する倍率、デフォルト 0.45。縦書き時のルビ配置オフセットにも連動する）。",
+                    "type": "number"
+                  },
+                  "paragraphGap": {
+                    "description": "NVL モードにおける段落間の余白（フォントサイズに対する倍率、デフォルト 0.5。0 なら通常の改行と同じ 1 行送り。縦書き時も同様）。",
+                    "type": "number"
+                  },
+                  "rubyGap": {
+                    "description": "ルビと親文字の間隔（親文字サイズに対する倍率、デフォルト 0。縦書き時は親文字の右側面との間隔）。",
+                    "type": "number"
+                  },
+                  "lineChars": {
+                    "description": "1 行あたりの最大文字数（全角換算。縦書き時は 1 列の字数、未指定時はウィンドウ内幅いっぱいで折り返す）。",
+                    "type": "number"
+                  },
+                  "lineBreak": {
+                    "description": "禁則処理の強度（CSS の `line-break`）。\n`\"strict\"` は促音・拗音（ッ、ゃ等）や長音記号（ー）の行頭配置も禁止、`\"normal\"` は標準、`\"loose\"` は緩め、`\"anywhere\"` は任意位置で折り返し、`\"auto\"` はブラウザ標準に委ねる。\n未指定時はプレイ言語（`<html lang>`）が日本語・中国語なら `\"strict\"`、それ以外は `\"auto\"` となる（カスタム禁則文字セットの個別指定は不可）。",
+                    "enum": [
+                      "auto",
+                      "strict",
+                      "normal",
+                      "loose",
+                      "anywhere"
+                    ]
+                  },
+                  "hangingPunctuation": {
+                    "description": "行末の句読点（、。）のぶら下げ組版を有効にするか（CSS の `hanging-punctuation`。対応ブラウザである Safari / iOS でのみ有効）。",
+                    "type": "boolean"
+                  },
+                  "emphasis": {
+                    "description": "傍点（`{dot …}`）のスタイル（CSS の `text-emphasis-style`、デフォルト `\"filled sesame\"`。`\"filled dot\"`, `\"open circle\"` なども指定可）。",
+                    "type": "string"
+                  },
+                  "quotes": {
+                    "description": "台詞テキスト外側の括弧・引用符の扱い。\n`\"keep\"`（デフォルト）は記述どおり表示し、`\"strip\"` は台詞先頭と末尾が対になる括弧（「…」『…』“…”\"…\"）で囲まれている場合に外側の 1 組を除去する（心の声を表す（…）は維持する）。\nメッセージウィンドウ、NVL、バックログ、吹き出し（`@balloon`）に適用され、`ui.languages` で言語別に切り替え可能（チャット画面では吹き出し自体が括弧の役割を持つため `\"keep\"` でも「…」『…』を除去する）。",
+                    "enum": [
+                      "keep",
+                      "strip"
+                    ]
+                  },
+                  "reveal": {
+                    "description": "文字送り時の 1 文字ごとの出現アニメーション。`\"fade\"`（デフォルト）はその場でフェードイン、`\"none\"` は即時表示、`\"rise\"` は少し下から浮かび上がる。\n`revealTime` は 1 文字の出現完了までの時間（ミリ秒。省略時は文字送り間隔に応じて最大 120ms、`\"none\"` では不使用）。文字送り間隔自体はコンフィグと `@text-speed` で決まる。\nカスタム CSS やプラグインからは公開 CSS 変数 `--lm-reveal-animation`, `--lm-reveal-time`, `--lm-reveal-easing` および文字要素（`.ch`, `.ch.shown`）でカスタマイズできる。",
+                    "enum": [
+                      "none",
+                      "fade",
+                      "rise"
+                    ]
+                  },
+                  "revealTime": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "name": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "description": "名前欄の表示位置（メッセージウィンドウ左上からの相対 px）。",
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "size": {
+                    "type": "number"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "background": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "名前欄の背景画像（image ディレクトリからの相対パス）。`imageSlice` 指定時は 9-slice で四隅を維持する。",
+                    "type": "string"
+                  },
+                  "imageSlice": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    ]
+                  },
+                  "borderColor": {
+                    "description": "名前欄の枠線の色（`\"none\"` で枠線非表示）。",
+                    "type": "string"
+                  },
+                  "font": {
+                    "description": "フォントファミリー（CSS の `font-family`）。",
+                    "type": "string"
+                  },
+                  "weight": {
+                    "description": "フォントの太さ（CSS の `font-weight`）。",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "letterSpacing": {
+                    "type": "string"
+                  },
+                  "shadow": {
+                    "description": "文字影（CSS の `text-shadow`）。",
+                    "type": "string"
+                  },
+                  "padding": {
+                    "description": "名前欄の内側余白（CSS の `padding`）。",
+                    "type": "string"
+                  },
+                  "lineHeight": {
+                    "description": "行高（フォントサイズに対する倍率、デフォルト 1.4）。",
+                    "type": "number"
+                  },
+                  "rule": {
+                    "description": "話者名の左側に引く縦アクセント線の色。",
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "glyph": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "description": "クリック待ちグリフとして表示する文字（デフォルト `\"▼\"`）。",
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "クリック待ちグリフの画像（image ディレクトリからの相対パス。`text` より優先）。",
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "shape": {
+                    "description": "文字や画像の代わりに描画する内蔵ベクター形状（`image` や `text` より優先）。",
+                    "enum": [
+                      "diamond",
+                      "triangle",
+                      "dot",
+                      "bar"
+                    ]
+                  },
+                  "motion": {
+                    "description": "グリフのアニメーション方式（`\"breathe\"` は緩やかな拡縮と明滅）。",
+                    "enum": [
+                      "none",
+                      "bounce",
+                      "blink",
+                      "breathe"
+                    ]
+                  },
+                  "size": {
+                    "description": "グリフの表示サイズ（本文フォントサイズに対する倍率、デフォルト 0.7）。",
+                    "type": "number"
+                  },
+                  "gap": {
+                    "description": "本文末尾とグリフの間隔（グリフサイズに対する倍率、デフォルト 0.3。縦書き時は上下方向の間隔）。",
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "chat": {
+                "description": "チャット画面（`@chat-open`、および `dialogue: true` 時の通常会話）の配色とレイアウト設定。未指定時は `@chat` のデフォルト外観を使用する。",
+                "type": "object",
+                "properties": {
+                  "dialogue": {
+                    "description": "通常の台詞・地の文・選択肢をチャット画面形式で描画するか。",
+                    "type": "boolean"
+                  },
+                  "me": {
+                    "description": "自分側（右側吹き出し）として扱う話者名（`@chat-open me=` 指定時はそちらを優先）。テーマ切り替え時も維持される。",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "チャット画面上部のヘッダータイトル（`dialogue: true` で `@chat-open` 未実行時の表示名。未指定時はヘッダーバーを非表示）。テーマ切り替え時も維持される。",
+                    "type": "string"
+                  },
+                  "size": {
+                    "description": "フォントサイズ（px。デフォルトは `@chat` 画面が 16、`dialogue` モードが 26）とフォントファミリー（CSS の `font-family`）。",
+                    "type": "number"
+                  },
+                  "font": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "description": "基本文字色（地の文の注記行および `@chat` での相手側吹き出しのデフォルト文字色）。",
+                    "type": "string"
+                  },
+                  "background": {
+                    "description": "チャット画面の背景（CSS の `background`、単色やグラデーション）およびその上にタイル反復する背景画像（image からの相対パス）。",
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "headBackground": {
+                    "description": "上部ヘッダーバーの背景色と文字色。",
+                    "type": "string"
+                  },
+                  "headColor": {
+                    "type": "string"
+                  },
+                  "otherBackground": {
+                    "description": "相手側（左側）吹き出しの背景色と文字色。",
+                    "type": "string"
+                  },
+                  "otherColor": {
+                    "type": "string"
+                  },
+                  "meBackground": {
+                    "description": "自分側（右側）吹き出しの背景色と文字色。",
+                    "type": "string"
+                  },
+                  "meColor": {
+                    "type": "string"
+                  },
+                  "radius": {
+                    "description": "吹き出しの角丸半径（px、デフォルト 16）と発話者側コーナーの角丸半径（px、デフォルト 4）。",
+                    "type": "number"
+                  },
+                  "tailRadius": {
+                    "type": "number"
+                  },
+                  "nameColor": {
+                    "description": "話者名の文字色と、地の文（注記行）の文字色。",
+                    "type": "string"
+                  },
+                  "noteColor": {
+                    "type": "string"
+                  },
+                  "showName": {
+                    "description": "相手側話者名の表示頻度。`\"always\"`: 毎回表示（デフォルト）、`\"first\"`: 話者が切り替わった最初の吹き出しのみ、`\"none\"`: 非表示。",
+                    "enum": [
+                      "none",
+                      "always",
+                      "first"
+                    ]
+                  },
+                  "showFace": {
+                    "description": "相手側吹き出しの横に円形アイコンを表示するか（キャストの顔画像、未登録なら話者名の先頭 1 文字）。`faceSize` はアイコン直径（px、デフォルト 56）。",
+                    "type": "boolean"
+                  },
+                  "faceSize": {
+                    "type": "number"
+                  },
+                  "choiceBackground": {
+                    "description": "`dialogue` モードで選択肢を表示する際の下部パネル背景色（ボタン自体の外観は `ui.choice` に従う）。",
+                    "type": "string"
+                  },
+                  "typing": {
+                    "description": "相手側吹き出しを表示する前にタイピングインジケータ（「…」）を出す時間（ミリ秒、デフォルト 0 で非表示。スキップ中や既読ページでは省略）。",
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "system": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "description": "ベースにした UI テーマプリセット名（Studio の設定画面で選択した `default`, `washi`, `night`, `pastel`, `terminal` など）。\n実際の描画スタイルはテーマ適用時に展開された以下の各プロパティで決まり、このフィールドは後から個別調整した際にも元プリセットを識別するために保持される。",
+                    "type": "string"
+                  },
+                  "theme": {
+                    "description": "システム画面（メニュー、セーブ、コンフィグ、バックログなど）のベースカラースキーム。",
+                    "enum": [
+                      "dark",
+                      "light"
+                    ]
+                  },
+                  "accent": {
+                    "description": "選択状態や強調要素のアクセントカラー。",
+                    "type": "string"
+                  },
+                  "font": {
+                    "description": "システム画面のフォントファミリー。",
+                    "type": "string"
+                  },
+                  "fg": {
+                    "description": "システム画面の基本文字色（補助テキストはこの色の不透明度を下げて生成される）。",
+                    "type": "string"
+                  },
+                  "screenBg": {
+                    "description": "システム画面の背景色（セーブ、コンフィグ、バックログ等の全画面オーバーレイおよびメニュー・確認ダイアログのパネル背景）。",
+                    "type": "string"
+                  },
+                  "controlBg": {
+                    "description": "ボタンやタブの背景色（ホバー・アクティブ時の色はこの色に `accent` を混色して生成される）。",
+                    "type": "string"
+                  },
+                  "border": {
+                    "description": "境界線の色（補助罫線はこの色の不透明度を下げて生成される）。",
+                    "type": "string"
+                  },
+                  "radius": {
+                    "description": "ボタンおよびパネル四隅の角丸半径（px、デフォルト 4）。",
+                    "type": "number"
+                  },
+                  "titleBg": {
+                    "description": "タイトル画面の背景（CSS の `background`、単色やグラデーション。`ui.title.background` の画像がある場合は背面に敷かれる）。",
+                    "type": "string"
+                  },
+                  "titleButtonBg": {
+                    "description": "タイトル画面ボタンの背景色（背景イラスト上での視認性確保用。省略時は `controlBg` を使用）。",
+                    "type": "string"
+                  },
+                  "titleShadow": {
+                    "description": "タイトルロゴテキストの文字影（CSS の `text-shadow`）。",
+                    "type": "string"
+                  },
+                  "images": {
+                    "description": "システム画面の各パーツに使用するカスタム画像設定。",
+                    "type": "object",
+                    "properties": {
+                      "screen": {
+                        "type": "string"
+                      },
+                      "button": {
+                        "type": "string"
+                      },
+                      "buttonHover": {
+                        "type": "string"
+                      },
+                      "frame": {
+                        "type": "string"
+                      },
+                      "buttonSlice": {
+                        "description": "ボタンおよびフレーム画像の 9-slice 切り出し幅（指定時は四隅を引き伸ばさない）。",
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          }
+                        ]
+                      },
+                      "frameSlice": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          }
+                        ]
+                      },
+                      "sliderThumb": {
+                        "description": "スライダーつまみ（thumb）のカスタム画像（image ディレクトリからの相対パス）。",
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "ending": {
+                "description": "エンディングタイトル画面（`@title-screen ending=`）の外観設定。未指定時はシステム画面の配色（`system` の `titleBg`, `fg`, `accent`）と本文フォントで描画する。",
+                "type": "object",
+                "properties": {
+                  "background": {
+                    "description": "背景色またはグラデーション（CSS の `background`）。",
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "背景画像（backgrounds ディレクトリからの相対パス。画面全体に `cover` で配置）。",
+                    "type": "string"
+                  },
+                  "font": {
+                    "description": "フォントファミリー（CSS の `font-family`）。",
+                    "type": "string"
+                  },
+                  "color": {
+                    "description": "エンディングタイトルの文字色とフォントサイズ（px、デフォルト 48）。",
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "number"
+                  },
+                  "letterSpacing": {
+                    "description": "エンディングタイトルの字間（CSS の `letter-spacing`、デフォルト `0.16em`）。",
+                    "type": "string"
+                  },
+                  "kindColor": {
+                    "description": "種別ラベル（`title=` 併用時にタイトル上部に添える \"BAD END\" など）の文字色。",
+                    "type": "string"
+                  },
+                  "rule": {
+                    "description": "タイトルと終幕表記の間の区切り線の色（`\"none\"` で非表示）。",
+                    "type": "string"
+                  },
+                  "markColor": {
+                    "description": "終幕表記（「終」など）の文字色とフォントサイズ（px、デフォルト 26）。",
+                    "type": "string"
+                  },
+                  "markSize": {
+                    "type": "number"
+                  },
+                  "mark": {
+                    "description": "終幕表記の配置位置。`\"below\"`: タイトルの下（デフォルト）、`\"above\"`: タイトルの上、`\"none\"`: 非表示（区切り線も非表示）。",
+                    "enum": [
+                      "none",
+                      "below",
+                      "above"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "chapter": {
+                "description": "章扉・章末画面（`@chapter-card`, `@chapter-end`）の外観設定。未指定時はシステム画面の配色（`system` の `titleBg`, `fg`, `accent`）と本文フォントで描画する。",
+                "type": "object",
+                "properties": {
+                  "background": {
+                    "description": "背景色またはグラデーション（CSS の `background`）。",
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "背景画像（backgrounds ディレクトリからの相対パス。画面全体に `cover` で配置）。",
+                    "type": "string"
+                  },
+                  "font": {
+                    "description": "フォントファミリー（CSS の `font-family`）。",
+                    "type": "string"
+                  },
+                  "color": {
+                    "description": "章タイトルの文字色。",
+                    "type": "string"
+                  },
+                  "size": {
+                    "description": "章タイトルの基準フォントサイズ（px、デフォルト 52。章末タイトルはその 8/13、縦長画面の章扉は 10/13 にスケールされる）。",
+                    "type": "number"
+                  },
+                  "letterSpacing": {
+                    "description": "章タイトルの字間（CSS の `letter-spacing`、デフォルト `0.12em`）。",
+                    "type": "string"
+                  },
+                  "accent": {
+                    "description": "章番号（「第一章」など）および区切り線の色。",
+                    "type": "string"
+                  },
+                  "numberSize": {
+                    "description": "章番号のフォントサイズ（px、デフォルト 22）。",
+                    "type": "number"
+                  },
+                  "subtitleColor": {
+                    "description": "副題の文字色とフォントサイズ（px、デフォルト 18）。",
+                    "type": "string"
+                  },
+                  "subtitleSize": {
+                    "type": "number"
+                  },
+                  "rule": {
+                    "description": "章タイトルと副題の間の区切り線の色（`\"none\"` で非表示）。",
+                    "type": "string"
+                  },
+                  "endColor": {
+                    "description": "章末表記（「完」など）の文字色とフォントサイズ（px、デフォルト 44）。",
+                    "type": "string"
+                  },
+                  "endSize": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "css": {
+          "description": "プロジェクト固有のカスタム CSS ファイル一覧（プロジェクトルートからの相対パス配列、例: `[\"ui/screens.css\"]`）。\nテーマおよびプラグイン CSS の後に配列順で読み込まれる（エンジンの標準 CSS は `@layer` 内にあるため、詳細度を上げなくてもプロジェクト CSS が優先される）。\nCSS 内の `url()` と `@import` はプロジェクトディレクトリ内を指す相対パスまたは `data:` URL のみ許可される。ビルド成果物に含まれ、開発サーバーでは保存時にホットリロードされる。",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "extra": {
+      "description": "おまけ画面（CG、回想、音楽、実績）の設定（@liminalia/lang の ExtraConfig）。",
+      "type": "object",
+      "properties": {
+        "cg": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "group": {
+                "description": "一覧表示時のグループ見出し（章など）。同じ group を持つ項目を連続して並べる。",
+                "type": "string"
+              },
+              "chapter": {
+                "description": "章 ID（liminalia.json の chapters の id）。group 未指定時は該当する章の見出し（章番号またはタイトル）を group として使用する。",
+                "type": "string"
+              },
+              "description": {
+                "description": "説明文（シーンの補足など）。",
+                "type": "string"
+              },
+              "folder": {
+                "description": "images の基準フォルダ（既定値 \"backgrounds\"）。",
+                "enum": [
+                  "backgrounds",
+                  "characters"
+                ]
+              },
+              "images": {
+                "description": "差分画像のパス一覧（folder からの相対パス）。thumb 未指定時は先頭の画像を一覧のサムネイルにする。",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "thumb": {
+                "description": "サムネイル画像のパス（backgrounds フォルダからの相対パス）。",
+                "type": "string"
+              },
+              "auto": {
+                "description": "cgAuto によって自動追加された項目か（expandExtra が付与する内部フラグ。liminalia.json には記述しない）。",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "images"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cgAuto": {
+          "type": "object",
+          "properties": {
+            "folder": {
+              "description": "backgrounds 内の対象サブフォルダ。@bg などの CG 解放対象パラメータまたは",
+              "type": "string"
+            },
+            "groups": {
+              "description": "folder 直下のサブフォルダ名から一覧のグループ見出し（group）へのマップ。未指定時はサブフォルダ名をそのまま見出しにする。",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "folder"
+          ],
+          "additionalProperties": false
+        },
+        "replay": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "target": {
+                "description": "回想の再生開始位置（`ファイル` または `ファイル#ラベル`）。",
+                "type": "string"
+              },
+              "thumb": {
+                "description": "サムネイル画像のパス（backgrounds フォルダからの相対パス）。",
+                "type": "string"
+              },
+              "variables": {
+                "description": "回想開始前に設定する初期変数マップ（\"game.x\" や \"temp.x\" → 値）。本編で決まるルートや主人公名などを回想シーンへ渡す際に使う。\n回想再生中かどうかは式内の replaying() で判定できる。",
+                "type": "object",
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "id",
+              "target"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "music": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "description": "BGM ファイルのパス（bgm フォルダからの相対パス）。",
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "artist": {
+                "description": "アーティスト名（作曲者、歌手など）。",
+                "type": "string"
+              },
+              "description": {
+                "description": "楽曲の解説文（音楽鑑賞画面で選択中の曲の下に表示される）。",
+                "type": "string"
+              }
+            },
+            "required": [
+              "file"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "achievements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "hidden": {
+                "description": "解放されるまでタイトルと説明文を非表示にするか。",
+                "type": "boolean"
+              },
+              "icon": {
+                "description": "アイコン画像のパス（image フォルダからの相対パス）。",
+                "type": "string"
+              },
+              "goal": {
+                "description": "カウント型実績の目標値（1 以上の整数）。@achieve-progress で進捗を加算してこの値に到達すると解放され、一覧には「現在値 / goal」が表示される。",
+                "type": "number"
+              },
+              "endings": {
+                "description": "到達済みエンディング数で進捗を更新する実績の対象エンディング種別（\"*\" は全種別）。エンディング到達コマンド（@title-screen ending=）の実行時に、\n該当種別の到達数（式の endings() と同じ集計）を進捗値とし、goal に到達したら自動解放する（@achieve-progress の記述は不要）。",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "flowchart": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "titles": {
+                  "description": "シーン ID（\"ファイル#ラベル\"）からフローチャート上の表示タイトルへのマップ（未指定時はシーン冒頭の本文）。",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "term": {
+                "description": "見出し語（本文に出現すると解放され、用語リンクが付く）。",
+                "type": "string"
+              },
+              "reading": {
+                "description": "読み仮名（一覧のソート順および見出しのルビに使用）。",
+                "type": "string"
+              },
+              "aliases": {
+                "description": "別表記の一覧（本文に出現した場合も解放および用語リンクの対象になる）。",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": "string"
+              },
+              "group": {
+                "description": "一覧表示時のグループ見出し。",
+                "type": "string"
+              },
+              "link": {
+                "description": "本文中の語句に用語リンクを付けるか（既定値 true。false の場合は解放のみ行う）。",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "term",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "chapters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "章の ID。title 省略時は liminalia.json の chapters にある同 ID の章タイトルを使用する。",
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "target": {
+                "description": "章の開始位置（`ファイル` または `ファイル#ラベル`）。",
+                "type": "string"
+              },
+              "synopsis": {
+                "description": "あらすじ。",
+                "type": "string"
+              },
+              "thumb": {
+                "description": "サムネイル画像のパス（backgrounds フォルダからの相対パス）。",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "target"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "characters": {
+          "description": "立ち絵の鑑賞対象キャラクター一覧。ゲーム内で表示済みの差分のみ閲覧できる。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "who": {
+                "description": "キャラクター ID（cast.json の cast キー）。",
+                "type": "string"
+              },
+              "name": {
+                "description": "一覧での表示名（省略時はキャラクター ID）。",
+                "type": "string"
+              }
+            },
+            "required": [
+              "who"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "movies": {
+          "description": "ムービー鑑賞の一覧（@movie で再生済みの動画を解放する）。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "description": "動画ファイルのパス（video フォルダからの相対パス。@movie で指定するファイル）。",
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "thumb": {
+                "description": "サムネイル画像のパス（image フォルダからの相対パス）。",
+                "type": "string"
+              },
+              "subtitles": {
+                "description": "字幕ファイルのパス（video フォルダからの相対パス、WebVTT 形式）。",
+                "type": "string"
+              }
+            },
+            "required": [
+              "file"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "endings": {
+          "description": "おまけ画面にエンディング一覧タブを表示するか（フローチャート上のエンディングのうち到達済みのもののみタイトルを表示する）。",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "chapters": {
+      "description": "章の定義（番号、タイトル、英語タイトル、対象シナリオファイル。@liminalia/lang の ChapterInfo）。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "章 ID（式の `chapter()` の戻り値。`extra.cg` の `chapter` や `extra.chapters` の `id` から参照される）。",
+            "type": "string"
+          },
+          "title": {
+            "description": "章タイトル。",
+            "type": "string"
+          },
+          "number": {
+            "description": "章番号の表示ラベル（`\"第一章\"`、`\"EPISODE 01\"` など）。",
+            "type": "string"
+          },
+          "subtitle": {
+            "description": "サブタイトルまたは英題。",
+            "type": "string"
+          },
+          "files": {
+            "description": "この章に属するシナリオファイル名のパターン配列（拡張子なし。`*` をワイルドカードとして使用可能。例: `\"chapter1_*\"`）。",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    "commandDefaults": {
+      "description": "プロジェクト単位のコマンド既定値（コマンド名 → パラメータ名 → .lim 形式の値。@liminalia/lang の CommandDefaults）。\nシナリオで省略されたパラメータに適用する（例: \"chara\": { \"time\": \"400ms\" } なら time 未指定の",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    "import": {
+      "description": "インポート設定。tyrano は TyranoScript 用（lim import）。ink と yarn の commands は Ink のタグや Yarn Spinner のコマンド名から\n.lim 行テンプレートへの対応表（lim import-ink / lim import-yarn 用。組み込みの対応表を上書きし、null は出力をスキップする）。",
+      "type": "object",
+      "properties": {
+        "tyrano": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "profile": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "ink": {
+          "type": "object",
+          "properties": {
+            "commands": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "yarn": {
+          "type": "object",
+          "properties": {
+            "commands": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "saves": {
+      "description": "セーブデータの設定。location はデスクトップ版の保存先（\"user\": OS 標準ディレクトリ / \"portable\": 実行ファイル横の savedata フォルダで、\n書き込み不可なら標準ディレクトリへフォールバック。省略時は Windows / Linux が \"portable\"、macOS が \"user\"）。protect はセーブ・設定を難読化して保存し、改ざんデータを拒否する。\ncarryFrom はセーブ引き継ぎ元プロジェクト（体験版など）の ID → 表示タイトル。初回起動時に該当セーブが見つかれば確認ダイアログを出し、設定画面の「セーブを読み込む」からもエクスポートファイルを取り込める。",
+      "type": "object",
+      "properties": {
+        "location": {
+          "enum": [
+            "user",
+            "portable"
+          ]
+        },
+        "protect": {
+          "type": "boolean"
+        },
+        "carryFrom": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "migrations": {
+          "description": "旧バージョンから新バージョンへゲーム変数や分割・改名されたシーンを移行する設定。from が空文字列ならバージョン未記録のセーブを対象とする。",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "rename": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "defaults": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "scenes": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "afterLoad": {
+      "description": "廃止済み。旧プロジェクトの移行診断用に残している。",
+      "type": "string"
+    },
+    "items": {
+      "description": "アイテム定義（ID → 表示名、画像、説明）。@item-add で付与し、式の item(\"名前\") で所持数を参照する。",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "voiceScript": {
+      "description": "ボイス収録用の台本設定（lim voice-script と Studio のボイス画面）。notes は演技メモとして扱う行（既定は台詞直前の //! 行のみ、\n\"comments\" は従来どおり直前の全 // 行）。",
+      "type": "object",
+      "properties": {
+        "notes": {
+          "enum": [
+            "marked",
+            "comments"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "allowScript": {
+      "description": "廃止済み。旧プロジェクトの設定読み込み互換のために残している。",
+      "type": "boolean"
+    },
+    "stats": {
+      "description": "文字数・表記ゆれ集計の設定（lim stats と Studio のチェック画面）。variants は表記ゆれ辞書（@liminalia/lang の VariantDictionary。\nadd で候補を追加、ignore で候補を除外、off でカテゴリを無効化）。ローカル専用の辞書は .liminalia/variants.json に同形式で記述できる。",
+      "type": "object",
+      "properties": {
+        "variants": {
+          "type": "object",
+          "properties": {
+            "add": {
+              "description": "追加する表記ゆれグループ一覧（各要素に同一語の異表記を並べる。例: `[\"出来る\", \"できる\"]`）。",
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "ignore": {
+              "description": "検出から除外するグループ（グループ ID またはグループ内のいずれかの表記文字列）。",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "off": {
+              "description": "無効化する検出種別一覧（kana, okurigana, symbol, width, name, glossary）。",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "check": {
+      "description": "構文チェック設定。punctuation は約物チェック（@liminalia/lang の punctuation.ts。括弧の閉じ忘れ、句読点の重複、！？直後の空白、\n三点リーダーやダッシュの個数）。false で全無効化、{ \"off\": [\"single-ellipsis\"] } で指定項目のみ無効化する。\nrules はプロジェクト固有の演出ルール（@liminalia/lang の ProjectRule。docs/design/format.md の「演出の決まり」参照）。",
+      "type": "object",
+      "properties": {
+        "punctuation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "off": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {}
+        },
+        "severity": {
+          "description": "診断コードごとの重要度（\"error\"、\"warning\"、\"info\"、\"off\"。off は非表示）。変更できるのは warning と info のみ（@liminalia/lang の suppress.ts）。\n特定の 1 行だけ抑制する場合は直前に // lim-ignore <診断コード> を記述する。",
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "error",
+              "warning",
+              "info",
+              "off"
+            ]
+          }
+        },
+        "variables": {
+          "description": "変数チェック設定。\"declared\" の場合は variables で宣言された変数のみを許可し、未宣言の game. / system. 変数の読み書きを警告する\n（undeclared-variable）。省略時は、代入箇所がなく参照のみの変数のうち既存の変数名と綴りが近いものを警告する（unset-variable）。",
+          "enum": [
+            "declared"
+          ]
+        },
+        "sound": {
+          "description": "音声抜けチェック設定（@liminalia/lang の SoundCheckConfig。docs/design/format.md の「音の抜け」参照）。silence は無音区間として警告する本文行数\n（既定 30）、quiet は意図的に無音とするシーン、carry はファイルをまたいで継続再生を許可するループ SE、off は無効化する診断コード。false で全無効化。",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "silence": {
+                  "description": "BGM もループ SE も鳴っていない本文がこの行数（1 以上）続いた場合に警告する（デフォルト 30）。",
+                  "type": "number"
+                },
+                "quiet": {
+                  "description": "意図的に無音とするシーン一覧（`ファイル` または `ファイル#ラベル`）。該当シーン内の本文は無音行数にカウントしない。",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "carry": {
+                  "description": "ファイルをまたいで継続再生を許可するループ SE のパス一覧（sound ディレクトリからの相対パス）。",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "off": {
+                  "description": "無効化する診断コード一覧（long-silence, redundant-stop, loop-across-files）。",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "unusedSpeakers": {
+          "description": "未使用でも通知しない話者一覧（cast.json の speakers 名。今後の章で登場予定のキャラクターなど）。指定した話者に対する\nunused-speaker 診断を抑制する。",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "scenes": {
+      "description": "シーン（`ファイル` または `ファイル#ラベル`）ごとのメタデータ（視点人物 pov、作中日付 date、場所 place、独自項目など）。演出ルールの検証で参照する。",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {}
+      }
+    },
+    "playtest": {
+      "description": "自動テストプレイ（lim playtest）・録画時の選択肢フィルタ、および AI テストプレイ設定。avoidChoices は指定文字列を含む選択肢、avoidEndings は指定種別\n（終了コマンドの ending= の値、または種別名でなければエンディング title= の部分一致）にしか到達しない選択肢を、他の選択肢がある限り回避する。\nlim playtest の --avoid-choice / --avoid-ending に追加して適用される。screenExclude は AI テストプレイの画面共有でスクリーンショットを送信しない箇所（ファイル、ファイル#ラベル、#ラベル）。",
+      "type": "object",
+      "properties": {
+        "avoidChoices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "avoidEndings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "screenExclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "endingKinds": {
+      "description": "プロジェクト独自のエンディング種別（種別 ID → 表示ラベル。例: `{ \"secret\": \"SECRET END\" }`）。組み込み種別（bad、normal、good、true、other）を指定すると\n表示ラベルを上書きできる。ラベル文字列は設定テキストとして翻訳対象になる（@liminalia/lang の endings.ts）。",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "autoLayout": {
+      "description": "立ち絵の自動配置（commandDefaults.chara の auto-layout）のレイアウト設定。positions は人数ごとの立ち位置リスト（人数 → 左からの位置名、または\n画面幅に対する割合 \"30%\"。未指定の人数は既定配置）。enter は新規登場キャラの挿入位置（end: 右端、start: 左端、middle: 中央。既定 end）。\nexit は退場時の挙動（reflow: 残ったキャラを再配置、keep: 位置を空けたまま維持し次の登場キャラをそこへ配置。既定 reflow）。\nremember は全員が退場するまで並び順を記憶し、再登場時に元の位置へ戻すか（既定 true）。キャラごとの定位置は cast.json の side で指定する。\nbyCount は名前で明示された立ち位置の人数別読み替え（人数 → 指定位置名 → 実際の配置名。表示人数が一致するときのみ適用し、x= 指定や自動配置キャラは対象外）。",
+      "type": "object",
+      "properties": {
+        "positions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "enter": {
+          "enum": [
+            "end",
+            "start",
+            "middle"
+          ]
+        },
+        "exit": {
+          "enum": [
+            "keep",
+            "reflow"
+          ]
+        },
+        "remember": {
+          "type": "boolean"
+        },
+        "byCount": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "fmt": {
+      "description": "コード整形（lim fmt と Studio の「整える」）の設定（フォーマットバージョンの format とは別）。indent はブロック 1 段あたりのインデント（空白数または \"tab\"、省略時は変更しない）。\nexpressions が false の場合は式内の演算子前後の空白を整形しない（旧 lim fmt 互換）。",
+      "type": "object",
+      "properties": {
+        "indent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "tab"
+              ]
+            }
+          ]
+        },
+        "expressions": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "build": {
+      "type": "object",
+      "properties": {
+        "bundleId": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "iconBackground": {
+          "description": "モバイル版アプリアイコンの背景色（\"#rrggbb\"）。iOS では正方形化時の余白と透過部分の塗りつぶし、Android ではアダプティブアイコンの背景レイヤーに使用する。\n省略時はアイコン端の色（透過なら白）を使用する。",
+          "type": "string"
+        },
+        "winIcon": {
+          "type": "string"
+        },
+        "executableName": {
+          "description": "ビルド出力のベースファイル名（拡張子なし。Windows の実行ファイル、macOS の .app、出力ディレクトリや ZIP 名などに使用）。\n省略時はタイトル（Linux の実行ファイルのみプロジェクト ID）。対象 OS で使用できない文字が含まれる場合はビルドを中断する（file-names.ts）。",
+          "type": "string"
+        },
+        "verifyWait": {
+          "description": "ビルド後の起動検証で、タイトル画面表示からスクリーンショット撮影まで待機するミリ秒数（既定 2500）。ゲーム側が host.holdShot() で\n撮影を保留している場合は、解除されてから待機時間を計測する（白フェード明けのタイトル演出など）。",
+          "type": "number"
+        },
+        "asar": {
+          "type": "boolean"
+        },
+        "variants": {
+          "description": "ビルドバリアント定義（lim build --variant <名前>。全年齢版など）。forbid は混入時にビルドを中断するアセット、exclude は除外するアセットを追加指定する。\ncontentFilter が true の場合は表現フィルタを有効に固定する（ui.contentFilter）。シナリオからは system.variant でバリアント名を参照できる。",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "forbid": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "exclude": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "contentFilter": {
+                "type": "boolean"
+              },
+              "feedback": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "crashReport": {
+          "description": "クラッシュレポートをプレイヤーの確認後に送信するエンドポイント（JSON を受け取る POST URL）。未指定時は送信しない（デスクトップ版は logs/ に保存）。",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        "sourcemap": {
+          "description": "エンジンおよびプラグインバンドルのソースマップ出力設定。未指定時は生成しない。\"separate\" は配布物に含めず\n<out>/sourcemaps/<ID>-<日時>/ に別保存する（クラッシュレポートのスタックトレース復元用）。\"include\" はビルド成果物に同梱する\n（プレイヤーが開発者ツールで元ソースを参照可能になる）。",
+          "enum": [
+            "separate",
+            "include"
+          ]
+        },
+        "analytics": {
+          "description": "プレイ統計（任意。選択された選択肢と離脱箇所）の送信先エンドポイント（JSON を受け取る POST URL）。未指定時は送信しない。\n指定時も初回起動時にプレイヤーへ確認ダイアログを出し、同意された場合のみ送信する（設定画面から変更可能。docs/distribution.md 参照）。",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        "feedback": {
+          "description": "テストビルド用フィードバック機能（テスターや発注者がプレイ中に該当箇所へコメントを残す機能）。テストビルド（lim build --feedback、\nデスクトップ版 Studio のテスト版ビルド、build.variants で feedback: true のバリアント）にのみ同梱され、通常ビルドには含まれない。\nurl 指定時は JSON を POST 送信し、未指定時はプレイヤーがファイルに保存して共有する。Studio のコメント画面でインポートできる。",
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "csp": {
+          "description": "ブラウザ版・デスクトップ版の index.html に設定する Content Security Policy（@liminalia/cli の csp.ts）。既定は同一オリジンのみ許可。\nディレクティブごとに許可先を追加する（例: { \"connect-src\": [\"https://api.example.com\"], \"frame-src\": [\"https://www.youtube.com\"] }）か、false で該当ディレクティブを除外する。\n全体に false を指定すると CSP を出力しない。",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "encrypt": {
+          "description": "デスクトップ版のアセットとシナリオを暗号化して格納する（実行時に復号し、直接のファイル抽出を抑止する）。\nlim pack および lim update-manifest のパックも同一の暗号キーで暗号化する。ブラウザ版は build.browser.encrypt で設定する。",
+          "type": "boolean"
+        },
+        "subsetFonts": {
+          "description": "フォントを使用文字だけにサブセット化してビルドサイズを削減する設定。files はアセットディレクトリからの相対パス（例: \"others/fonts/a.otf\"）、\ntext は追加で残す文字（プラグインから動的に描画する文字など）。",
+          "type": "object",
+          "properties": {
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "files"
+          ],
+          "additionalProperties": false
+        },
+        "resizable": {
+          "type": "boolean"
+        },
+        "exclude": {
+          "description": "ビルド成果物から除外するアセット（アセットディレクトリからの相対パスに対する部分一致文字列）。",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "onlyUsed": {
+          "description": "使用中のアセットのみをビルド成果物に含めるか（lim build --only-used と同等。既定 false）。lim unused で検出される未使用アセット\n（シナリオ、データ、設定、プラグイン、カスタム CSS、画面テンプレート、パック、翻訳のいずれからも参照されないファイル）を除外する。voice/ とテーマアセットは除外しない。\nアセット指定に式（\"bg_\" + n など）が使われているフォルダも除外しない。プラグインコード内で動的に文字列結合されるパスは追跡できない。",
+          "type": "boolean"
+        },
+        "forbid": {
+          "description": "ビルド成果物への混入を禁止するアセット。検出された場合はビルドを中断し、未公開アセットの混入を防ぐ。",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keep": {
+          "description": "日時付きビルド出力（<out>/mac/<名前>_<日時>/ など）を、ビルドごとに名前単位で新しい方から残す件数\n（0 以上の整数。環境変数 LIMINALIA_KEEP が優先）。省略時は 3 件保持し、0 なら自動削除しない。lim clean の既定保持数にも使われる。",
+          "type": "number"
+        },
+        "keepSourcemaps": {
+          "description": "分離出力したソースマップ（sourcemap: \"separate\" 時の <out>/sourcemaps/<名前>-<日時>/）を、ビルドごとに名前単位で新しい方から\n残す件数（0 以上の整数）。省略時は keep（および LIMINALIA_KEEP）と同数、0 なら削除しない。配布済みバージョンのクラッシュ解析用に多く保持したい場合に指定する。",
+          "type": "number"
+        },
+        "buildNumber": {
+          "description": "モバイル版のビルド番号（1 以上の整数。ストア提出ごとに加算する。環境変数 LIMINALIA_BUILD_NUMBER が優先）。省略時は version から算出する\n（例: 1.2.3 → 10203。マイナーまたはパッチが 100 以上の場合は他バージョンと衝突するためビルドを中断する）。",
+          "type": "number"
+        },
+        "androidAab": {
+          "description": "Android ビルド時に Google Play 向けの Android App Bundle（.aab）も APK と並べて出力するか（bundletool が必要）。\nlim build android --aab でも指定可能（環境変数 LIMINALIA_AAB が優先）。",
+          "type": "boolean"
+        },
+        "android": {
+          "description": "Android ビルド設定。keystore、alias、storePasswordEnv、keyPasswordEnv は署名設定（省略時はデバッグ用キーを使用。パスワードは環境変数名で指定し、AAB も同じアップロードキーで署名）。\ntargetSdk は targetSdkVersion（既定は Google Play の現行要件下限。該当バージョンの SDK Platform が必要で、下限未満だと --aab ビルドを中断する）。",
+          "type": "object",
+          "properties": {
+            "keystore": {
+              "type": "string"
+            },
+            "alias": {
+              "type": "string"
+            },
+            "storePasswordEnv": {
+              "type": "string"
+            },
+            "keyPasswordEnv": {
+              "type": "string"
+            },
+            "targetSdk": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "ios": {
+          "description": "iOS ビルド設定。team は署名用の Apple Developer Team ID。audioSession は音声セッション種別（\"ambient\"（既定）: 消音スイッチに従い他アプリの音声とミックス、\n\"playback\": 消音スイッチ有効時も再生し他アプリの音声を停止）。",
+          "type": "object",
+          "properties": {
+            "team": {
+              "type": "string"
+            },
+            "audioSession": {
+              "enum": [
+                "ambient",
+                "playback"
+              ]
+            },
+            "privacyManifest": {
+              "description": "iOS のプライバシーマニフェスト（PrivacyInfo.xcprivacy）のプロジェクト相対パス。省略時はビルド時に自動生成する（収集データの宣言は\nbuild.crashReport、build.analytics、テストビルド時の build.feedback から決定し、トラッキングなしとする）。プラグインが独自通信を行う場合は自前のファイルを指定する（docs/distribution.md 参照）。",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "mobile": {
+          "description": "モバイル版（android / ios）向けのアセット圧縮設定（非可逆圧縮のため未指定時は無圧縮）。音声は ffmpeg で AAC（format: \"m4a\"、既定）または\nOpus（\"opus\"、.ogg）へ変換し（既定 bitrate は AAC \"64k\"、Opus \"48k\"）、画像は cwebp で WebP へ変換する（既定 quality は 80）。\nfolders で対象フォルダを指定できる（既定は音声が bgm / sound / voice、画像が backgrounds / characters / image）。\nOGG に埋め込まれたループ位置は変換前ファイルから読み取り、出力の project/audio-loops.json に記録して維持する。",
+          "type": "object",
+          "properties": {
+            "audio": {
+              "type": "object",
+              "properties": {
+                "format": {
+                  "enum": [
+                    "m4a",
+                    "opus"
+                  ]
+                },
+                "bitrate": {
+                  "type": "string"
+                },
+                "folders": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "images": {
+              "description": "scale は画像解像度の縮小倍率（0 より大きく 1 未満。0.5 なら縦横 1/2）。scaleFolders（既定は backgrounds と characters）の画像を縮小し、\nプレイヤー側では元の論理サイズで描画する（表示サイズ・配置は変わらない）。UI 画像（image）は 9-slice 等のピクセル指定に影響するため既定では縮小しない。",
+              "type": "object",
+              "properties": {
+                "format": {
+                  "enum": [
+                    "webp"
+                  ]
+                },
+                "quality": {
+                  "type": "number"
+                },
+                "folders": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "scale": {
+                  "type": "number"
+                },
+                "scaleFolders": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "steam": {
+          "description": "Steam 配信向けデスクトップビルド設定。appId は配信先チェックにも使用する。\nachievements は",
+          "type": "object",
+          "properties": {
+            "appId": {
+              "type": "number"
+            },
+            "integration": {
+              "description": "実績などの Steam ゲーム内連携を有効にするか（既存プロジェクト互換のため省略時は true）。false ならネイティブプラグインなしで Steam 配信用にビルドできる。",
+              "type": "boolean"
+            },
+            "achievements": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "stats": {
+              "description": "カウント型実績（extra.achievements の goal 指定）で",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "depots": {
+              "description": "lim publish steam のアップロード先デポ ID（OS → デポ ID。Steamworks の「SteamPipe → デポ」で作成）。バリアント別の App ID へアップロードする際は\nlim publish steam --app-id および --depot で指定する。",
+              "type": "object",
+              "properties": {
+                "windows": {},
+                "mac": {},
+                "linux": {}
+              },
+              "additionalProperties": false
+            },
+            "variants": {
+              "description": "バリアント別の Steam App ID（\"demo\" → 体験版 App ID など）。`lim build --steam <名前>` で切り替える。",
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "workshop": {
+              "description": "Steam ワークショップのサブスクライブ済みアイテム（pack.json を含むもの）をパックとして読み込むか。",
+              "type": "boolean"
+            },
+            "input": {
+              "description": "Steam Input 設定。actionSet（既定 \"InGameControls\"）内の actions（Steam デジタルアクション名 → ゲーム操作名）をマッピングする。\nゲーム操作名にはゲームパッドボタン（a、b、x、y、lb、rb、lt、rt、select、start、up、down、left、right。advance は a、back は b）または\nシステム操作（auto、skip、quick-save、backlog など）を指定できる。",
+              "type": "object",
+              "properties": {
+                "actionSet": {
+                  "type": "string"
+                },
+                "actions": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "actions"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "appId"
+          ],
+          "additionalProperties": false
+        },
+        "gameCenter": {
+          "description": "iOS 版の実績連携（Game Center）。設定すると",
+          "type": "object",
+          "properties": {
+            "achievements": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "playGames": {
+          "description": "Android 版の実績連携（Google Play Games Services v2）。appId は Play Console の Play Games サービスプロジェクト ID、\nachievements はゲーム内実績 ID → Play Console 実績 ID の対応表（記載した実績のみ送信）、libraries は play-services-games-v2 および\n依存ライブラリの AAR / JAR パス（プロジェクト相対パス。build.store.android.libraries と同様にプロジェクト側で配置する）。",
+          "type": "object",
+          "properties": {
+            "appId": {
+              "type": "string"
+            },
+            "achievements": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "libraries": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "appId",
+            "achievements",
+            "libraries"
+          ],
+          "additionalProperties": false
+        },
+        "gpu": {
+          "description": "デスクトップ版で使用する GPU 設定（\"high-performance\": 高性能 GPU を優先（既定） / \"default\": OS の既定に従う）。",
+          "enum": [
+            "high-performance",
+            "default"
+          ]
+        },
+        "mac": {
+          "description": "macOS 版の配布用コード署名・公証設定。署名 ID（環境変数 LIMINALIA_MAC_SIGN_IDENTITY が優先）があれば Hardened Runtime と\nentitlements を付与して署名し、公証情報（notaryProfile または環境変数。docs/distribution.md 参照）があれば公証と staple まで行う。\n未指定時はアドホック署名のみ行う。",
+          "type": "object",
+          "properties": {
+            "signIdentity": {
+              "description": "コード署名 ID（例: \"Developer ID Application: 名前 (TEAMID)\"）。",
+              "type": "string"
+            },
+            "entitlements": {
+              "description": "entitlements plist のプロジェクト相対パス。省略時は Electron 実行に必要な既定ファイルをビルド時に生成する。",
+              "type": "string"
+            },
+            "notaryProfile": {
+              "description": "notarytool のキーチェーンプロファイル名（xcrun notarytool store-credentials で登録したもの）。",
+              "type": "string"
+            },
+            "notarize": {
+              "description": "false の場合は公証情報があっても公証をスキップし、署名のみ行う。",
+              "type": "boolean"
+            },
+            "zip": {
+              "description": ".app を ZIP アーカイブとしても出力するか（ditto で作成し、シンボリックリンク・実行権限・署名を保持）。環境変数 LIMINALIA_ZIP が優先。",
+              "type": "boolean"
+            },
+            "dmg": {
+              "description": ".app を DMG ディスクイメージとしても出力するか（hdiutil で作成し、アプリ本体と Applications リンクを格納）。環境変数 LIMINALIA_DMG が優先。",
+              "type": "boolean"
+            },
+            "arch": {
+              "description": "macOS ビルドの対象 CPU アーキテクチャ（\"universal\": Apple Silicon / Intel 両対応（既定） / \"arm64\": Apple Silicon のみ / \"x64\": Intel のみ）。\n単一アーキテクチャに絞ると Electron バイナリが片方のみになり、配布サイズを約半分に抑えられる。環境変数 LIMINALIA_MAC_ARCH、LIMINALIA_ARCH の順に優先。",
+              "enum": [
+                "universal",
+                "arm64",
+                "x64"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "browser": {
+          "description": "ブラウザ版ビルド設定。zip が true なら出力ディレクトリ直下の内容を ZIP 化する（index.html がルートになり、itch.io 等へそのままアップロード可能）。\ncompress はアセット圧縮設定（形式は build.mobile と同じ。環境変数 LIMINALIA_COMPRESS=0 で無効化）。\nencrypt はアセットとシナリオを暗号化し Service Worker で復号する（HTTPS 環境でのみ動作。復号キーはクライアント側で参照されるため直接抽出の抑止用途）。\noffline はオフライン再生用に Service Worker でエンジン・シナリオ・データを事前キャッシュし、アセットを使用時にキャッシュする（既定 true、\n\"all\" は初回時に全アセットをキャッシュ、false は Service Worker を出力しない。暗号化と同じ lm-sw.js を使用）。",
+          "type": "object",
+          "properties": {
+            "zip": {
+              "type": "boolean"
+            },
+            "compress": {
+              "type": "object",
+              "properties": {
+                "audio": {
+                  "type": "object",
+                  "properties": {
+                    "format": {
+                      "enum": [
+                        "m4a",
+                        "opus"
+                      ]
+                    },
+                    "bitrate": {
+                      "type": "string"
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "images": {
+                  "description": "scale は画像解像度の縮小倍率（0 より大きく 1 未満。0.5 なら縦横 1/2）。scaleFolders（既定は backgrounds と characters）の画像を縮小し、\nプレイヤー側では元の論理サイズで描画する（表示サイズ・配置は変わらない）。UI 画像（image）は 9-slice 等のピクセル指定に影響するため既定では縮小しない。",
+                  "type": "object",
+                  "properties": {
+                    "format": {
+                      "enum": [
+                        "webp"
+                      ]
+                    },
+                    "quality": {
+                      "type": "number"
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "scale": {
+                      "type": "number"
+                    },
+                    "scaleFolders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "encrypt": {
+              "type": "boolean"
+            },
+            "offline": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "enum": [
+                    "all"
+                  ]
+                }
+              ]
+            },
+            "studioOnlyPlugins": {
+              "description": "ブラウザ版 Studio からのゲーム書き出し時に除外する、プロジェクトフォルダ外の Studio 専用プラグイン一覧。\nplugins と同じ指定文字列を列挙する。ランタイムで必要な ./commands や ./web を持つプラグインは指定しないこと。",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "desktop": {
+          "description": "デスクトップ版（macOS / Windows / Linux）共通ビルド設定。compress はアセット圧縮設定（形式は build.mobile と同じ）。\nfuses は Electron Fuses 設定（既定で RunAsNode、EnableNodeOptionsEnvironmentVariable、EnableNodeCliInspectArguments を無効化し、\napp.asar 使用時は OnlyLoadAppFromAsar と macOS / Windows の EnableEmbeddedAsarIntegrityValidation を有効化する。\nフラグ名 → boolean で個別指定でき、false 指定時は Fuses を変更しない）。\nlocales は Electron 同梱ロケールのうちプロジェクトの languages と英語以外に残すロケール一覧（\"fr\" など。\"all\" は全ロケールを保持）。",
+          "type": "object",
+          "properties": {
+            "compress": {
+              "type": "object",
+              "properties": {
+                "audio": {
+                  "type": "object",
+                  "properties": {
+                    "format": {
+                      "enum": [
+                        "m4a",
+                        "opus"
+                      ]
+                    },
+                    "bitrate": {
+                      "type": "string"
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "images": {
+                  "description": "scale は画像解像度の縮小倍率（0 より大きく 1 未満。0.5 なら縦横 1/2）。scaleFolders（既定は backgrounds と characters）の画像を縮小し、\nプレイヤー側では元の論理サイズで描画する（表示サイズ・配置は変わらない）。UI 画像（image）は 9-slice 等のピクセル指定に影響するため既定では縮小しない。",
+                  "type": "object",
+                  "properties": {
+                    "format": {
+                      "enum": [
+                        "webp"
+                      ]
+                    },
+                    "quality": {
+                      "type": "number"
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "scale": {
+                      "type": "number"
+                    },
+                    "scaleFolders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "locales": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "enum": [
+                    "all"
+                  ]
+                }
+              ]
+            },
+            "fuses": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "RunAsNode": {},
+                    "EnableNodeOptionsEnvironmentVariable": {},
+                    "EnableNodeCliInspectArguments": {},
+                    "EnableEmbeddedAsarIntegrityValidation": {},
+                    "OnlyLoadAppFromAsar": {}
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "update": {
+          "description": "デスクトップ版の自動アップデート設定（Steam 以外の直販・配布向け）。起動時やメニューの「アップデートを確認」から url のマニフェスト\n（lim update-manifest で生成）を取得し、新規パックがあればダウンロードして適用、本体更新があればインストーラーまたは配布ページへ誘導する。\n環境変数 LIMINALIA_UPDATE_URL が優先（\"off\" で無効化）。",
+          "type": "object",
+          "properties": {
+            "url": {
+              "description": "アップデートマニフェストの URL（HTTPS）。",
+              "type": "string"
+            },
+            "checkOnStartup": {
+              "description": "起動時にアップデートを確認するか（既定 true。false ならメニューから手動確認したときのみ）。",
+              "type": "boolean"
+            },
+            "steam": {
+              "description": "Steam 連携ビルドでもアップデート確認を行うか（既定 false。通常は Steam 側で更新配信するため）。",
+              "type": "boolean"
+            },
+            "publicKey": {
+              "description": "マニフェスト署名検証用の Ed25519 公開鍵（32 バイトの Base64。lim update-key で生成）。指定時は署名検証を通過したマニフェストのみ適用する。\n公開鍵をローテーションする際は、旧公開鍵と新公開鍵を配列で併記したバージョンを先に配布する。",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        "store": {
+          "description": "ストア連携・アプリ内課金（IAP）設定。products は購入可能な商品（ゲーム内商品 ID → 各ストアの商品 ID）で、購入済み商品は system.purchases.<ID> が true になる\n（シナリオからは",
+          "type": "object",
+          "properties": {
+            "products": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "ios": {
+                    "type": "string"
+                  },
+                  "android": {
+                    "type": "string"
+                  },
+                  "steam": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                }
+              }
+            },
+            "desktop": {
+              "type": "object",
+              "properties": {
+                "module": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "module"
+              ],
+              "additionalProperties": false
+            },
+            "android": {
+              "description": "Google Play Billing Library および依存ライブラリの AAR / JAR パス（プロジェクト相対）。未指定時はアプリ内課金なしで Android 版をビルドする。",
+              "type": "object",
+              "properties": {
+                "libraries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "libraries"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "itch": {
+          "description": "itch.io 公開設定（lim publish itch 用）。target は \"ユーザー名/ゲーム名\"（itch.io ページ URL に対応）、channels は\nビルドターゲット → チャンネル名の対応表（既定は browser: html5、windows: windows、mac: mac、linux: linux）。",
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string"
+            },
+            "channels": {
+              "type": "object",
+              "properties": {
+                "windows": {},
+                "mac": {},
+                "linux": {},
+                "browser": {}
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "windows": {
+          "description": "Windows 版の Authenticode 署名設定（sign）およびインストーラー設定（installer: true または詳細設定）。",
+          "type": "object",
+          "properties": {
+            "sign": {
+              "type": "object",
+              "properties": {
+                "pfx": {
+                  "description": "PFX 証明書ファイルのパス（プロジェクトルートからの相対パス）。",
+                  "type": "string"
+                },
+                "passwordEnv": {
+                  "description": "PFX パスワードを格納した環境変数名（既定 LIMINALIA_WIN_PFX_PASSWORD）。",
+                  "type": "string"
+                },
+                "command": {
+                  "description": "外部署名コマンド。\"{file}\" を署名対象ファイルのパスに置換して実行する。",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "timestampUrl": {
+                  "description": "RFC 3161 タイムスタンプサーバーの URL（既定 http://timestamp.digicert.com）。",
+                  "type": "string"
+                },
+                "ifMissing": {
+                  "description": "署名ツール（osslsigncode / signtool）が見つからない場合の挙動（\"fail\": ビルドを中断（既定） / \"skip\": 警告を出して署名せずに続行）。",
+                  "enum": [
+                    "skip",
+                    "fail"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "wrap": {
+              "description": "実行ファイルをラップする外部コマンド（ストア配布用の DRM ツールなど）。\"{file}\" を実行ファイルパスに置換し、コード署名の前に実行する。\n環境変数 LIMINALIA_WIN_WRAP_COMMAND（JSON 配列または空白区切り）が優先され、\"off\" で無効化する。",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "installer": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "perMachine": {
+                      "description": "全ユーザー向けにインストールするか（Program Files 配下、管理者権限が必要）。既定は現在のユーザーのみ（%LOCALAPPDATA%\\\\Programs）。",
+                      "type": "boolean"
+                    },
+                    "desktopShortcut": {
+                      "description": "デスクトップショートカット作成チェックボックスの初期状態（既定 true）。",
+                      "type": "boolean"
+                    },
+                    "languages": {
+                      "description": "インストーラーの表示言語（既定 [\"ja\", \"en\"]。Windows の表示言語に応じて選択）。",
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "ja",
+                          "en"
+                        ]
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "arch": {
+              "description": "Windows ビルドの対象 CPU アーキテクチャ（\"x64\": 既定 / \"arm64\": ARM 版 Windows / \"ia32\": 32 ビット Windows）。環境変数 LIMINALIA_WINDOWS_ARCH、LIMINALIA_ARCH の順に優先。",
+              "enum": [
+                "arm64",
+                "x64",
+                "ia32"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "linux": {
+          "description": "Linux ビルド設定。arch は対象 CPU アーキテクチャ（\"x64\": 既定 / \"arm64\"）。環境変数 LIMINALIA_LINUX_ARCH、LIMINALIA_ARCH の順に優先。",
+          "type": "object",
+          "properties": {
+            "arch": {
+              "enum": [
+                "arm64",
+                "x64"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "$schema": {
+      "type": "string",
+      "description": "この Schema の場所（エディタの補完と説明に使う）"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "entry"
+  ],
+  "additionalProperties": false
+}

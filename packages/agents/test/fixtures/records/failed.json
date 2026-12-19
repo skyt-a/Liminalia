@@ -1,0 +1,40 @@
+{
+  "id": "20261128155406-048349",
+  "prompt": "起動できないエージェント",
+  "group": "a268d6cc",
+  "slot": 0,
+  "agent": {
+    "id": "local:missing",
+    "name": "missing",
+    "protocol": "acp"
+  },
+  "capabilities": null,
+  "status": "failed",
+  "workcopy": {
+    "kind": "copy",
+    "path": "<work>/store/work/20261128155406-048349"
+  },
+  "created": "2026-11-28T15:54:06.628Z",
+  "updated": "2026-11-28T15:54:06.655Z",
+  "events": [
+    {
+      "type": "status",
+      "text": "作業コピーを作っています"
+    },
+    {
+      "type": "status",
+      "text": "作品を写して作業コピーを作りました"
+    },
+    {
+      "type": "status",
+      "text": "エージェントを起こしています"
+    },
+    {
+      "type": "log",
+      "text": "エージェントが終わりました（?）: spawn /nonexistent/agent ENOENT"
+    }
+  ],
+  "changes": [],
+  "gate": null,
+  "error": "エージェントが終わりました（?）\nspawn /nonexistent/agent ENOENT"
+}

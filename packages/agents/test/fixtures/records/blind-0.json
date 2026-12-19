@@ -1,0 +1,98 @@
+{
+  "id": "20261128155406-ebcb27",
+  "prompt": "並べて頼む",
+  "group": "39731884",
+  "blind": true,
+  "slot": 1,
+  "agent": {
+    "id": "local:alpha",
+    "name": "local:alpha",
+    "protocol": "acp"
+  },
+  "capabilities": {
+    "streaming": true,
+    "cancel": true,
+    "approvals": true,
+    "followUp": true,
+    "mcp": true,
+    "toolEvents": true
+  },
+  "status": "ready",
+  "workcopy": {
+    "kind": "copy",
+    "path": "<work>/store/work/20261128155406-ebcb27"
+  },
+  "created": "2026-11-28T15:54:06.680Z",
+  "updated": "2026-11-28T15:54:06.752Z",
+  "events": [
+    {
+      "type": "status",
+      "text": "作業コピーを作っています"
+    },
+    {
+      "type": "status",
+      "text": "作品を写して作業コピーを作りました"
+    },
+    {
+      "type": "status",
+      "text": "エージェントを起こしています"
+    },
+    {
+      "type": "status",
+      "text": "fake-acp 0.0.1"
+    },
+    {
+      "type": "message",
+      "text": "mcp=0 "
+    },
+    {
+      "type": "tool",
+      "id": "t1",
+      "title": "書く",
+      "kind": "edit",
+      "status": "done",
+      "detail": "scenario/start.lim"
+    },
+    {
+      "type": "status",
+      "text": "尋ねずに許可しました: start.lim に書く"
+    },
+    {
+      "type": "approval-resolved",
+      "id": "a1",
+      "choice": "ok"
+    },
+    {
+      "type": "message",
+      "text": "終わりました"
+    },
+    {
+      "type": "turn-end",
+      "reason": "done"
+    }
+  ],
+  "changes": [
+    {
+      "path": "scenario/start.lim",
+      "kind": "modified",
+      "text": true,
+      "added": 2,
+      "removed": 0
+    }
+  ],
+  "gate": {
+    "ok": true,
+    "check": {
+      "errors": 0,
+      "warnings": 0,
+      "items": []
+    },
+    "tests": {
+      "files": 0,
+      "passed": 0,
+      "failed": 0,
+      "items": []
+    },
+    "unreachable": []
+  }
+}

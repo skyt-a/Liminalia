@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": ["packages/**", "examples/**", "plugins/**", "scripts/**", "site/scripts/**", "!**/fixtures", "!packages/vscode/syntaxes", "!packages/desktop/main.cjs"]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "correctness": {
+        "noUnusedVariables": "warn",
+        "noUnusedImports": "warn"
+      },
+      "suspicious": {
+        "noEmptyBlockStatements": "warn"
+      },
+      "nursery": {
+        "noFloatingPromises": "warn"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/test/**", "**/dev/**", "**/scripts/**"],
+      "linter": { "rules": { "suspicious": { "noEmptyBlockStatements": "off" } } }
+    }
+  ]
+}

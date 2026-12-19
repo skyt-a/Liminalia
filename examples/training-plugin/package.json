@@ -1,0 +1,17 @@
+{
+  "name": "training",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "liminalia": {
+    "api": 8
+  },
+  "engines": {
+    "liminalia": ">=8"
+  },
+  "exports": {
+    "./commands": "./src/commands.ts",
+    "./web": "./src/web.ts",
+    "./studio": "./src/studio.ts"
+  }
+}

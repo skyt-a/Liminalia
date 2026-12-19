@@ -1,0 +1,36 @@
+/* エンジン標準の CSS はカスケードレイヤー liminalia 内に定義し、プロジェクト側の CSS から上書き可能にする */
+@layer liminalia {
+/* Web 配信版のビルド更新通知バナー（build-watch.ts）。システム画面をカスタム差し替えしたプロジェクトでも馴染むよう --lm-* 変数があれば優先する */
+.lm-update {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 20px;
+  font-size: calc(16px * var(--lm-text-scale, 1));
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--lm-fg, #ecebe6);
+  background: rgba(10, 12, 18, 0.9);
+  border: 0.5px solid var(--lm-border, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lm-radius, 4px);
+}
+
+.lm-update button {
+  padding: 4px 14px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0.5px solid var(--lm-border, rgba(255, 255, 255, 0.16));
+  border-radius: var(--lm-radius, 4px);
+  cursor: pointer;
+}
+
+.lm-update button.lm-update-reload {
+  border-color: var(--lm-accent, #a9bfd2);
+}
+}

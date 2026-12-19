@@ -1,0 +1,77 @@
+{
+  "id": "20261128155406-09054a",
+  "prompt": "並べて頼む",
+  "group": "39731884",
+  "blind": true,
+  "slot": 0,
+  "agent": {
+    "id": "local:gamma",
+    "name": "local:gamma",
+    "protocol": "cli"
+  },
+  "capabilities": {
+    "streaming": true,
+    "cancel": true,
+    "approvals": false,
+    "followUp": true,
+    "mcp": false,
+    "toolEvents": false
+  },
+  "status": "ready",
+  "workcopy": {
+    "kind": "copy",
+    "path": "<work>/store/work/20261128155406-09054a"
+  },
+  "created": "2026-11-28T15:54:06.680Z",
+  "updated": "2026-11-28T15:54:06.754Z",
+  "events": [
+    {
+      "type": "status",
+      "text": "作業コピーを作っています"
+    },
+    {
+      "type": "status",
+      "text": "作品を写して作業コピーを作りました"
+    },
+    {
+      "type": "status",
+      "text": "エージェントを起こしています"
+    },
+    {
+      "type": "status",
+      "text": "local:gamma"
+    },
+    {
+      "type": "message",
+      "text": "指示の長さ 731\n"
+    },
+    {
+      "type": "turn-end",
+      "reason": "done"
+    }
+  ],
+  "changes": [
+    {
+      "path": "scenario/start.lim",
+      "kind": "modified",
+      "text": true,
+      "added": 2,
+      "removed": 0
+    }
+  ],
+  "gate": {
+    "ok": true,
+    "check": {
+      "errors": 0,
+      "warnings": 0,
+      "items": []
+    },
+    "tests": {
+      "files": 0,
+      "passed": 0,
+      "failed": 0,
+      "items": []
+    },
+    "unreachable": []
+  }
+}

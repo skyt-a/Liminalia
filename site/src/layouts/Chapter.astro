@@ -1,0 +1,100 @@
+---
+/** チュートリアルと Studio の使い方の章の枠（左に章の一覧、下に前後の章）。 */
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import Base from "./Base.astro";
+import { SECTIONS, type Chapter, type Section } from "../data/chapters";
+import { UI, type Lang } from "../i18n/ui";
+import SideNav from "../components/SideNav.astro";
+import PageToc from "../components/PageToc.astro";
+import PageActions from "../components/PageActions.astro";
+interface Props {
+  section: Section;
+  list: Chapter[];
+  current: string;
+  headings?: { depth: number; slug: string; text: string }[];
+  lang?: Lang;
+}
+const { section, list, current, headings = [], lang = "ja" } = Astro.props;
+const en = lang === "en";
+const T = en
+  ? { sideLabel: (t: string) => `${t} chapters`, prerelease: "Liminalia Studio is in beta. You can get it from the Download page.", projectTitle: "The project at the end of this chapter", projectLast: "This is the finished project.", projectText: "This is the project as it stands after the steps in this chapter. Unzip it and open the folder with Open Project in Studio to start from the next chapter.", projectCompare: " You can also use it to compare with your own project.", download: (s: string) => `Download the project (zip, ${s})`, play: "Play this state in the browser", prev: "Previous chapter", next: "Next chapter", pager: "Chapters" }
+  : { sideLabel: (t: string) => `${t}の章`, prerelease: "Liminalia Studio はベータ版です。ダウンロードのページから入手できます。", projectTitle: "この章を終えたときのプロジェクト", projectLast: "完成したプロジェクトです。", projectText: "この章の手順を終えたときのプロジェクトです。展開したフォルダを Studio の「プロジェクトを開く」で開くと、次の章から始められます。", projectCompare: "自分のプロジェクトと比較するときにも使えます。", download: (s: string) => `プロジェクトをダウンロード（zip、${s}）`, play: "この状態をブラウザで遊ぶ", prev: "前の章", next: "次の章", pager: "前後の章" };
+const hasToc = headings.filter((h) => h.depth === 2).length >= 3;
+const meta = SECTIONS[section][lang];
+const at = list.findIndex((c) => c.slug === current);
+const chapter = list[at]!;
+const prev = list[at - 1];
+const next = list[at + 1];
+const href = (c: Chapter) => `${meta.path}${c.slug}/`;
+// チュートリアルの章を終えたときのプロジェクト（scripts/prepare-chapters.mjs が作る zip と遊べる版）。英語版は、英語を原文として作った zip
+// （キャラクター ID が手順と同じ Shiori のもの）と、遊べる版を英語で開くもの
+const nn = String(chapter.number).padStart(2, "0");
+const zip = `/downloads/${en ? "en/" : ""}tutorial-ch${nn}.zip`;
+const zipFile = resolve(process.cwd(), "public" + zip);
+const zipSize = section === "tutorial" && existsSync(zipFile) ? statSync(zipFile).size : null;
+const sizeText = zipSize === null ? "" : zipSize < 100_000 ? `${Math.max(1, Math.round(zipSize / 1000))} KB` : `${(zipSize / 1_000_000).toFixed(1)} MB`;
+const playDir = `/play-tutorial-ch${nn}/`;
+const langQuery = en ? "?lang=en" : "";
+const play = (existsSync(resolve(process.cwd(), "public" + playDir, "index.html")) ? `${playDir}index.html` : "/play-tutorial/index.html") + langQuery;
+const isLast = at === list.length - 1;
+const tutorial = section === "tutorial";
+// 章の番号は二桁（04 / 10）
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+<Base title={`${chapter.title} | ${meta.title}`} current={meta.path} description={chapter.summary} lang={lang}>
+  <div class:list={["wrap page doc-page", hasToc && "doc-wide"]}>
+  <div class:list={["doc-layout", hasToc && "has-toc"]}>
+    <SideNav label={T.sideLabel(meta.title)} current={`${chapter.number}. ${chapter.title}`} href={meta.path}>
+      <ol class:list={[tutorial && "side-steps"]}>
+        {list.map((c, i) => <li><a href={href(c)} class:list={[tutorial && i < at && "done"]} aria-current={c.slug === current ? "page" : undefined}><span class="num">{c.number}</span>{c.title}</a></li>)}
+      </ol>
+      {tutorial && <div class="side-progress" aria-hidden="true"><span style={`width: ${(chapter.number / list.length) * 100}%`} /></div>}
+    </SideNav>
+    <article class="prose">
+      {tutorial ? <p class="step">{pad(chapter.number)} / {pad(list.length)}</p> : <nav class="crumbs" aria-label={UI[lang].crumbs}><a href={meta.path}>{meta.title}</a></nav>}
+      <h1>{chapter.title}</h1>
+      <PageActions md={`${en ? "/en" : ""}/${section}/${current}.md`} title={chapter.title} lang={lang} />
+      {tutorial && <p class="prerelease">{T.prerelease}</p>}
+      <PageToc headings={headings} variant="inline" lang={lang} />
+      <div class="doc-body"><slot /></div>
+      {zipSize !== null && (
+        <section class="chapter-project" aria-labelledby="chapter-project-title">
+          <h2 id="chapter-project-title">{T.projectTitle}</h2>
+          <p>{isLast ? T.projectLast : T.projectText}{T.projectCompare}</p>
+          <p class="chapter-project-btns">
+            <a class="cp-btn cp-download" href={zip} download>{T.download(sizeText)}</a>
+            <a class="cp-btn" href={play}>{T.play}</a>
+          </p>
+        </section>
+      )}
+      <nav class="pager" aria-label={T.pager}>
+        {prev ? <a class="pager-link" href={href(prev)}><span>{T.prev}</span>{prev.title}</a> : <span />}
+        {next && <a class="pager-link next" href={href(next)}><span>{T.next}</span>{next.title}</a>}
+      </nav>
+    </article>
+    <PageToc headings={headings} variant="aside" lang={lang} />
+  </div>
+  </div>
+</Base>
+<style>
+  .step { font: 15px/1.6 var(--mono); color: var(--acc); font-variant-numeric: tabular-nums; }
+  .step + h1 { margin-top: 8px; }
+  .prerelease { display: flex; gap: 10px; align-items: baseline; margin-top: 24px !important; font-size: 14px; line-height: 1.8; color: var(--sub); }
+  .prerelease::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); transform: translateY(-1px); }
+  /* この章を終えたときのプロジェクト */
+  .chapter-project { margin-top: 64px; padding: 28px 32px; border-radius: var(--r-big); background: var(--surface-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: var(--line) solid var(--hair); box-shadow: var(--card-shadow); font-size: 15px; line-height: 1.8; }
+  .chapter-project h2 { margin: 0; padding: 0; border: 0; font-size: 19px; font-weight: 900; line-height: 1.5; text-wrap: balance; }
+  .chapter-project p { margin-top: 8px; color: var(--sub); }
+  .chapter-project .chapter-project-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .cp-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 999px; border: var(--line) solid var(--ink); color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: none; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+  .cp-download { background: var(--fill); border-color: var(--fill); color: #fff; }
+  @media (hover: hover) and (pointer: fine) {
+    .cp-btn:hover { background: var(--ink); color: var(--bg); }
+    .cp-download:hover { background: var(--fill-hover); border-color: var(--fill-hover); color: #fff; }
+  }
+  .cp-btn:active { background: var(--ink); color: var(--bg); }
+  .cp-download:active { background: var(--fill-hover); border-color: var(--fill-hover); color: #fff; }
+  .cp-btn:focus-visible { border-radius: 999px; }
+  @media (max-width: 759px) { .chapter-project { padding: 24px 20px; } }
+</style>

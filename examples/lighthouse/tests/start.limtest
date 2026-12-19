@@ -1,0 +1,24 @@
+// 台本のテスト（lim test が流す）。「はじめから」画面なしで流し、選び方ごとに終わり方を確かめる。
+
+# 手伝って約束すると、灯室の鍵が残る
+choose 灯りをつけるのを手伝う
+choose また来ます
+expect game.helped && game.promised
+expect text "床がふるえる"
+expect text "真鍮"
+expect reach start#morning
+expect no-errors
+
+# 外で見て約束すると、貼り紙が残る
+choose 外で海を見ている
+choose また来ます
+expect !game.helped && game.promised
+expect text "息をしているみたい"
+expect text "またどうぞ"
+expect not text "真鍮"
+
+# うなずくだけだと、波の音だけが残る
+choose 外で海を見ている
+choose 2
+expect !game.promised
+expect text "波の音だけは"

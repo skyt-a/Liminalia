@@ -1,0 +1,24 @@
+// Script tests (run by lim test). Each test plays from New Game without a screen and checks how it ends for each set of choices.
+
+# Helping and promising leaves the key to the lamp room
+choose Help light the lamp
+choose I'll come back
+expect game.helped && game.promised
+expect text "the floor trembles"
+expect text "brass key"
+expect reach start#morning
+expect no-errors
+
+# Watching and promising leaves a note
+choose Watch the sea from outside
+choose I'll come back
+expect !game.helped && game.promised
+expect text "the light was breathing"
+expect text "Come again."
+expect not text "brass key"
+
+# Only nodding leaves just the sound of the waves
+choose Watch the sea from outside
+choose 2
+expect !game.promised
+expect text "the sound of the waves was the same"

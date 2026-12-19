@@ -1,0 +1,107 @@
+---
+/** 機能の英語版（中身は data/features.en.ts。構成と見た目は日本語版 pages/features.astro と同じ）。 */
+import Base from "../../layouts/Base.astro";
+import { FEATURES_EN as FEATURES } from "../../data/features.en";
+
+// 分類に添える写真（日本語版 pages/features.astro と同じ組み合わせで、写真は public/shots/en/）
+const SHOT_SIZES = "(max-width: 760px) calc(100vw - 48px), 820px";
+const SHOTS: Record<string, { src: string; srcset: string; width: number; height: number; alt: string }> = {
+  stage: {
+    src: "/shots/en/typeset-game.webp",
+    srcset: "/shots/w640/en/typeset-game.webp 640w, /shots/w900/en/typeset-game.webp 900w, /shots/en/typeset-game.webp 1280w",
+    width: 1280, height: 720,
+    alt: "A game screen. A girl stands in front of an observatory on a hill at dusk, and the text box reads “Still catching my breath, I checked the binoculars in my bag.”",
+  },
+  system: {
+    src: "/shots/en/p-save.webp",
+    srcset: "/shots/w900/en/p-save.webp 900w, /shots/en/p-save.webp 1600w",
+    width: 1600, height: 900,
+    alt: "The game's Save screen. Three slots show the chapter names “Chapter 1: Waiting for Stars”, “Chapter 2: The Night the Stars Fall” and “Epilogue: The Morning Slope”, with play times of 12m, 38m and 1h 5m",
+  },
+  tools: {
+    src: "/shots/en/s-edit-code.webp",
+    srcset: "/shots/w900/en/s-edit-code.webp 900w, /shots/en/s-edit-code.webp 1800w",
+    width: 1800, height: 1125,
+    alt: "The Script screen in Liminalia Studio, with commands and dialogue in the editor and a preview of the selected line on the right",
+  },
+};
+---
+<Base title="Features" current="/en/features/" lang="en" description="Everything in Liminalia: scenarios, sprites and staging, sound, system screens, accessibility, the editor, AI and editors, migration and import, and export and distribution.">
+  <div class="wrap page">
+    <h1 class="page-title">Features</h1>
+    <p class="lead">Studio includes script editing, preview, checks, investigation scenes, advanced effects, localization, imports from other engines, and multi-platform export and store publishing out of the box. External runtimes such as Live2D and Spine are available in the <a href="/en/plugins/">official plugin catalog</a>.</p>
+    <nav class="feat-chips" aria-label="Feature categories">
+      {FEATURES.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}
+    </nav>
+    {FEATURES.map((g, i) => {
+      const shot = SHOTS[g.id];
+      return (
+        <section class="feat" id={g.id} aria-labelledby={`${g.id}-title`} data-feat-group>
+          <div class="feat-label" aria-hidden="true">{String(i + 1).padStart(2, "0")}</div>
+          <div class="feat-body">
+            <h2 class="section-title" id={`${g.id}-title`}>{g.title}</h2>
+            <p class="feat-summary">{g.summary}</p>
+            {shot && <img class="feat-shot" src={shot.src} srcset={shot.srcset} sizes={SHOT_SIZES} alt={shot.alt} width={shot.width} height={shot.height} loading="lazy" decoding="async" />}
+            <dl class="feat-list">
+              {g.items.map((item) => (
+                <div class="feat-item" data-feat-item={item.plugin ? "plugin" : "core"}>
+                  <dt>
+                    <span class="feat-name">{item.link ? <a href={item.link}>{item.name}</a> : item.name}</span>
+                    <span class="feat-tags">
+                      {item.plugin && <a class="feat-plugin" href={`/en/plugins/#${item.plugin}`} aria-label={`Official plugin for ${item.name}`}>Plugin</a>}
+                      {item.howto && <a class="feat-howto" href={`/en/howto/${item.howto}/`} aria-label={`Steps: ${item.name}`}>Steps</a>}
+                    </span>
+                  </dt>
+                  <dd>{item.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</Base>
+<style>
+  .feat-tags { display: inline-flex; flex: none; gap: 6px; align-items: center; }
+  .feat-plugin { flex: none; padding: 0 10px; border-radius: 999px; border: var(--line) solid var(--fill); background: var(--bg2); color: var(--acc); font-size: 12px; font-weight: 700; line-height: 1.85; text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) { .feat-plugin:hover { background: var(--tint); } }
+  .feat-item[hidden], .feat[hidden] { display: none; }
+  /* 分類の札の帯。ヘッダーの下に透過ガラスで貼り付く */
+  .feat-chips { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top, 0px)); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding: 12px 0; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); border-bottom: var(--line) solid var(--hair); }
+  .feat-chips a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; border: var(--line) solid var(--hair); background: var(--surface-glass); color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .feat-chips a:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  .feat-chips a:active { border-color: var(--fill); color: var(--acc); }
+  .feat-chips a:focus-visible { border-radius: 999px; }
+  @media (prefers-reduced-motion: no-preference) { :global(html:has(.feat-chips)) { scroll-behavior: smooth; } }
+
+  .feat { display: grid; grid-template-columns: clamp(96px, 12vw, 180px) minmax(0, 1fr); gap: 0 24px; margin-top: 84px; scroll-margin-top: calc(148px - var(--head-h) - 16px); }
+  .feat-label { align-self: start; padding-top: 14px; border-top: 2px solid var(--fill); font: 500 14px/1.5 var(--mono); color: var(--acc); overflow-wrap: anywhere; }
+  .feat-body { min-width: 0; }
+  .feat-summary { max-width: 40em; margin-top: 10px; color: var(--sub); font-size: 16px; }
+  .feat-shot { display: block; width: 100%; max-width: 840px; height: auto; margin-top: 28px; border-radius: var(--r-big); border: var(--line) solid var(--hair); box-shadow: var(--card-shadow); }
+  .feat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 36px; margin-top: 28px; }
+  .feat-item { padding: 16px 0; border-top: var(--line) solid var(--hair); }
+  .feat-item dt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 700; }
+  .feat-name a { color: var(--ink); text-decoration-color: var(--hair); text-decoration-thickness: var(--line); }
+  @media (hover: hover) and (pointer: fine) { .feat-name a:hover { color: var(--acc); } }
+  .feat-name a:active { color: var(--acc); }
+  .feat-howto { position: relative; flex: none; padding: 0 10px; border-radius: 999px; background: var(--tint); color: var(--acc); font-size: 12px; font-weight: 700; line-height: 1.9; text-decoration: none; transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .feat-howto:hover { background: var(--fill); color: #fff; } }
+  .feat-howto:active { background: var(--fill); color: #fff; }
+  .feat-howto:focus-visible { border-radius: 999px; }
+  .feat-item dd { margin-top: 4px; color: var(--sub); font-size: 15px; line-height: 1.75; }
+  :global(:root[data-theme="dark"]) .feat-shot { filter: brightness(0.92); }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .feat-shot { filter: brightness(0.92); } }
+
+  @media (pointer: coarse) {
+    .feat-chips a { min-height: 44px; }
+    .feat-howto::before { content: ""; position: absolute; inset: -12px -6px; }
+  }
+  @media (max-width: 760px) {
+    .feat-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--px)); padding-inline: var(--px); scroll-padding-inline: var(--px); }
+    .feat-chips::-webkit-scrollbar { display: none; }
+    .feat { grid-template-columns: minmax(0, 1fr); margin-top: 68px; }
+    .feat-label { justify-self: start; margin-bottom: 14px; padding-top: 10px; }
+  }
+</style>

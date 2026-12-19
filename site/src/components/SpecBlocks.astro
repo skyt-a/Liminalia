@@ -1,0 +1,83 @@
+---
+import type { Lang } from "../i18n/ui";
+import { renderCodeHtml, renderInlineHtml, type SpecBlock } from "../data/specs/types";
+
+interface Props {
+  blocks: SpecBlock[];
+  lang: Lang;
+}
+const { blocks, lang } = Astro.props;
+const en = lang === "en";
+const calloutTitle = (tone: "note" | "tip" | "warning") =>
+  tone === "warning" ? (en ? "Warning" : "注意") : tone === "tip" ? (en ? "Tip" : "ヒント") : en ? "Note" : "補足";
+---
+{blocks.map((block) => {
+  if (block.kind === "p") {
+    return <p set:html={renderInlineHtml(block.text[lang], lang)} />;
+  }
+  if (block.kind === "list") {
+    const Tag = block.ordered ? "ol" : "ul";
+    return (
+      <Tag>
+        {block.items.map((it) => (
+          <li>
+            {it.key && <strong class="li-key" set:html={`${renderInlineHtml(it.key[lang], lang)}${en ? ": " : "："}`} />}
+            <Fragment set:html={renderInlineHtml(it.text[lang], lang)} />
+          </li>
+        ))}
+      </Tag>
+    );
+  }
+  if (block.kind === "table") {
+    const mono = new Set(block.monoCols ?? []);
+    return (
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              {block.columns.map((col) => <th>{col[lang]}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row) => (
+              <tr>
+                {row.map((cell, ci) => <td set:html={renderInlineHtml(cell[lang], lang, mono.has(ci))} />)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  if (block.kind === "code") {
+    const codeText = typeof block.code === "string" ? block.code : block.code[lang];
+    return (
+      <pre data-language={block.lang}><code set:html={renderCodeHtml(codeText, block.lang)} /></pre>
+    );
+  }
+  if (block.kind === "defs") {
+    return (
+      <dl class="spec-defs">
+        {block.items.map((d) => (
+          <div class="spec-def-row">
+            <dt>
+              <span class="spec-def-term" set:html={renderInlineHtml(d.term[lang], lang)} />
+              {d.meta && <span class="spec-def-meta" set:html={renderInlineHtml(d.meta[lang], lang)} />}
+            </dt>
+            <dd set:html={renderInlineHtml(d.desc[lang], lang)} />
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  if (block.kind === "callout") {
+    const label = block.title ? block.title[lang] : calloutTitle(block.tone);
+    return (
+      <aside class:list={["callout", `callout-${block.tone}`]}>
+        <p class="callout-title">{label}</p>
+        <p set:html={renderInlineHtml(block.text[lang], lang)} />
+      </aside>
+    );
+  }
+  return null;
+})}

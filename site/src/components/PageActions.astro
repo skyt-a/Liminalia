@@ -1,0 +1,66 @@
+---
+/**
+ * ページの上に置く「Markdown をコピー」と「Claude で開く」。md はこのページの Markdown 版の道筋（/howto/ai-connect.md など）。
+ * 「Claude で開く」は claude.ai の新しいチャットを開き、Markdown 版の URL を読んで答えるよう頼む文を入力欄に入れる
+ * （claude.ai/new の q。送る前に読み手が文を確かめられる）。
+ */
+import type { Lang } from "../i18n/ui";
+interface Props {
+  md: string;
+  title: string;
+  lang?: Lang;
+}
+const { md, title, lang = "ja" } = Astro.props;
+const en = lang === "en";
+const mdUrl = new URL(md, Astro.site ?? "https://liminalia.skyta.dev").href;
+const ask = en
+  ? `Read the Liminalia page "${title}" at ${mdUrl} and answer my questions about it.`
+  : `Liminalia の資料「${title}」を ${mdUrl} から読んで、内容についての質問に答えてください。`;
+const claude = `https://claude.ai/new?q=${encodeURIComponent(ask)}`;
+---
+<div class="page-actions">
+  <button type="button" class="pa-btn" data-copy-md={md} data-done={en ? "Copied" : "コピーしました"} data-failed={en ? "Couldn't copy" : "コピーできませんでした"}>{en ? "Copy as Markdown" : "Markdown をコピー"}</button>
+  <a class="pa-btn" href={claude} target="_blank" rel="noopener">{en ? "Open in Claude" : "Claude で開く"}<span class="visually-hidden">{en ? " (new tab)" : "（新しいタブ）"}</span></a>
+</div>
+<script>
+  // 本文を取りに行くあいだもクリックの操作として扱われるよう、取る処理ごとクリップボードに渡す（Safari）。
+  // ClipboardItem に Promise を渡せないブラウザでは、取ってから文字として書く
+  async function copyFrom(url: string): Promise<void> {
+    const text = () =>
+      fetch(url).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.text();
+      });
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": text().then((t) => new Blob([t], { type: "text/plain" })) })]);
+        return;
+      } catch {
+        // 下の書き方でもう一度
+      }
+    }
+    await navigator.clipboard.writeText(await text());
+  }
+  document.querySelectorAll<HTMLButtonElement>("button[data-copy-md]").forEach((b) => {
+    const label = b.textContent ?? "";
+    let timer = 0;
+    b.addEventListener("click", async () => {
+      clearTimeout(timer);
+      try {
+        await copyFrom(b.dataset.copyMd!);
+        b.textContent = b.dataset.done ?? "";
+      } catch {
+        b.textContent = b.dataset.failed ?? "";
+      }
+      timer = window.setTimeout(() => (b.textContent = label), 1600);
+    });
+  });
+</script>
+<style>
+  .page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+  .pa-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border: var(--line) solid var(--hair); border-radius: 999px; background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; line-height: 1; text-decoration: none; cursor: pointer; white-space: nowrap; transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .pa-btn:hover { border-color: var(--fill); background: var(--bg2); color: var(--acc); } }
+  .pa-btn:active { border-color: var(--fill); color: var(--acc); }
+  .pa-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 999px; }
+  @media (pointer: coarse) { .pa-btn { min-height: 44px; } }
+</style>

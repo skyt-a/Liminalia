@@ -1,0 +1,21 @@
+{
+  "name": "@liminalia/std",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "description": "標準の命令（画像・レイヤー・合成・フィルタ・立ち絵の移動・動画・要素の動き・画面の切り替えと揺れ・レイヤーの文字）。どのプロジェクトにも組み込みで入るプラグイン",
+  "license": "MIT",
+  "exports": {
+    "./commands": "./src/commands/index.ts",
+    "./web": "./src/web/index.ts",
+    "./features": "./src/features.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@liminalia/lang": "workspace:*",
+    "@liminalia/plugin-host": "workspace:*",
+    "@liminalia/runtime": "workspace:*",
+    "@liminalia/sdk": "workspace:*",
+    "@liminalia/web": "workspace:*"
+  }
+}

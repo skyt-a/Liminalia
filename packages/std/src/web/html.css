@@ -1,0 +1,21 @@
+/*
+ * エンジン標準の CSS はカスケードレイヤー liminalia 内に定義し、プロジェクト側の CSS（レイヤー外）から詳細度を競わずに上書きできるようにする。
+ */
+@layer liminalia {
+/* @html で配置した HTML コンテナ（接頭辞 lim-html）。内部の装飾はインライン style またはプロジェクト CSS のクラスで指定する */
+.lim-html {
+  position: absolute;
+  pointer-events: none;
+  color: #fff;
+}
+
+.lim-html img {
+  max-width: 100%;
+}
+
+/* wait=true の @html 内でジャンプ先を持つクリック可能要素 */
+.lim-html[data-waiting] [data-jump] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+}

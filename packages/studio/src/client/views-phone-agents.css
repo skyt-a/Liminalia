@@ -1,0 +1,62 @@
+/* LAN 接続スマホ向けエージェント確認画面（phone-agents.tsx: 承認・差分確認・反映専用、views-agents.css の共通スタイルを併用） */
+.view-surface[data-view="phone-agents"] { overflow: hidden; }
+.phag-page { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--sheet); }
+.phag-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 4px; }
+.phag-heading { margin: 0; font-size: var(--fs-l); font-weight: 700; line-height: 1.3; color: var(--ink); }
+.phag-head .spacer { flex: 1; }
+/* 承認待ちベルボタンと件数バッジ（押下で最古の承認待ちタスクを開く） */
+.phag-bell { position: relative; }
+.phag-bell-count { position: absolute; top: 4px; right: 2px; }
+.phag-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; overscroll-behavior: contain; }
+.phag-note { margin: 0; padding: 12px 16px; }
+.phag-empty { padding-top: 24px; }
+/* タップ操作向けに一覧項目の最小高を 56px 以上にする */
+.agents-phone .agents-item { min-height: 56px; padding: 10px 8px; }
+
+/* タスク詳細ヘッダーバー */
+.phag-bar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: var(--line) solid var(--ln); background: var(--bg1); }
+.phag-bar-title { font-size: var(--fs-m); font-weight: 500; color: var(--ink2); }
+.phag-title { margin: 0; padding: 14px 16px 4px; }
+.phag-target { padding: 0 16px 8px; }
+.phag-turn { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-top: var(--line) solid var(--ln); }
+.phag-scroll > .phag-turn:first-of-type { border-top: 0; }
+.phag-ask { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--bg2); font-size: var(--fs-m); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.phag-cases { display: flex; flex-wrap: wrap; gap: 6px; }
+.phag-seg { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: var(--line) solid var(--ln2); border-radius: 999px; background: transparent; font-size: var(--fs-s); font-weight: 400; color: var(--ink2); }
+.phag-seg.on { border-color: var(--ac-line); background: var(--ac-soft); color: var(--ac); }
+
+/* 提案タスクステータス表示 */
+.phag-case { display: flex; flex-direction: column; gap: 8px; }
+.phag-case-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.phag-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-m); font-weight: 500; color: var(--ink); }
+.phag-state { margin-left: auto; white-space: nowrap; }
+.phag-text { margin: 0; font-size: var(--fs-m); line-height: 1.7; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.phag-text.is-live { padding: 8px 10px; border-radius: var(--r-m); background: var(--bg2); font-size: var(--fs-s); color: var(--ink2); max-height: 10em; overflow: hidden; }
+.phag-code { white-space: pre-wrap; }
+.phag-label { margin: 0; }
+
+/* 承認カード（ターミナルコマンド実行承認は非活性にし、Mac 側での操作を案内） */
+.phag-appr .agent-approval-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phag-appr .agent-approval-actions button { height: 44px; justify-content: center; font-size: var(--fs-m); }
+.phag-appr .phag-reject { border: var(--line) solid var(--ln2); background: var(--bg1); }
+.phag-appr button:disabled { opacity: 0.45; }
+.phag-mac { margin: 0; font-size: var(--fs-s); font-weight: 500; color: var(--warn); }
+
+/* 変更ファイル確認リスト（ファイル行タップで差分を展開） */
+.phag-review { display: flex; flex-direction: column; gap: 10px; }
+.phag-review-head { padding: 0; }
+.phag-files { display: flex; flex-direction: column; gap: 8px; }
+.phag-files .agent-file { border: var(--line) solid var(--ln); border-radius: 8px; overflow: hidden; }
+.phag-files .agents-frow { min-height: 44px; padding: 8px 10px; }
+.phag-files .agents-diff { border: 0; border-top: var(--line) solid var(--ln); border-radius: 0; }
+/* 狭いスマホ画面の差分表示では現行側行番号列を省略して提案側行番号のみとし、テキストを折り返す */
+.phag-files .agents-dl { grid-template-columns: 32px 18px minmax(0, 1fr); }
+.phag-files .agents-dl > .n:first-child { display: none; }
+.phag-files .agents-dl .tx { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.phag-done { color: var(--ok); }
+.phag-rest { color: var(--warn); }
+
+/* 下部固定アクションバー（反映・停止・破棄） */
+.phag-actions { display: flex; gap: 8px; padding: 12px 16px; border-top: var(--line) solid var(--ln); background: var(--bg1); }
+.phag-actions button { flex: 1; min-height: 44px; justify-content: center; font-size: var(--fs-m); }
+.phag-actions .primary { flex: 2; }

@@ -1,0 +1,19 @@
+{
+  "name": "@liminalia/sdk",
+  "version": "0.15.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Liminalia のプラグインを書くための約束（型と定義の関数）。実装は lim と Liminalia Studio の側にある",
+  "exports": {
+    ".": "./src/index.ts",
+    "./std": "./src/std.ts",
+    "./web": "./src/web.ts",
+    "./studio": "./src/studio.ts",
+    "./studio-server": "./src/studio-server.ts",
+    "./cli": "./src/cli.ts",
+    "./build": "./src/build.ts",
+    "./import": "./src/import.ts",
+    "./host": "./src/host.ts"
+  }
+}

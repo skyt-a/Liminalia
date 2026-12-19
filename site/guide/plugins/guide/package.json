@@ -1,0 +1,11 @@
+{
+  "name": "liminalia-tutorial-guide",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "解説のゲームだけのプラグイン。シナリオの見本（data/code.json）を画面の上に出す @code と @code-off",
+  "exports": {
+    "./commands": "./src/commands.ts",
+    "./web": "./src/web.ts"
+  }
+}
