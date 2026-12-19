@@ -64,15 +64,15 @@ describe("計画の依頼の組み立て", () => {
 describe("計画の依頼の一覧の状態", () => {
   const status = (tasks: AgentTaskView[]) => statusOf(buildThreads(tasks)[0]!);
 
-  it("分けている間は作業中、確認を待つ間と止まった計画は要対応、子が動いている間は子 N 件中 M 件が終わった作業中", () => {
+  it("分けている間、確認待ち、停止中、子タスク実行中の計画はいずれも進行中セクションに入り、状態に応じたドットになる", () => {
     expect(status(plan("planning", [], [], { status: "running" }))).toEqual({ kind: "plan", phase: "planning", total: 0, done: 0 });
     const review = status(plan("review", [job("a", ["start"]), job("b", ["help"])], []));
     expect(review).toEqual({ kind: "plan", phase: "review", total: 2, done: 0 });
-    expect([sectionOf(review), dotOf(review)]).toEqual(["attention", "ready"]);
+    expect([sectionOf(review), dotOf(review)]).toEqual(["active", "ready"]);
     const running = status(plan("running", [job("a", ["start"]), job("b", ["help"]), job("c", ["night"])], [{ status: "ready" }, { status: "running" }]));
     expect(running).toEqual({ kind: "plan", phase: "running", total: 3, done: 1 });
-    expect([sectionOf(running), dotOf(running)]).toEqual(["running", "running"]);
-    expect(sectionOf(status(plan("paused", [job("a", ["start"])], [{ status: "ready" }])))).toBe("attention");
+    expect([sectionOf(running), dotOf(running)]).toEqual(["active", "running"]);
+    expect(sectionOf(status(plan("paused", [job("a", ["start"])], [{ status: "ready" }])))).toBe("active");
   });
 
   it("子が承認を待っていれば承認待ち。子がすべて終わったら、まとめた結果（親）の確認待ち、反映済み、失敗、止めた", () => {

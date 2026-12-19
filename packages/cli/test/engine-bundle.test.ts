@@ -20,13 +20,15 @@ const LIM = resolve(import.meta.dirname, "../bin/lim.mjs");
 // 2026-11-22: @define / @with ブロック内ラベルへのジャンプ時エラー検出を追加（全体 270.1 KB → 全体上限 272 KB）
 // 2026-11-27: 初期ロード対象が 240.0 KB（245,790 B）で上限を 30 B 超過したため、初期上限を 248 KB に更新
 // 2026-12-09: セーブ移行処理に加え、立ち絵アクション（@chara-act / @chara-act-off）と @keyframe の区間別 ease= を追加（初期 248.2 KB → 初期上限 252 KB）
-const ENGINE_GZIP_BUDGET = 252 * 1024;
+// 2026-12-19: 空気感演出（@atmosphere）、背景・立ち絵色調プリセット拡充、テーマ装飾 CSS 変数と縦型レイアウト調整を追加（初期 258.2 KB → 初期上限 260 KB）
+const ENGINE_GZIP_BUDGET = 260 * 1024;
 /** 全チャンク合計（遅延ロードチャンクを含む全 engine/*.js, *.css の個別 gzip 合計）のサイズ上限。 */
 // 2026-11-22: @liminalia/sdk をインターフェースのみに分離し、web/index.ts で描画コンポーネントを SDK へ登録する構成にしたため未使用描画コードもバンドルに残り 273.2 KB → 上限 276 KB
 // 2026-11-27: 全体サイズが 279.8 KB（286,490 B）となっていたため上限を 284 KB に更新
 // 2026-12-09: セーブデータの scenes 移行、ラベル境界フォールバック、端末別シャードの単調マージ保護などを追加し 287.1 KB → 上限 292 KB
 // 2026-12-11: 画面スクリプトの api.perform、セーブ画面モード切替、フォント選択、確認ダイアログ種別ごとの省略設定、カーソル自動非表示時間などを追加し 292.3 KB → 上限 294 KB
-const ENGINE_ALL_GZIP_BUDGET = 294 * 1024;
+// 2026-12-19: 上記 @atmosphere・色調・テーマ装飾追加に伴い全体 301.4 KB → 上限 304 KB
+const ENGINE_ALL_GZIP_BUDGET = 304 * 1024;
 
 const strip = (code: string, table = false) => stripDocs(code, parseAst(code), table);
 

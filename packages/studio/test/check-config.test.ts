@@ -65,12 +65,12 @@ describe("検査の設定とシーンの情報を liminalia.json に書く", () 
 
   it("色調の名前の引数（@tone、@bg の tone=）の候補に、作品の ui.tones で決めた名前を足す", () => {
     const suggest = (command: string) => (ws.projectInfo().commands.find((c) => c.name === command)?.params.tone?.type as { suggest?: string[] } | undefined)?.suggest ?? [];
-    expect(suggest("tone")).not.toContain("dusk");
+    expect(suggest("tone")).not.toContain("twilight");
     const raw = config();
-    writeFileSync(join(dir, "liminalia.json"), JSON.stringify({ ...raw, ui: { ...(raw.ui as object), tones: { dusk: { color: "#c08040", amount: 0.4 } } } }, null, 2));
-    expect(suggest("tone")).toEqual(expect.arrayContaining(["sepia", "none", "dusk"]));
-    expect(suggest("bg")).toContain("dusk");
-    expect(suggest("scene-change")).toContain("dusk");
+    writeFileSync(join(dir, "liminalia.json"), JSON.stringify({ ...raw, ui: { ...(raw.ui as object), tones: { twilight: { color: "#c08040", amount: 0.4 } } } }, null, 2));
+    expect(suggest("tone")).toEqual(expect.arrayContaining(["sepia", "none", "dusk", "twilight"]));
+    expect(suggest("bg")).toContain("twilight");
+    expect(suggest("scene-change")).toContain("twilight");
   });
 
   it("NVL の見た目の名前の引数（@nvl on style=）の候補に、作品の ui.nvlStyles の名前を入れる", () => {
