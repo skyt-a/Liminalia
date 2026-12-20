@@ -107,7 +107,7 @@
       ターミナル不要の制作アプリ。ライブプレビュー付きのシナリオ編集、フローチャート、立ち絵の位置調整、構文チェック、全ルートテスト、AI 相談と AI でテストプレイ、各プラットフォームへの書き出しを1つの画面で行えます。<br>
       <sub>
         <a href="https://liminalia.skyta.dev/download/">ダウンロード（Mac / Windows）</a> /
-        <a href="https://github.com/skyt-a/liminalia-releases/releases/latest">GitHub Releases</a> /
+        <a href="https://github.com/skyt-a/Liminalia/releases/latest">GitHub Releases</a> /
         <a href="https://liminalia.skyta.dev/try/">ブラウザで試す</a> /
         <a href="https://liminalia.skyta.dev/guide/">Studio ガイド</a> /
         ソース: <a href="packages/studio-desktop"><code>packages/studio-desktop</code></a>, <a href="packages/studio"><code>packages/studio</code></a>, <a href="packages/studio-mobile"><code>packages/studio-mobile</code></a>

@@ -106,7 +106,7 @@ Pick the tools that match how you write and ship visual novels.
       All-in-one visual novel editor requiring no terminal setup. Includes script editing with live preview, a scene flowchart, sprite positioning, syntax checks, the all-routes test, local AI consultation, AI test play, and one-click export.<br>
       <sub>
         <a href="https://liminalia.skyta.dev/en/download/">Download (Mac / Windows)</a> /
-        <a href="https://github.com/skyt-a/liminalia-releases/releases/latest">GitHub Releases</a> /
+        <a href="https://github.com/skyt-a/Liminalia/releases/latest">GitHub Releases</a> /
         <a href="https://liminalia.skyta.dev/en/try/">Try in browser</a> /
         <a href="https://liminalia.skyta.dev/en/guide/">Studio guide</a> /
         Source: <a href="packages/studio-desktop"><code>packages/studio-desktop</code></a>, <a href="packages/studio"><code>packages/studio</code></a>, <a href="packages/studio-mobile"><code>packages/studio-mobile</code></a>

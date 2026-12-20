@@ -113,12 +113,12 @@ try {
   const fewer = (await welcome.locator("#report-preview").textContent()) ?? "";
   ok("外したものは入れない", !fewer.includes("## ログ") && !fewer.includes('"plugins"') && fewer.includes("## アプリと OS"), fewer.slice(0, 300));
   ok("報告先の設定が無くても GitHub の報告先と公開の案内を出す",
-    (await welcome.locator("#report-destination").innerText()).includes("GitHub Issues (skyt-a/liminalia-releases)")
+    (await welcome.locator("#report-destination").innerText()).includes("Liminalia 公式の不具合報告ページ（GitHub）")
     && (await welcome.locator("#report-public").isVisible())
     && (await welcome.locator("#report-send").innerText()) === "GitHub で下書きを開く");
   await welcome.click("#report-send");
   const url = new URL(await poll("報告ページを開きません", async () => (await opened(app))[0]));
-  ok("既定の GitHub Issue に件名と選んだ本文を入れて開く", `${url.origin}${url.pathname}` === "https://github.com/skyt-a/liminalia-releases/issues/new"
+  ok("既定の GitHub Issue に件名と選んだ本文を入れて開く", `${url.origin}${url.pathname}` === "https://github.com/skyt-a/Liminalia/issues/new"
     && url.searchParams.get("title") === "書き出しの途中で止まる"
     && url.searchParams.get("body") === fewer);
   await welcome.locator("#report-status").waitFor({ state: "visible" });

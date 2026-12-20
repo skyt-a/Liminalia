@@ -2,8 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkRegistry, checkSource, ROOT, sha256File, SOURCE } from "../release.mjs";
-import { assertNewRelease, checkUploaded, releaseOptions, reviewArtifacts, studioAssets, testedRun } from "../studio-release.mjs";
+import update from "../../packages/desktop/update.cjs";
+import { readManifest } from "../../packages/studio-desktop/src/main/app-update.ts";
+import { checkRegistry, checkSource, LEGACY_RELEASES, RELEASES, ROOT, sha256File, SOURCE } from "../release.mjs";
+import { assertNewRelease, buildBridgeManifest, checkUploaded, releaseOptions, reviewArtifacts, selectBaselineRelease, studioAssets, testedRun } from "../studio-release.mjs";
 import { assertDownloads, deployOptions } from "../deploy-site.mjs";
 
 describe("リリースとサイト配信の境界", () => {
@@ -62,6 +64,53 @@ describe("リリースとサイト配信の境界", () => {
     expect(() => assertNewRelease("0.15.0", latest, [])).not.toThrow();
     for (const v of ["0.14.0", "0.13.2"]) expect(() => assertNewRelease(v, latest, [])).toThrow();
     expect(() => assertNewRelease("0.15.0", latest, [{ draft: true, tag_name: "v0.15.0" }])).toThrow(/上書き/);
+  });
+
+  it("本体に公開済みリリースが無い初回だけは旧配布リポジトリを基準にする", () => {
+    expect(RELEASES).toBe(SOURCE);
+    const fetched = [];
+    const fetchLatest = (repo) => {
+      fetched.push(repo);
+      return { tag_name: repo === LEGACY_RELEASES ? "v0.15.0" : "v0.16.0" };
+    };
+    expect(selectBaselineRelease([], fetchLatest)).toEqual({ repo: LEGACY_RELEASES, latest: { tag_name: "v0.15.0" } });
+    expect(selectBaselineRelease([{ draft: true, tag_name: "v0.16.0" }], fetchLatest)).toEqual({ repo: LEGACY_RELEASES, latest: { tag_name: "v0.15.0" } });
+    expect(selectBaselineRelease([{ draft: false, prerelease: false, tag_name: "v0.16.0" }], fetchLatest)).toEqual({ repo: RELEASES, latest: { tag_name: "v0.16.0" } });
+    expect(fetched).toEqual([LEGACY_RELEASES, LEGACY_RELEASES, RELEASES]);
+  });
+
+  it("旧配布先の橋渡し用 update.json は本体リポジトリの絶対 URL を指し、旧版 Studio の署名検証を通過する", () => {
+    const { privateKeyPem, publicKey } = update.generateSigningKey();
+    const base = {
+      format: "liminalia-update",
+      formatVersion: 1,
+      app: {
+        version: "0.16.0",
+        page: "https://liminalia.skyta.dev/download/",
+        files: {
+          "mac-arm64": { url: "Liminalia-Studio-0.16.0-mac-arm64.zip", sha256: "a".repeat(64), size: 123 },
+          windows: { url: "Liminalia-Studio-0.16.0-windows-x64.zip", sha256: "b".repeat(64), size: 456 },
+        },
+      },
+    };
+    const signed = update.signManifest(base, privateKeyPem);
+    const bridge = buildBridgeManifest(signed, "v0.16.0", RELEASES);
+    expect(bridge.signature).toBeUndefined();
+    expect(bridge.app.files["mac-arm64"].url).toBe("https://github.com/skyt-a/Liminalia/releases/download/v0.16.0/Liminalia-Studio-0.16.0-mac-arm64.zip");
+    expect(bridge.app.files.windows.url).toBe("https://github.com/skyt-a/Liminalia/releases/download/v0.16.0/Liminalia-Studio-0.16.0-windows-x64.zip");
+    const signedBridge = update.signManifest(bridge, privateKeyPem);
+    const checked = readManifest(signedBridge, `https://github.com/${LEGACY_RELEASES}/releases/latest/download/update.json`, {
+      version: "0.15.0",
+      platform: "darwin",
+      arch: "arm64",
+      language: "ja",
+      publicKey,
+    });
+    expect(checked.kind).toBe("available");
+    if (checked.kind === "available") {
+      expect(checked.version).toBe("0.16.0");
+      expect(checked.file?.url).toBe("https://github.com/skyt-a/Liminalia/releases/download/v0.16.0/Liminalia-Studio-0.16.0-mac-arm64.zip");
+    }
   });
 
   it("npm の承認待ちや旧ライセンスを公開済みとして扱わない", async () => {

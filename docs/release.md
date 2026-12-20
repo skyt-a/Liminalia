@@ -1,6 +1,6 @@
 # Studio とパッケージのリリース
 
-開発と版の管理は [skyt-a/Liminalia](https://github.com/skyt-a/Liminalia) の main で行います。配布専用の [liminalia-releases](https://github.com/skyt-a/liminalia-releases) には、組み立てたファイルと署名した更新情報を置きます。SDK 用に別のリポジトリへソースを写したり、同じタグを二度送ったりする手順はありません。
+開発、版の管理、組み立てたファイルと署名した更新情報の配布は [skyt-a/Liminalia](https://github.com/skyt-a/Liminalia) に一本化しています。SDK 用に別のリポジトリへソースを写したり、同じタグを二度送ったりする手順はありません。移行期間中は、旧配布先の [liminalia-releases](https://github.com/skyt-a/liminalia-releases) がアーカイブされるまで、0.15.0 以前の Studio 向けに `skyt-a/Liminalia` の ZIP を絶対 URL で指す `update.json` だけを自動更新の橋渡しとして公開します。
 
 ## 公開しない検証
 

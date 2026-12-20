@@ -449,7 +449,7 @@ pnpm run studio:update-manifest --notes-file notes.json
 
 ### 問題報告の受付先
 
-制作アプリの「ヘルプ → 問題を報告…」は、発生した事象、アプリのバージョンと OS、直前に開いていたプロジェクト設定の抜粋、ログ末尾を 1 つのレポートにまとめる。送信前に内容を表示して添付項目を選択でき、ホームディレクトリは `~` へ置換される。既定の報告先は Liminalia の GitHub Issues（`skyt-a/liminalia-releases`）。パッケージ化時に `LIMINALIA_STUDIO_REPORT_URL`（または `packages/studio-desktop/package.json` の `"liminaliaStudio": { "reportUrl": "…" }`）で別の HTTPS URL を指定でき、`{title}` と `{body}` に件名と Markdown 本文が差し込まれる。
+制作アプリの「ヘルプ → 問題を報告…」は、発生した事象、アプリのバージョンと OS、直前に開いていたプロジェクト設定の抜粋、ログ末尾を 1 つのレポートにまとめる。送信前に内容を表示して添付項目を選択でき、ホームディレクトリは `~` へ置換される。既定の報告先は Liminalia の GitHub Issues（`skyt-a/Liminalia`）。パッケージ化時に `LIMINALIA_STUDIO_REPORT_URL`（または `packages/studio-desktop/package.json` の `"liminaliaStudio": { "reportUrl": "…" }`）で別の HTTPS URL を指定でき、`{title}` と `{body}` に件名と Markdown 本文が差し込まれる。
 
 ```bash
 LIMINALIA_STUDIO_REPORT_URL='https://github.com/<持ち主>/<リポジトリ>/issues/new?title={title}&body={body}' pnpm run studio:package

@@ -39,7 +39,7 @@ If you misspell the variant `smile` as `smlie` in `@chara`, the extension underl
 ## Getting started
 
 1. Search for "Liminalia" in the VS Code Extensions view and install it ([VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=liminalia.liminalia)).
-   You can also install `liminalia-<version>.vsix` from the [releases page](https://github.com/skyt-a/liminalia-releases/releases/latest) with "Extensions: Install from VSIX..." in the Command Palette.
+   You can also install `liminalia-<version>.vsix` from the [releases page](https://github.com/skyt-a/Liminalia/releases/latest) with "Extensions: Install from VSIX..." in the Command Palette.
 2. Open a project folder containing `liminalia.json`, then open any `.lim` file.
 
 Changes to project settings, `cast.json`, or plugins reload automatically. If the extension doesn't pick up a change, run **Liminalia: Restart Language Server** from the Command Palette.

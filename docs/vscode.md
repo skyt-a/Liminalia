@@ -7,7 +7,7 @@
 1. VS Code の拡張機能一覧で「Liminalia」を検索してインストールする（[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=liminalia.liminalia)。Cursor や VSCodium などの互換エディタでは [Open VSX](https://open-vsx.org/extension/liminalia/liminalia)）
 2. `liminalia.json` のあるフォルダを開き、`.lim` を開く
 
-`.vsix` からインストールする場合は、[リリースページ](https://github.com/skyt-a/liminalia-releases/releases/latest)から `liminalia-<バージョン>.vsix` をダウンロードする（Studio と同じバージョンを配布している）。VS Code のコマンドパレットで「Extensions: Install from VSIX…」（日本語環境では「拡張機能: VSIX からのインストール…」）を選び、ダウンロードした `.vsix` を指定する。
+`.vsix` からインストールする場合は、[リリースページ](https://github.com/skyt-a/Liminalia/releases/latest)から `liminalia-<バージョン>.vsix` をダウンロードする（Studio と同じバージョンを配布している）。VS Code のコマンドパレットで「Extensions: Install from VSIX…」（日本語環境では「拡張機能: VSIX からのインストール…」）を選び、ダウンロードした `.vsix` を指定する。
 自分でビルドする場合は `pnpm --filter @liminalia/vscode run package` を実行すると、`packages/vscode/liminalia-<バージョン>.vsix` が生成される（下の「作る」）。再インストール時も同じ手順で上書きできる。
 
 ## できること

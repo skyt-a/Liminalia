@@ -1,4 +1,5 @@
 ---
+import { RELEASES } from "../data/version";
 import Base from "../layouts/Base.astro";
 ---
 <Base title="VS Code 拡張機能" description="Liminalia のシナリオ（.lim）を VS Code で編集するための拡張機能。シンタックスハイライト、構文チェック、入力補完、定義へ移動、フォーマット、Quick Fix、シーン名の変更、ここからテストプレイに対応しています。">
@@ -50,7 +51,7 @@ import Base from "../layouts/Base.astro";
       <ol>
         <li>インストール後、<code>liminalia.json</code> のあるプロジェクトフォルダを開いて <code>.lim</code> ファイルを開くと有効になります。</li>
       </ol>
-      <p><a href="https://github.com/skyt-a/liminalia-releases/releases/latest">GitHub Releases</a> で配布している <code>.vsix</code> ファイルから手動でインストールできます。VS Code のコマンドパレットで「拡張機能: VSIX からのインストール…」を選び、ダウンロードした <code>.vsix</code> を指定してください（更新時も同じ手順で上書きできます）。</p>
+      <p><a href={`${RELEASES}/releases/latest`}>GitHub Releases</a> で配布している <code>.vsix</code> ファイルから手動でインストールできます。VS Code のコマンドパレットで「拡張機能: VSIX からのインストール…」を選び、ダウンロードした <code>.vsix</code> を指定してください（更新時も同じ手順で上書きできます）。</p>
 
       <h2 id="notes">利用時の注意</h2>
       <ul>

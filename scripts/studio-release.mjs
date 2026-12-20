@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import update from "../packages/desktop/update.cjs";
 import { compareVersions } from "./version.mjs";
 import { contentDifferences } from "./npm-publish.mjs";
-import { changelogSection, checkRegistry, checkSource, publicReleaseBody, RELEASES, releaseVersion, ROOT, sha256File, SOURCE, vsixName } from "./release.mjs";
+import { changelogSection, checkRegistry, checkSource, LEGACY_RELEASES, publicReleaseBody, RELEASES, releaseVersion, ROOT, sha256File, SOURCE, vsixName } from "./release.mjs";
 import { runStudioPackage, studioPackageInvocation, studioToolEnv } from "./studio-release-env.mjs";
 
 const toolEnv = (cmd) => studioToolEnv(process.env, cmd);
@@ -66,6 +66,21 @@ export function assertNewRelease(version, latest, releases) {
   }
 }
 
+export function selectBaselineRelease(releases, fetchLatest) {
+  const published = releases.some((r) => !r.draft && !r.prerelease);
+  const repo = published ? RELEASES : LEGACY_RELEASES;
+  return { repo, latest: fetchLatest(repo) };
+}
+
+export function buildBridgeManifest(manifest, tag, repo = RELEASES) {
+  const base = `https://github.com/${repo}/releases/download/${tag}/`;
+  const { signature: _ignored, ...rest } = manifest;
+  const files = Object.fromEntries(
+    Object.entries(manifest.app?.files ?? {}).map(([key, file]) => [key, { ...file, url: new URL(file.url, base).toString() }]),
+  );
+  return { ...rest, app: { ...manifest.app, files } };
+}
+
 export function checkUploaded(files, assets) {
   if (assets.length !== files.length) throw new Error("配布ファイルの数が一致しません");
   for (const path of files) {
@@ -118,7 +133,56 @@ function signingKey(publish) {
 }
 
 function checkRelease(version) {
-  assertNewRelease(version, ghApi(releaseRoot + "/latest"), ghApi(releaseRoot + "?per_page=100"));
+  const releases = ghApi(releaseRoot + "?per_page=100");
+  const { repo, latest } = selectBaselineRelease(releases, (target) => ghApi("repos/" + target + "/releases/latest"));
+  assertNewRelease(version, latest, releases);
+  return repo;
+}
+
+async function publishLegacyBridge(version, tag, work, signed, privateKeyPem, publicKey) {
+  const legacy = ghApi("repos/" + LEGACY_RELEASES);
+  if (legacy.archived) {
+    console.log(LEGACY_RELEASES, "はアーカイブ済みのため、旧版向け自動更新の橋渡しをスキップします");
+    return;
+  }
+  const legacyRoot = "repos/" + LEGACY_RELEASES + "/releases";
+  const existing = ghApi(legacyRoot + "?per_page=100");
+  if (existing.some((r) => r.tag_name === tag)) {
+    console.log(LEGACY_RELEASES, tag, "はすでに存在するため、旧版向け自動更新の橋渡しをスキップします");
+    return;
+  }
+  const bridge = join(work, "bridge-update.json");
+  writeFileSync(bridge, `${JSON.stringify(buildBridgeManifest(signed, tag, RELEASES), null, 2)}\n`);
+  run(process.execPath, ["scripts/sign-update-manifest.cjs", bridge], {
+    PATH: process.env.PATH, LIMINALIA_STUDIO_UPDATE_SIGN_KEY_PEM: privateKeyPem, LIMINALIA_STUDIO_UPDATE_PUBLIC_KEY: publicKey,
+  });
+  const verified = read(bridge);
+  if (!update.verifyManifestSignature(verified, [publicKey]).ok) throw new Error("橋渡し用更新情報の署名が無効です");
+  const bridgeFile = join(work, "update.json");
+  copyFileSync(bridge, bridgeFile);
+  const bridgeBody = [
+    `Liminalia Studio ${version} 以降の配布先は [${RELEASES}](https://github.com/${RELEASES}/releases/tag/${tag}) に一本化しました。`,
+    "このリリースには、0.15.0 以前の Liminalia Studio から自動更新するための `update.json` のみを置いています。",
+    "",
+    `Starting with Liminalia Studio ${version}, releases are published on [${RELEASES}](https://github.com/${RELEASES}/releases/tag/${tag}).`,
+    "This release contains only `update.json` to bridge automatic updates from Liminalia Studio 0.15.0 and earlier.",
+  ].join("\n") + "\n";
+  const draft = JSON.parse(execFileSync("gh", ["api", legacyRoot, "--method", "POST", "--input", "-"], {
+    env: toolEnv("gh"),
+    input: JSON.stringify({ tag_name: tag, name: `Liminalia Studio ${version} (update bridge)`, body: bridgeBody, draft: true }),
+    encoding: "utf8",
+  }));
+  if (!draft.draft || !draft.id || draft.tag_name !== tag) throw new Error("橋渡しリリースの下書き作成を確認できません");
+  run("gh", ["release", "upload", tag, bridgeFile, "--repo", LEGACY_RELEASES]);
+  const ready = ghApi(legacyRoot + "/" + draft.id);
+  if (!ready.draft || ready.tag_name !== tag) throw new Error("橋渡しリリースの下書き状態が変わりました");
+  checkUploaded([bridgeFile], ready.assets);
+  run("gh", ["api", "--silent", "--method", "PATCH", legacyRoot + "/" + draft.id, "-F", "draft=false", "-f", "make_latest=true"]);
+  const live = await fetch("https://github.com/" + LEGACY_RELEASES + "/releases/latest/download/update.json", { signal: AbortSignal.timeout(30_000) });
+  if (!live.ok || update.sha256File(bridgeFile) !== createHash("sha256").update(Buffer.from(await live.arrayBuffer())).digest("hex")) {
+    throw new Error("旧配布先の橋渡し用更新情報を確認できません");
+  }
+  console.log("旧版向け自動更新の橋渡しを公開しました", "https://github.com/" + LEGACY_RELEASES + "/releases/tag/" + tag);
 }
 
 async function release(args) {
@@ -128,13 +192,14 @@ async function release(args) {
   const version = releaseVersion();
   const tag = "v" + version;
   const head = publish ? checkSource(version, output) : null;
+  let baselineRepo = RELEASES;
   if (publish) {
-    checkRelease(version);
+    baselineRepo = checkRelease(version);
     await checkRegistry(version);
   }
   const { privateKeyPem, publicKey } = signingKey(publish);
   if (publish) {
-    const current = await fetch(url + "/latest/download/update.json", { signal: AbortSignal.timeout(30_000) });
+    const current = await fetch("https://github.com/" + baselineRepo + "/releases/latest/download/update.json", { signal: AbortSignal.timeout(30_000) });
     if (!current.ok || !update.verifyManifestSignature(await current.json(), [publicKey]).ok) {
       throw new Error("現在配信中の更新情報と署名鍵が一致しません");
     }
@@ -212,7 +277,7 @@ async function release(args) {
   // 先に draft リリースとして作成・アップロードし、全アセットのサイズと SHA-256 がローカル成果物と一致した場合のみ公開状態に切り替える
   const draft = JSON.parse(execFileSync("gh", ["api", releaseRoot, "--method", "POST", "--input", "-"], {
     env: toolEnv("gh"),
-    input: JSON.stringify({ tag_name: tag, name: `Liminalia Studio ${version}${beta ? "（ベータ版）" : ""}`, body: body + `\n[Source](https://github.com/${SOURCE}/commit/${head})\n`, draft: true }),
+    input: JSON.stringify({ tag_name: tag, target_commitish: head, name: `Liminalia Studio ${version}${beta ? "（ベータ版）" : ""}`, body: body + `\n[Source](https://github.com/${SOURCE}/commit/${head})\n`, draft: true }),
     encoding: "utf8",
   }));
   if (!draft.draft || !draft.id || draft.tag_name !== tag) throw new Error("下書きの作成を確認できません");
@@ -225,6 +290,7 @@ async function release(args) {
   const live = await fetch(url + "/latest/download/update.json", { signal: AbortSignal.timeout(30_000) });
   if (!live.ok || update.sha256File(manifest) !== createHash("sha256").update(Buffer.from(await live.arrayBuffer())).digest("hex")) throw new Error("最新の更新情報を確認できません");
   console.log("公開を確認しました", url + "/tag/" + tag);
+  await publishLegacyBridge(version, tag, work, signed, privateKeyPem, publicKey);
 }
 
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? "")).href) {

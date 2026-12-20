@@ -6,7 +6,8 @@ import { engineVersion, unreleasedIsEmpty, versionDrift } from "./version.mjs";
 
 export const ROOT = resolve(import.meta.dirname, "..");
 export const SOURCE = "skyt-a/Liminalia";
-export const RELEASES = "skyt-a/liminalia-releases";
+export const RELEASES = SOURCE;
+export const LEGACY_RELEASES = "skyt-a/liminalia-releases";
 const CHANGELOG_FILE = join(ROOT, "CHANGELOG.md");
 
 export function releaseVersion() {
@@ -78,7 +79,7 @@ export function sha256File(file) {
 /** VS Code 拡張の配布用 VSIX ファイル名を返す（packages/vscode/scripts/package.ts の出力名と対応）。 */
 export const vsixName = (version) => `liminalia-${version}.vsix`;
 
-/** 配布用リポジトリ（skyt-a/liminalia-releases）に掲載する GitHub Release 本文を生成する。 */
+/** GitHub Release（skyt-a/Liminalia）に掲載する本文を生成する。 */
 export function publicReleaseBody(version, dir, options = {}) {
   const beta = options.beta ?? false;
   const macNotarized = options.macNotarized ?? !beta;

@@ -4,7 +4,7 @@
  * 本文が URL 長上限を超える場合やテンプレートに `{body}` が含まれない場合は、本文をクリップボードへコピーするよう指示するフラグを返す。
  */
 
-export const DEFAULT_REPORT_PAGE = "https://github.com/skyt-a/liminalia-releases/issues/new";
+export const DEFAULT_REPORT_PAGE = "https://github.com/skyt-a/Liminalia/issues/new";
 export const DEFAULT_REPORT_URL = `${DEFAULT_REPORT_PAGE}?title={title}&body={body}`;
 
 /** メインプロセスが収集してスタート画面の問題報告パネルへ渡す初期ドラフトデータ。 */

@@ -6,6 +6,7 @@
  * - シーンの名前の変更は、訳の鍵、ボイスの番号の固定、レビューのコメントも付け替える
  * - 構文チェックの指摘の文は、VS Code が英語でも日本語のまま（英語になるのは命令の名前、Quick Fix、断り、補完と説明のコマンドの説明）
  */
+import { RELEASES } from "../../data/version";
 import Base from "../../layouts/Base.astro";
 ---
 <Base title="VS Code extension" lang="en" description="A VS Code extension for writing Liminalia scenarios (.lim): highlighting, syntax check, completion, hovers, go to definition, formatting, Quick Fix, scene renaming and Play from Here. Available on the VS Code Marketplace and Open VSX.">
@@ -57,7 +58,7 @@ Akari "Good morning. You're up early today."
       <ol>
         <li>Once installed, open the project folder that contains <code>liminalia.json</code>, then open a <code>.lim</code> file.</li>
       </ol>
-      <p>You can also install from the <code>.vsix</code> file distributed on <a href="https://github.com/skyt-a/liminalia-releases/releases/latest">GitHub Releases</a>. In the VS Code Command Palette, choose “Extensions: Install from VSIX...” and select the downloaded <code>.vsix</code> file (follow the same steps to update over an older version).</p>
+      <p>You can also install from the <code>.vsix</code> file distributed on <a href={`${RELEASES}/releases/latest`}>GitHub Releases</a>. In the VS Code Command Palette, choose “Extensions: Install from VSIX...” and select the downloaded <code>.vsix</code> file (follow the same steps to update over an older version).</p>
 
       <h2 id="notes">Things to keep in mind</h2>
       <ul>
