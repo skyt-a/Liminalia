@@ -11,7 +11,7 @@ on:
 env:
   # The engine version to use (the version of @liminalia/cli on npm). lim new --ci writes the version of the lim that created the project.
   # It's fixed so that changes to the engine don't suddenly break this workflow. To use a newer engine, change it here and check that everything passes
-  LIMINALIA_ENGINE_VERSION: "0.15.0"
+  LIMINALIA_ENGINE_VERSION: "0.15.1"
 
 permissions:
   contents: read

@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/story-import",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "Ink（.ink）・Yarn Spinner（.yarn）・Ren'Py（.rpy）・Twine（.twee）のシナリオを .lim に変換する（lim import-ink / import-yarn / import-renpy / import-twine と、Studio のテキストのインポート）",

@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/web",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "ブラウザで .lim を再生する描画側（DOM と CSS、Web Audio）と、プラグインを読み込むプレイヤー",

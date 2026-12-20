@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/editor",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "制作画面（Liminalia Studio）と VS Code の拡張機能が共有する、画面を持たない部品。名前の付け替えとその追従、ここからテストプレイ、開発サーバーとのやり取りの形、動いている制作画面の見つけ方",

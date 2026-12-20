@@ -11,7 +11,7 @@ on:
 env:
   # 使うエンジンの版（npm の @liminalia/cli の版）。lim new --ci は、そのときの lim の版を書く。
   # エンジンの変更で急に落ちないように固定する。新しくするときは、ここを書き換えて通るかを確かめる
-  LIMINALIA_ENGINE_VERSION: "0.15.0"
+  LIMINALIA_ENGINE_VERSION: "0.15.1"
 
 permissions:
   contents: read

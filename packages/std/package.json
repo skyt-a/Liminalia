@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/std",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "標準の命令（画像・レイヤー・合成・フィルタ・立ち絵の移動・動画・要素の動き・画面の切り替えと揺れ・レイヤーの文字）。どのプロジェクトにも組み込みで入るプラグイン",

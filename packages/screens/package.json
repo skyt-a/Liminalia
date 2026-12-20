@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/screens",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "標準のシステム画面（タイトル、メニュー、セーブとロード、バックログ、コンフィグなど）のテンプレート、作品のテンプレートを確かめる決まり、標準の文言。DOM を使わない",

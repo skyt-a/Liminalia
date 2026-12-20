@@ -15,7 +15,7 @@ env:
   # 使うエンジンの版（npm の @liminalia/cli の版 "0.9.3" など）。いつ書き出しても同じエンジンになるように固定する。
   # ひな形には、そのときのエンジンの版を書いてある。エンジンを新しくするときは、ここを書き換えて確かめてから配る
   # （使ったエンジンの版は、書き出したものの project/build.json に残る）
-  LIMINALIA_ENGINE_VERSION: "0.15.0"
+  LIMINALIA_ENGINE_VERSION: "0.15.1"
 
 jobs:
   build:

@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/ks-import",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "TyranoScript の .ks を読み、新形式へ移すための取り込み口（字句解析・構造解決・診断）",

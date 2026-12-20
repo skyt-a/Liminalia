@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/project",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "プロジェクト設定（liminalia.json）の読み込みとプラグインの解決（Node 用）",

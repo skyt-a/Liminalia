@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/studio",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "制作画面（Liminalia Studio）。lim studio が開発サーバーに載せる。書き出すゲームには入らない",

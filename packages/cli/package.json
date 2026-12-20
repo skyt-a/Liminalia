@@ -1,6 +1,6 @@
 {
   "name": "@liminalia/cli",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "type": "module",
   "description": "lim — Liminalia のプロジェクトの取り込み・検査・実行・撮影・開発サーバー・書き出し",
