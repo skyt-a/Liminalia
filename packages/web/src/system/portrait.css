@@ -23,11 +23,6 @@
   height: var(--lm-scene-height);
 }
 
-.stage.lm-portrait-reader > .message:not(.balloon, .vertical, .nvl) {
-  min-height: 36%;
-  box-sizing: border-box;
-}
-
 /* ---- メッセージウィンドウ・本文・選択肢 ---- */
 
 .stage.lm-portrait {
@@ -53,10 +48,31 @@
 }
 
 .stage.lm-portrait .message.has-backdrop:not(.nvl, .balloon, .vertical)::before {
-  left: calc(-1 * var(--message-backdrop-left, var(--message-left, 24px)));
-  right: calc(-1 * var(--message-backdrop-right, var(--message-right, 24px)));
-  bottom: calc(-1 * var(--message-backdrop-bottom, var(--message-bottom, 64px)));
-  height: var(--message-backdrop-height, calc(100% + var(--message-backdrop-bottom, var(--message-bottom, 64px)) + 72px));
+  left: calc(-1 * (var(--message-backdrop-left, var(--message-left, 24px)) + var(--message-border-width, 1px)));
+  right: calc(-1 * (var(--message-backdrop-right, var(--message-right, 24px)) + var(--message-border-width, 1px)));
+  bottom: calc(-1 * (var(--message-backdrop-bottom, var(--message-bottom, 64px)) + var(--message-border-width, 1px)));
+  height: var(
+    --message-backdrop-height,
+    calc(100% + var(--message-backdrop-bottom, var(--message-bottom, 64px)) + 2 * var(--message-border-width, 1px) + 72px)
+  );
+}
+
+.stage.lm-portrait.lm-portrait-reader > .message:not(.balloon, .vertical, .nvl) {
+  left: 24px;
+  right: 24px;
+  top: auto;
+  bottom: 64px;
+  width: auto;
+  height: auto;
+  min-height: 36%;
+  box-sizing: border-box;
+}
+
+.stage.lm-portrait.lm-portrait-reader > .message.has-backdrop:not(.nvl, .balloon, .vertical)::before {
+  left: calc(-1 * (24px + var(--message-border-width, 1px)));
+  right: calc(-1 * (24px + var(--message-border-width, 1px)));
+  bottom: calc(-1 * (64px + var(--message-border-width, 1px)));
+  height: var(--message-backdrop-height, calc(100% + 64px + 2 * var(--message-border-width, 1px) + 72px));
 }
 
 .stage.lm-portrait .message.vertical:not(.balloon):not(.nvl) {

@@ -145,10 +145,21 @@ describe.skipIf(!e2e)("テーマ（ブラウザ）", { timeout: 180_000 }, () =>
     const inset = await start({
       message: { x: 80, y: 500, width: 1120, height: 180, background: "transparent", borderColor: "none", backdrop: gradient },
     });
+    const bordered = await start({
+      message: { x: 80, y: 500, width: 1120, height: 180, backdrop: gradient },
+    });
+    const vertical = await start({
+      message: { vertical: true, background: "transparent", borderColor: "none", backdrop: gradient },
+    });
+    const reader = await start({
+      screen: { portraitReader: true },
+      message: { x: 80, y: 500, width: 1120, height: 180, background: "transparent", borderColor: "none", backdrop: gradient },
+    });
     const readBackdrop = (page: Page) =>
       page.evaluate(() => {
         const before = getComputedStyle(document.querySelector(".message")!, "::before");
         return {
+          content: before.content,
           width: before.width,
           height: before.height,
           left: before.left,
@@ -159,6 +170,7 @@ describe.skipIf(!e2e)("テーマ（ブラウザ）", { timeout: 180_000 }, () =>
     for (const { name, browser } of list) {
       const a = await openPlayer(browser, full.url, "a");
       expect(await readBackdrop(a), `${name} full`).toEqual({
+        content: '""',
         width: "1280px",
         height: "300px",
         left: "0px",
@@ -168,6 +180,7 @@ describe.skipIf(!e2e)("テーマ（ブラウザ）", { timeout: 180_000 }, () =>
       await a.close();
       const b = await openPlayer(browser, inset.url, "a");
       expect(await readBackdrop(b), `${name} inset`).toEqual({
+        content: '""',
         width: "1280px",
         height: "276px",
         left: "-80px",
@@ -175,6 +188,53 @@ describe.skipIf(!e2e)("テーマ（ブラウザ）", { timeout: 180_000 }, () =>
         bottom: "-40px",
       });
       await b.close();
+      const c = await openPlayer(browser, bordered.url, "a");
+      expect(await readBackdrop(c), `${name} bordered`).toEqual({
+        content: '""',
+        width: "1280px",
+        height: "276px",
+        left: "-81px",
+        right: "-81px",
+        bottom: "-41px",
+      });
+      await c.close();
+      const d = await openPlayer(browser, vertical.url, "a");
+      expect((await readBackdrop(d)).content, `${name} vertical`).toBe("none");
+      await d.close();
+      const e = await openPlayer(browser, reader.url, "a");
+      await e.setViewportSize({ width: 390, height: 844 });
+      await e.locator(".stage.lm-portrait-reader").waitFor();
+      const layout = await e.evaluate(() => {
+        const msg = document.querySelector(".message")!;
+        const box = getComputedStyle(msg);
+        const before = getComputedStyle(msg, "::before");
+        return {
+          boxWidth: Math.round(parseFloat(box.width)),
+          width: Math.round(parseFloat(before.width)),
+          left: before.left,
+          right: before.right,
+          bottom: before.bottom,
+        };
+      });
+      expect(layout, `${name} portraitReader`).toEqual({
+        boxWidth: 672,
+        width: 720,
+        left: "-24px",
+        right: "-24px",
+        bottom: "-64px",
+      });
+      // 横向きへ戻すと元の座標指定と下地グラデーションへ復帰すること
+      await e.setViewportSize({ width: 1280, height: 720 });
+      await e.locator(".stage.lm-portrait-reader").waitFor({ state: "detached" });
+      expect(await readBackdrop(e), `${name} portraitReader -> landscape`).toEqual({
+        content: '""',
+        width: "1280px",
+        height: "276px",
+        left: "-80px",
+        right: "-80px",
+        bottom: "-40px",
+      });
+      await e.close();
     }
   });
 });
