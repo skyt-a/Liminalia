@@ -56,7 +56,7 @@ export const FEATURES: FeatureGroup[] = [
       { name: "パーティクル", text: "雨、雪、桜などを画面に降らせる", link: "/reference/particles/", howto: "particles" },
       { name: "アニメーションと動画", text: "画像や立ち絵のキーフレームアニメーション、字幕つきのフルスクリーンムービー、背景動画、重ねて表示する動画", link: "/reference/movie/", howto: "movie" },
       { name: "スタッフロール", text: "見出し、名前、画像を下から上へ流す。中身はシナリオか data フォルダの JSON に書く", link: "/reference/staff-roll/", howto: "staff-roll" },
-      { name: "テーマ", text: "ゲーム全体の見た目を 8 種類から選ぶ。縦長の作品向けには、チャット風のテーマもある", link: "/docs/screens/#themes", howto: "themes" },
+      { name: "テーマ", text: "プリセットを選んで色やフォント、画像を調整し、オリジナルテーマとして保存できる。縦画面向けにはチャット風のテーマもある", link: "/docs/screens/#themes", howto: "themes" },
     ],
   },
   {
@@ -138,7 +138,7 @@ export const FEATURES: FeatureGroup[] = [
     title: "AI とエディタ",
     summary: "Studio の中から AI エージェントに相談や依頼ができます。AI アシスタント、VS Code、コマンドラインからも同じプロジェクトを扱えます。",
     items: [
-      { name: "Studio の中の AI", text: "インストール済みの Claude Code、Codex、Gemini CLI などに、選んだ行やシーンを渡して相談する。依頼は作業コピーで書き換え、シナリオ内の差分で確認し、選んだ変更だけを反映する", link: "/guide/ai/" },
+      { name: "Studio の中の AI", text: "インストール済みの Claude Code、Codex、Antigravity CLI などに、選んだ行やシーンを渡して相談する。依頼は作業コピーで書き換え、シナリオ内の差分で確認し、選んだ変更だけを反映する", link: "/guide/ai/" },
       { name: "AI でテストプレイ", text: "AI がページを順に読み、選択肢を選ぶ。ページごとの反応や感想を確認し、指摘を AI で修正に渡せる", link: "/ai-test-play/" },
       { name: "キャラクターに聞く", text: "話の範囲を指定して、キャラクターの口調で回答を得る。気に入った回答はシナリオの案として表示できる", link: "/guide/ai/#キャラクターに聞く" },
       { name: "コメントやチェックから AI で修正", text: "プレビューのコメント、チェックの問題、定期実行の指摘を対象にして依頼する。反映すると、対象のコメントは解決済みになる", link: "/guide/ai/#コメントやチェックから修正する" },

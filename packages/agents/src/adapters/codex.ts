@@ -19,6 +19,17 @@ import type { AgentCapabilities, AgentDefinition, AgentEvent, AgentOption, Agent
  */
 
 const START_TIMEOUT = 60_000;
+const TURN_LIMITS = { start: START_TIMEOUT, idle: 30 * 60_000, stop: 15_000 };
+
+type TurnEnd = AgentEvent & { type: "turn-end" };
+interface Turn {
+  id?: string;
+  stopping?: "timeout" | "cancel";
+  interruptSent?: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+  terminalError?: string;
+  resolve: (end: TurnEnd) => void;
+}
 
 const APPROVAL_OPTIONS: ApprovalOption[] = [
   { id: "accept", name: "許可", kind: "allow_once" },
@@ -26,7 +37,7 @@ const APPROVAL_OPTIONS: ApprovalOption[] = [
   { id: "decline", name: "断る", kind: "reject_once" },
 ];
 
-export async function startCodex(def: AgentDefinition, start: SessionStart): Promise<AgentSession> {
+export async function startCodex(def: AgentDefinition, start: SessionStart, limits = TURN_LIMITS): Promise<AgentSession> {
   const proc = startLineProcess(def.command, def.args, { cwd: start.cwd, env: start.env, overrides: def.env });
   const rpc = jsonRpc(proc, { jsonrpcField: false });
   const emit = start.onEvent;
@@ -38,16 +49,76 @@ export async function startCodex(def: AgentDefinition, start: SessionStart): Pro
   let approvalCount = 0;
   let closed = false;
   let threadId = "";
-  let turnId = "";
-  let terminalError: string | undefined;
-  let turnDone: ((e: AgentEvent & { type: "turn-end" }) => void) | null = null;
+  let active: Turn | undefined;
+  let pending: Promise<TurnEnd> | undefined;
+  let previousId: string | undefined;
+
+  function finish(turn: Turn, end: TurnEnd): void {
+    if (active !== turn) return;
+    clearTimeout(turn.timer);
+    active = undefined;
+    pending = undefined;
+    previousId = turn.id;
+    items.clear();
+    approvals.clear();
+    elicitations.clear();
+    turn.resolve(end);
+    emit(end);
+  }
+
+  function interrupt(turn: Turn): void {
+    if (!turn.id || turn.interruptSent) return;
+    turn.interruptSent = true;
+    // interrupt の受理だけでは停止完了ではない。応答が来なくても完了通知または期限で決着する。
+    void rpc.request("turn/interrupt", { threadId, turnId: turn.id }).catch(() => {
+      // 完了通知と行き違った場合も、その通知を優先する
+    });
+  }
+
+  function stop(turn: Turn, reason: "cancel" | "timeout"): void {
+    if (closed || turn.stopping || active !== turn) return;
+    turn.stopping = reason;
+    clearTimeout(turn.timer);
+    turn.timer = setTimeout(() => {
+      if (active !== turn || closed) return;
+      closed = true;
+      // 応答が途絶えたプロセスを止めてから作業コピーを回収する。未確認の中断を成功扱いしない。
+      void proc.close().then(
+        () => finish(turn, { type: "turn-end", reason: "failed", error: turn.terminalError ?? "Codex の停止を確認できず、接続を終了しました" }),
+        () => finish(turn, { type: "turn-end", reason: "failed", error: turn.terminalError ?? "Codex の停止に失敗しました" }),
+      );
+    }, limits.stop);
+    interrupt(turn);
+    for (const [key, id] of approvals) {
+      rpc.respond(id, elicitations.has(key) ? { action: "cancel", content: null, _meta: null } : { decision: "cancel" });
+      emit({ type: "approval-resolved", id: key, choice: "cancel" });
+    }
+    approvals.clear();
+    elicitations.clear();
+  }
+
+  function watch(turn: Turn, ms: number): void {
+    clearTimeout(turn.timer);
+    turn.timer = setTimeout(() => stop(turn, "timeout"), ms);
+  }
+
+  function identify(turn: Turn, id: string): void {
+    if (closed || active !== turn || turn.id || !id) return;
+    turn.id = id;
+    if (turn.stopping) interrupt(turn);
+    else watch(turn, limits.idle);
+  }
+
   proc.onExit((code, stderr) => {
     if (closed) return;
+    closed = true;
     emit({ type: "log", text: `Codex が終わりました（${code ?? "?"}）${stderr ? `: ${stderr.split("\n").slice(-4).join(" / ")}` : ""}` });
-    turnDone?.({ type: "turn-end", reason: "failed", error: terminalError ?? (providerStopReason(stderr) ? stderr : "Codex が終わりました") });
+    if (active) finish(active, { type: "turn-end", reason: "failed", error: active.terminalError ?? (providerStopReason(stderr) ? stderr : "Codex が終わりました") });
   });
 
   rpc.onRequest((method, params, id) => {
+    if (closed || !active || active.stopping || (params.threadId && params.threadId !== threadId) || (active.id && params.turnId && params.turnId !== active.id)) return method === "mcpServer/elicitation/request"
+      ? { action: "cancel", content: null, _meta: null } : { decision: "cancel" };
     if (start.readOnly && (method === "item/commandExecution/requestApproval" || method === "item/fileChange/requestApproval" || method === "execCommandApproval" || method === "applyPatchApproval")) return { decision: "decline" };
     if (method === "item/commandExecution/requestApproval" || method === "item/fileChange/requestApproval" || method === "execCommandApproval" || method === "applyPatchApproval") {
       const key = `a${++approvalCount}`;
@@ -106,6 +177,9 @@ export async function startCodex(def: AgentDefinition, start: SessionStart): Pro
   });
 
   rpc.onNotification((method, p) => {
+    if (closed || (threadId && p.threadId && p.threadId !== threadId)) return;
+    if (active?.id && p.turnId && p.turnId !== active.id) return;
+    if (active?.id && !active.stopping) active.timer?.refresh();
     if (method === "item/agentMessage/delta") emit({ type: "message", text: String(p.delta ?? ""), ...(typeof p.itemId === "string" ? { id: p.itemId } : {}) });
     else if (method === "item/reasoning/summaryTextDelta") emit({ type: "thought", text: String(p.delta ?? "") });
     else if (method === "item/started" || method === "item/completed") {
@@ -127,22 +201,28 @@ export async function startCodex(def: AgentDefinition, start: SessionStart): Pro
       else if (item.type === "agentMessage" && done) emit({ type: "message", text: "", id: String(item.id), done: true });
     } else if (method === "turn/started") {
       const turn = (p.turn ?? {}) as { id?: string };
-      if (turn.id) turnId = turn.id;
+      if (active && turn.id && turn.id !== previousId) identify(active, turn.id);
     } else if (method === "turn/completed") {
-      const turn = (p.turn ?? {}) as { status?: string; error?: { message?: string } | null };
-      const reason = turn.status === "interrupted" ? "cancelled" : turn.status === "failed" ? "failed" : "done";
-      const detail = turn.error ? providerErrorDetail(turn.error) : "";
-      const error = reason === "failed" && terminalError && !providerStopReason(detail) ? terminalError : detail;
-      const end: AgentEvent & { type: "turn-end" } = { type: "turn-end", reason, ...(error ? { error } : {}) };
-      emit(end);
-      turnDone?.(end);
-      turnDone = null;
+      const turn = (p.turn ?? {}) as { id?: string; status?: string; error?: { message?: string } | null };
+      // 同じ入力チャンクに含まれた先行の承認リクエストも処理してから詳細を破棄する。
+      const current = active;
+      queueMicrotask(() => {
+        if (closed || !current || current !== active) return;
+        if (turn.id && (current.id ? turn.id !== current.id : turn.id === previousId)) return;
+        if (turn.id) current.id = turn.id;
+        const reason = turn.status === "interrupted" ? "cancelled" : turn.status === "failed" ? "failed" : "done";
+        const detail = turn.error ? providerErrorDetail(turn.error) : "";
+        const error = reason === "failed" && current.terminalError && !providerStopReason(detail) ? current.terminalError : detail;
+        const end: TurnEnd = { type: "turn-end", reason, ...(error ? { error } : {}) };
+        finish(current, current.stopping === "timeout" && reason === "cancelled"
+          ? { type: "turn-end", reason: "failed", error: current.terminalError ?? "Codex の応答がないため中断しました" } : end);
+      });
     } else if (method === "turn/plan/updated") {
       const plan = (p.plan ?? []) as { step?: string; status?: string }[];
       emit({ type: "plan", entries: plan.map((e) => ({ text: String(e.step ?? ""), status: String(e.status ?? "") })) });
     } else if (method === "error") {
       const detail = providerErrorDetail(p.error ?? p);
-      if (turnDone && p.willRetry !== true && providerStopReason(detail)) terminalError = detail;
+      if (active && p.willRetry !== true && providerStopReason(detail)) active.terminalError = detail;
       emit({ type: "log", text: detail.slice(0, 400) });
     }
   });
@@ -191,10 +271,12 @@ export async function startCodex(def: AgentDefinition, start: SessionStart): Pro
   return {
     capabilities,
     info,
+    get closed() { return closed; },
     get providerSessionId() {
       return threadId || undefined;
     },
     prompt(text, attachments) {
+      if (closed || active) return Promise.reject(new Error(closed ? "Codex が終わりました" : "前の返事を待っています"));
       const imageInputs: ({ type: "localImage"; path: string } | { type: "image"; url: string })[] = [];
       const sentImages = new Set<PromptAttachment>();
       if (attachments) {
@@ -213,30 +295,22 @@ export async function startCodex(def: AgentDefinition, start: SessionStart): Pro
         }
       }
       const body = withAttachmentNote(text, attachments, { includePaths: !start.readOnly, imageSent: (a) => sentImages.has(a) });
-      return new Promise((resolve) => {
-        terminalError = undefined;
-        turnDone = resolve;
+      pending = new Promise<TurnEnd>((resolve) => {
+        const turn: Turn = { resolve };
+        active = turn;
+        watch(turn, limits.start);
         rpc
           .request<{ turn: { id: string } }>("turn/start", { threadId, input: [{ type: "text", text: body, text_elements: [] }, ...imageInputs], ...(start.options?.effort ? { effort: start.options.effort } : {}) })
-          .then((r) => {
-            turnId = r.turn.id;
-          })
+          .then((r) => identify(turn, r.turn.id))
           .catch((e: unknown) => {
-            const end: AgentEvent & { type: "turn-end" } = { type: "turn-end", reason: "failed", error: providerErrorDetail(e) };
-            emit(end);
-            turnDone = null;
-            resolve(end);
+            if (!closed) finish(turn, { type: "turn-end", reason: "failed", error: providerErrorDetail(e) });
           });
       });
+      return pending;
     },
     async cancel() {
-      for (const [key, id] of approvals) {
-        rpc.respond(id, elicitations.has(key) ? { action: "cancel", content: null, _meta: null } : { decision: "cancel" });
-        emit({ type: "approval-resolved", id: key, choice: "cancel" });
-      }
-      approvals.clear();
-      // すでに完了していて中断に失敗した場合も、turn/completed 通知側で終了処理を行う
-      if (turnId) await rpc.request("turn/interrupt", { threadId, turnId }).catch(() => undefined);
+      if (active) stop(active, "cancel");
+      await pending;
     },
     answer(approvalId, optionId) {
       const id = approvals.get(approvalId);
@@ -248,7 +322,13 @@ export async function startCodex(def: AgentDefinition, start: SessionStart): Pro
     },
     async close() {
       closed = true;
-      await proc.close();
+      try {
+        await proc.close();
+        if (active) finish(active, { type: "turn-end", reason: "cancelled" });
+      } catch (error) {
+        if (active) finish(active, { type: "turn-end", reason: "failed", error: providerErrorDetail(error) });
+        throw error;
+      }
     },
   };
 }

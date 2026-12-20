@@ -34,6 +34,8 @@ export interface SyncHost {
    * 保存失敗のたびにその時点の最新テキストと `baseHash` を退避し、次回起動時に復元できるようにする。
    */
   backup?(text: string | null, baseHash: string): void;
+  /** フォルダ版は Service Worker が書き込み途中に終了しても回収できるようにする。 */
+  backupBeforeWrite?: boolean;
   /** 保存失敗時のエラー通知コールバック（保存成功して復旧した際は `null` を渡す）。 */
   failure?(error: unknown): void;
 }
@@ -50,6 +52,8 @@ export class FileSync {
   private merged = false;
   /** 直前の保存がエラー状態だったか（次回保存成功時に `failure(null)` でエラー解除を通知するため）。 */
   private failing = false;
+  /** 実フォルダへの確認に失敗し、Worker 内で再試行が継続中かもしれない原稿。 */
+  private pendingText: string | null = null;
 
   constructor(
     private readonly api: Api,
@@ -74,7 +78,7 @@ export class FileSync {
 
   /** ファイル切り替えや画面離脱前に確認・待機すべき未保存状態（未保存・保存中・保存エラー・競合中）があるか。 */
   get unsaved(): boolean {
-    return this.conflicted || this.dirty || this.status === "saving" || this.status === "error" || this.status === "conflict";
+    return this.conflicted || this.pendingText !== null || this.dirty || this.status === "saving" || this.status === "error" || this.status === "conflict";
   }
 
   private set(status: SaveStatus): void {
@@ -119,7 +123,7 @@ export class FileSync {
         if (this.disposed) return;
       }
       if (this.conflicted) throw new Error("conflict");
-      if (!this.dirty) {
+      if (!this.dirty && this.pendingText === null) {
         if (this.status === "dirty" || this.status === "error") this.set("saved");
         return;
       }
@@ -138,6 +142,7 @@ export class FileSync {
     if (this.disposed) return;
     const text = this.host.text();
     this.set("saving");
+    if (this.host.backupBeforeWrite) this.host.backup?.(text, this.base.hash);
     let res;
     try {
       // 本文の永続化と全体診断の待ち合わせを分ける。両ペインとも saved で最新のプロジェクトを検査する。
@@ -145,19 +150,17 @@ export class FileSync {
     } catch (e) {
       if (this.disposed) return;
       this.failing = true;
+      if (this.host.backupBeforeWrite) this.pendingText ??= text;
       // 保存リクエスト進行中にさらに追加入力された内容も次回起動時に復元できるよう退避する
-      this.host.backup?.(this.dirty ? this.host.text() : null, this.base.hash);
+      this.host.backup?.(this.dirty || this.pendingText !== null ? this.host.text() : null, this.base.hash);
       this.host.failure?.(e);
       this.set("error");
       this.schedule(SAVE_DELAY * 3);
       throw e;
     }
     if (this.disposed) return;
-    if (this.failing) {
-      this.failing = false;
-      this.host.failure?.(null);
-    }
     if (res.ok) {
+      this.recovered();
       this.base = { file: this.file, text, hash: res.result.hash };
       this.host.backup?.(this.dirty ? this.host.text() : null, this.base.hash);
       this.host.saved(this.base, res.result.diagnostics, res.result.check);
@@ -173,13 +176,32 @@ export class FileSync {
     if (this.dirty) await this.write();
   }
 
+  private recovered(): void {
+    this.pendingText = null;
+    if (this.failing) {
+      this.failing = false;
+      this.host.failure?.(null);
+    }
+  }
+
   /** ディスク上の最新内容（`theirs`）と3方向マージを行う（ローカルが未編集ならそのまま静かに差し替える）。 */
   private async reconcile(theirs: FileText): Promise<void> {
     if (this.disposed) return;
     const ours = this.host.text();
+    // 再試行が先に保存した本文を外部編集として重ねない。待機中の追記や Undo は新しい基準から書き直す。
+    if (theirs.text === this.pendingText || (theirs.text === ours && this.host.backupBeforeWrite && this.status === "saving")) {
+      this.base = theirs;
+      this.recovered();
+      this.host.backup?.(this.dirty ? ours : null, theirs.hash);
+      this.set(this.dirty ? "dirty" : "saved");
+      if (!this.dirty) this.host.saved(theirs, []);
+      return;
+    }
     if (ours === this.base.text) {
+      if (this.failing || (this.host.backupBeforeWrite && this.status === "saving")) this.host.backup?.(null, theirs.hash);
       this.host.apply(theirs.text);
       this.base = theirs;
+      this.recovered();
       this.set("external");
       this.host.saved(theirs, []);
       return;
@@ -201,6 +223,10 @@ export class FileSync {
     this.host.apply(mergedText(result, resolutions));
     this.base = theirs;
     this.merged = true;
+    if (!this.dirty) {
+      if (this.failing || this.host.backupBeforeWrite) this.host.backup?.(null, theirs.hash);
+      this.recovered();
+    }
     this.set(this.dirty ? "dirty" : "external");
   }
 
@@ -222,7 +248,7 @@ export class FileSync {
     const task = (async () => {
       const theirs = await this.api.file(this.file);
       if (this.disposed || theirs.hash === this.base.hash) return;
-      const pending = this.dirty;
+      const pending = this.dirty || this.pendingText !== null;
       await this.reconcile(theirs);
       if (this.disposed) return;
       if (pending && this.dirty) await this.write();

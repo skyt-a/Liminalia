@@ -3,7 +3,7 @@ import { CrashLimit, goneReason, HANG_LIMIT_MS, isCleanExit } from "../shared/cr
 import { tr } from "../shared/i18n.ts";
 import { ask, openLogFile } from "./dialogs.ts";
 import { log } from "./log.ts";
-import { flushStudio } from "./projects.ts";
+import { flushStudio } from "./flush-studio.ts";
 
 /**
  * レンダラプロセスのクラッシュ・フリーズおよびメインプロセス未捕捉例外の監視・復旧機構（main.ts から guardCrashes() で一括登録）。

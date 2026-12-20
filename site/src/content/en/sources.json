@@ -49,7 +49,7 @@
   },
   "src/content/en/guide/13-ai.md": {
     "source": "site/src/content/guide/13-ai.md",
-    "hash": "7964cf8272bd3bc88c4e305b9648c4cf40a15601"
+    "hash": "6e8df9d22c5377d2a56c1a51638df934e7b3f0b3"
   },
   "src/content/en/howto/accessibility.md": {
     "source": "site/src/content/howto/accessibility.md",
@@ -425,7 +425,7 @@
   },
   "src/pages/en/download.astro": {
     "source": "site/src/pages/download.astro",
-    "hash": "48825d42485b3f458bc61becf3749b591a004401"
+    "hash": "44ccaf9b111cd07fd1f9abfbe36ddfe65e7cb76a"
   },
   "src/pages/en/faq.astro": {
     "source": "site/src/pages/faq.astro",
@@ -497,7 +497,7 @@
   },
   "src/pages/en/privacy.astro": {
     "source": "site/src/pages/privacy.astro",
-    "hash": "b8754372192666b85063b168726b9a67faf442ae"
+    "hash": "f39aece54d991b37844ae7d680473057dde842f9"
   },
   "src/pages/en/reference/[name].astro": {
     "source": "site/src/pages/reference/[name].astro",
@@ -525,7 +525,7 @@
   },
   "src/pages/en/try.astro": {
     "source": "site/src/pages/try.astro",
-    "hash": "c8016f0c53dcb36aabe2f4c30e7262aac7568c1c"
+    "hash": "812acf8a38effe970930efdf7ec12f692c46ee97"
   },
   "src/pages/en/tutorial/index.astro": {
     "source": "site/src/pages/tutorial/index.astro",

@@ -113,8 +113,8 @@ export interface WelcomeApi {
   reportCopy(text: string): Promise<void>;
   /** 問題報告テキストをファイルに保存する（保存完了時は true）。 */
   reportSave(text: string): Promise<boolean>;
-  /** 問題報告送信ページを外部ブラウザで開く（本文が URL 長制限を超える場合はクリップボードへコピーして `copied: true` を返す）。 */
-  reportSend(text: string, title: string): Promise<{ ok: boolean; copied: boolean }>;
+  /** 本文をコピーしてから、報告先を外部ブラウザで開く。 */
+  reportSend(text: string): Promise<{ ok: boolean; copied: boolean }>;
   onChange(listener: (e: { panel?: WelcomePanel; refresh?: boolean; theme?: StudioTheme }) => void): void;
 }
 

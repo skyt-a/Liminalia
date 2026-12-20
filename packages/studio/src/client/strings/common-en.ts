@@ -141,6 +141,8 @@ export const stringsCommonEn: Widen<typeof stringsCommon> = {
   top: {
     siteGuide: "How to use (website)",
     siteHowto: "How-to guides (website)",
+    projectMenu: "Switch projects or open project settings",
+    switchProject: "Open another project",
     projectTitle: "Project settings (basics, extras, translation, export)",
     search: "⌘K",
     searchTitle: "Search and commands (⌘K): find files, scenes, screens, characters, assets, variables and commands",

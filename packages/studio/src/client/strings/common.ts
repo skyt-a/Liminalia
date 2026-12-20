@@ -138,6 +138,8 @@ export const stringsCommon = {
   top: {
     siteGuide: "使い方（サイト）",
     siteHowto: "やりたいこと別（サイト）",
+    projectMenu: "プロジェクトの切り替えと設定",
+    switchProject: "別のプロジェクトを開く",
     projectTitle: "プロジェクト設定（基本情報、おまけ、翻訳、書き出し）",
     search: "⌘K",
     searchTitle: "検索とコマンド（⌘K）。ファイル、シーン、画面、キャラクター、素材、変数、操作を検索して開く",

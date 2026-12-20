@@ -152,10 +152,20 @@ export function takeCrashRecord(projectId: string): CrashRecord | null {
 
 /** プレイヤーの同意を得た上でクラッシュ記録を開発者のエンドポイントへ POST 送信する。 */
 export async function sendCrashRecord(url: string, projectId: string, r: CrashRecord): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ project: projectId, ...r }) });
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ project: projectId, ...r }),
+      signal: controller.signal,
+      credentials: "omit",
+    });
     return res.ok;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timeout);
   }
 }

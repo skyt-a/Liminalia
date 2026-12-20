@@ -29,7 +29,8 @@ interface RunApp {
 export function testPlay(app: RunApp, query?: URLSearchParams): void {
   const { tools } = app;
   const extra = query ? `&${query}` : "";
-  void tools.script.flushOrTell().then(() => {
+  void tools.script.flushOrTell().then((saved) => {
+    if (!saved) return;
     if (inDesktop()) tools.askApp(query ? `${STUDIO_PLAY}?${query}` : STUDIO_PLAY);
     else if (tools.mobile) tools.mobile.play(extra);
     else if (tools.env.mobile || query) window.open(gameUrl(`/?play=1${extra}`), "liminalia-play");
@@ -50,7 +51,7 @@ export function playFrom(app: RunApp, file: string, line: number): void {
 /** ゲームの書き出しを実行する（デスクトップ版はエクスポート設定ウィンドウを開き、ブラウザ版は Web ZIP のダウンロードまたは CLI 案内を表示）。 */
 export function exportGame(app: RunApp): void {
   const { tools } = app;
-  if (inDesktop()) void tools.script.flushOrTell().then(() => tools.askApp(STUDIO_EXPORT));
+  if (inDesktop()) void tools.script.flushOrTell().then((saved) => { if (saved) tools.askApp(STUDIO_EXPORT); });
   else {
     const mobile = tools.env.mobile;
     const notify = (text: string) => tools.notify(text);
@@ -75,7 +76,7 @@ export function exportGame(app: RunApp): void {
 /** 動画録画ウィンドウを開く（デスクトップ版の上部バー専用）。 */
 export function recordVideo(app: RunApp): void {
   const { tools } = app;
-  void tools.script.flushOrTell().then(() => tools.askApp(`${STUDIO_EXPORT}?mode=video`));
+  void tools.script.flushOrTell().then((saved) => { if (saved) tools.askApp(`${STUDIO_EXPORT}?mode=video`); });
 }
 
 /** テストプレイ用のセーブデータを消去する（play-data.ts。「…」メニューおよび ⌘K から実行）。 */

@@ -148,6 +148,33 @@ describe.skipIf(!e2e)("遊ばれ方の統計", { timeout: 900_000 }, () => {
     await page.close();
   });
 
+  it("クラッシュ報告の応答が届く前にタイトル画面へ進める", async () => {
+    const page = await open(list[0]!.browser);
+    try {
+      await page.locator(".lm-dialog", { hasText: "プレイ統計" }).locator(".lm-button").first().click();
+      await page.locator("button", { hasText: "はじめから" }).first().waitFor();
+      await page.evaluate(() => localStorage.setItem("liminalia-crash:hoshi_wo_matsu_oka", JSON.stringify({ message: "test" })));
+      await page.addInitScript({ content: `{
+        const original = window.fetch;
+        window.fetch = (url, opts) => {
+          if (!String(url).endsWith("/crash")) return original(url, opts);
+          window.reportState = "sending";
+          return new Promise((_, reject) => opts.signal.addEventListener("abort", () => {
+            window.reportState = "aborted";
+            reject(opts.signal.reason);
+          }));
+        };
+      }` });
+      await page.reload();
+      await page.click(".lm-gate");
+      await page.locator(".lm-dialog", { hasText: "クラッシュレポート" }).locator(".lm-primary").click();
+      await page.locator("button", { hasText: "はじめから" }).first().waitFor();
+      expect(await page.evaluate("window.reportState")).toBe("sending");
+    } finally {
+      await page.close();
+    }
+  });
+
   it("止まったら記録を残し、次の起動で尋ねて、どの行で何が起きたかを送る", async () => {
     for (const { name, browser } of list) {
       crashes.length = 0;

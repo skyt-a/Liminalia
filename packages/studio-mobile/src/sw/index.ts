@@ -17,6 +17,7 @@ import { workCssFiles } from "./work-css.ts";
 import { exportWebGame, prepareWebExport, saveStudioOnlyPlugins, WebExportError } from "./export.ts";
 import { FolderWorkspace, restoreSavedFolder, savedFolder } from "./folder.ts";
 import { EditorTabs } from "./editor-tabs.ts";
+import { prepareSample } from "./sample.ts";
 import { ROOT } from "./root.ts";
 import { mediaResponse } from "./media.ts";
 import { withDocumentHeaders } from "./page-headers.ts";
@@ -31,6 +32,7 @@ import { checkedFile, encodePath, hasCopy, keyOf, passiveCopy, passiveFile, pinn
  * Service Worker が停止・再起動されても状態を維持できるよう、セッション情報は IndexedDB から復元する（ready）。
  */
 const sw = self as unknown as ServiceWorkerGlobalScope;
+declare const __STARTUP_FILES__: string[];
 declare const __BUILD__: string;
 declare const __PRECACHE_FILES__: string[];
 declare const __PINNED_FILES__: Record<string, string>;
@@ -114,7 +116,7 @@ async function pluginsReady(ws: FolderWorkspace): Promise<PluginBundle | null> {
 /** 全タブを閉じるとフォルダハンドルのアクセス権限が失効する場合があるため、失効時はワークスペースを閉じて再取得を促す。 */
 async function checkFolder(): Promise<void> {
   const ws = active();
-  if (!ws || openingFolder) return;
+  if (ws?.id !== "local" || openingFolder) return;
   const saved = await savedFolder();
   if (saved?.permission === "granted" || ws !== active() || openingFolder) return;
   openingFolder = true;
@@ -150,25 +152,21 @@ let saveProblem: SaveProblem | null = null;
 const isQuota = (e: unknown) => e instanceof DOMException && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED");
 const saveKindOf = (_ws: FolderWorkspace, _e: unknown): SaveProblem["kind"] => "folder";
 
-/**
- * アクティブなワークスペースの未保存変更を実フォルダへ書き出す。失敗しても API レスポンス自体は返し（VFS 上には反映済み）、
- * 未書き込み分はワークスペース側で保持して次回再試行しつつ、画面に警告バナーを表示する（../app/host.ts）。
- */
-async function flushActive(): Promise<void> {
+/** 未書き込み分は次回再試行する。別の要求でバナーの状態が変わっても、今回の書き込み結果を返す。 */
+async function flushActive(): Promise<SaveProblem | null> {
   const ws = active();
-  if (!ws) return;
+  if (!ws) return null;
+  let problem: SaveProblem | null = null;
   try {
     await ws.flush();
-    if (ws !== active()) return;
-    if (saveProblem) {
-      saveProblem = null;
-      hot.postMessage({ event: SAVE_PROBLEM_EVENT, data: null, folderSession: ws.session });
-    }
   } catch (e) {
-    if (ws !== active()) return;
-    saveProblem = { kind: saveKindOf(ws, e), message: e instanceof Error ? e.message : String(e) };
-    hot.postMessage({ event: SAVE_PROBLEM_EVENT, data: saveProblem, folderSession: ws.session });
+    problem = { kind: saveKindOf(ws, e), message: e instanceof Error ? e.message : String(e) };
   }
+  if (ws === active() && (problem || saveProblem)) {
+    saveProblem = problem;
+    hot.postMessage({ event: SAVE_PROBLEM_EVENT, data: problem, folderSession: ws.session });
+  }
+  return problem;
 }
 
 /** 別のワークスペースへ切り替える前に未保存変更をフラッシュする。書き出しに失敗した場合はデータ消失を防ぐため切り替えを中断する。 */
@@ -229,21 +227,23 @@ async function control(event: FetchEvent, path: string, url: URL): Promise<Respo
   switch (`${request.method} ${path}`) {
     case "GET /session": {
       await checkFolder();
-      const info: SessionInfo = { folder: backend ? folder?.name ?? null : null, waitingFolder, skippedPlugins: skippedPlugins() };
+      const info: SessionInfo = { sample: !!folder && folder.id !== "local", folder: backend ? folder?.name ?? null : null, waitingFolder, skippedPlugins: skippedPlugins() };
       return json(200, info);
     }
+    case "POST /open-sample":
     case "POST /open-folder": {
-      // 選択されたフォルダハンドルはページ側で権限取得済みの状態で kv ストアに保存されている
-      const saved = await savedFolder();
-      if (!saved) return json(400, { error: errText(request, "フォルダが選択されていません") });
-      if (saved.permission !== "granted") return json(403, { error: errText(request, "フォルダへの権限がありません") });
+      const sample = path === "/open-sample" ? (isEn(request) ? "sample-en" : "sample-ja") : null;
+      const saved = sample ? null : await savedFolder();
+      if (!sample && !saved) return json(400, { error: errText(request, "フォルダが選択されていません") });
+      if (saved && saved.permission !== "granted") return json(403, { error: errText(request, "フォルダへの権限がありません") });
       if (openingFolder || updatingPluginConsent) return json(409, { error: errText(request, "フォルダを開いています") });
       openingFolder = true;
       const previous = active();
       try {
+        const root = sample ? await prepareSample(sample, shipped, Object.keys(__FILE_HASHES__)) : saved?.handle;
         await editors.drain();
         await flushBeforeLeaving();
-        folder = await FolderWorkspace.open(saved.handle);
+        folder = await FolderWorkspace.open(root!, false, sample ?? "local");
         backend?.dispose();
         backend = null;
         activePlugins = null;
@@ -279,8 +279,7 @@ async function control(event: FetchEvent, path: string, url: URL): Promise<Respo
     case "GET /saving":
       return json(200, { problem: saveProblem });
     case "POST /flush":
-      await flushActive();
-      return json(200, { problem: saveProblem });
+      return json(200, { problem: await flushActive() });
 
   }
   const current = active();
@@ -539,7 +538,7 @@ async function route(event: FetchEvent, url: URL): Promise<Response> {
     if (!fromThisPage(request)) return json(403, { error: errText(request, "別のページからの操作は許可されていません") });
     return control(event, path.slice(MOBILE_API.length), url)
       .then(async (r) => {
-        if (r.ok) await flushActive();
+        if (r.ok && path !== `${MOBILE_API}/flush` && path !== `${MOBILE_API}/saving`) await flushActive();
         return r;
       })
       .catch(failure);
@@ -564,7 +563,13 @@ async function route(event: FetchEvent, url: URL): Promise<Response> {
       : "プラグインが変わりました。編集中の内容を控えてから、もう一度確認してください。" });
     return editors.track(async () => {
       const response = await checked.dispatch(request);
-      await flushActive();
+      const problem = await flushActive();
+      // PUT 成功や GET・409 の照合結果を受けると、エディタは控えを消去できる。
+      // 原稿が VFS にしかない間は、いずれも実ファイルの確定値として返さない。
+      if (path === `${STUDIO_API}/file`) {
+        if (ws !== active() || !ws.isMounted()) return changedFolder(request);
+        if (problem) return json(507, { error: problem.message, kind: problem.kind });
+      }
       return response;
     });
   }
@@ -631,10 +636,27 @@ async function route(event: FetchEvent, url: URL): Promise<Response> {
   return r;
 }
 
+/** 一括取得は初回だけ。更新時は前の版から変更のないファイルを再利用する。 */
+async function startupChunks(): Promise<Record<string, unknown>> {
+  try {
+    const response = await fetchFresh("/startup.json");
+    if (response.ok) {
+      const chunks = await response.json();
+      if (chunks && typeof chunks === "object") return chunks;
+    }
+  } catch {
+    // 配信切り替え中などで取得できなければ個別に取得する。
+  }
+  return {};
+}
+
 sw.addEventListener("install", (event: ExtendableEvent) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
+      const packed = new Set(__STARTUP_FILES__);
+      const firstInstall = packed.size > 0 && !(await caches.keys()).some((name) => name !== CACHE && name.startsWith("liminalia-mobile-"));
+      const chunks = firstInstall ? startupChunks() : null;
       try {
         await Promise.all(__PRECACHE_FILES__.map(async (name) => {
           const pinned = pinnedFile(name);
@@ -648,8 +670,15 @@ sw.addEventListener("install", (event: ExtendableEvent) => {
           // コンテンツハッシュ付きアセットは旧バージョンのキャッシュに同名ファイルがあり SHA-256 が一致する場合のみ再利用し、不一致ならネットワークから取得する。
           // ネットワーク取得分もハッシュが一致しない場合は install を失敗させて旧バージョンの稼働を維持する
           const reusable = name.startsWith("/m/") || name.startsWith("/export-player/engine/");
+          // JSON の内容も旧キャッシュと同じく未検証の候補。欠落や不一致なら個別の配信元で再試行する。
+          const cached = async () => {
+            if (!firstInstall) return reusable ? previousCopy(caches, CACHE, name) : undefined;
+            if (!chunks || !packed.has(name)) return undefined;
+            const body = (await chunks)[name];
+            return typeof body === "string" ? new Response(body) : undefined;
+          };
           const checked = await checkedFile(name, expected, {
-            cached: reusable ? () => previousCopy(caches, CACHE, name) : undefined,
+            cached,
             network: () => fetchFresh(name),
           });
           if (!checked.ok) throw new Error(`${name} をオフライン用に保存できませんでした（${checked.reason}）`);

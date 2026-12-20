@@ -4,7 +4,7 @@ import { defaultTitle, validProjectId, type ProjectIdSource } from "../shared/na
 import { titleHue, type StoryLine } from "@liminalia/studio/project-look";
 import { TERMS_URL } from "../shared/terms.ts";
 import { IMPORT_KINDS, type ImportKind, type ImportPick, type RecentItem, type RecentLook, type WelcomeApi, type WelcomePanel, type WelcomeState } from "../shared/welcome-api.ts";
-import { DEFAULT_REPORT_PAGE, reportText, reportTitle, type ReportDraft } from "../shared/report.ts";
+import { DEFAULT_REPORT_PAGE, reportText, type ReportDraft } from "../shared/report.ts";
 import { setTheme } from "./theme.ts";
 
 /**
@@ -505,7 +505,7 @@ async function openReport(): Promise<void> {
   $("report-destination-name").textContent = publicIssue ? tr("Liminalia 公式の不具合報告ページ（GitHub）", "Official Liminalia bug report page (GitHub)") : `${page.host}${page.pathname}`;
   $("report-public").hidden = !publicIssue;
   $("report-destination").hidden = false;
-  send.textContent = publicIssue ? tr("GitHub で下書きを開く", "Open draft on GitHub") : tr("報告ページを開く", "Open report page");
+  send.textContent = publicIssue ? tr("コピーして GitHub を開く", "Copy and open GitHub") : tr("コピーして報告ページを開く", "Copy and open report page");
   send.disabled = false;
   renderReport();
   $<HTMLTextAreaElement>("report-what").focus();
@@ -532,13 +532,13 @@ $("report-save").addEventListener("click", () => {
   });
 });
 $("report-send").addEventListener("click", () => {
-  void api.reportSend(currentReport(), reportTitle(reportChoice().what, appLanguage() === "en")).then((r) => {
-    if (!r.ok) {
-      reportDone(tr("ブラウザを開けませんでした。報告をコピーして、報告先のページに貼り付けてください。", "Couldn't open your browser. Copy the report and paste it on the report page."));
-    } else if (r.copied) {
-      reportDone(tr("報告ページを開きました。コピーした本文を貼り付けてください。", "The report page is open. Paste the report from the clipboard."));
+  void api.reportSend(currentReport()).then((r) => {
+    if (!r.copied) {
+      reportDone(tr("コピーできませんでした。表示中の本文を手動でコピーしてください。", "Couldn't copy the report. Copy the preview manually."));
+    } else if (!r.ok) {
+      reportDone(tr("本文をコピーしましたが、報告ページを開けませんでした。", "Copied the report, but couldn't open the report page."));
     } else {
-      reportDone(tr("報告ページを開きました", "Opened the report page"));
+      reportDone(tr("報告ページを開きました。コピーした本文を貼り付けてください。", "The report page is open. Paste the report from the clipboard."));
     }
   });
 });

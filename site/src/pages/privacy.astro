@@ -22,18 +22,21 @@ import Base from "../layouts/Base.astro";
             <li>送信した情報の扱いは各サービスの規約に従います。</li>
           </ul>
         </li>
-        <li>Studio の AI 機能で選んだエージェントと通信するとき。
-          <ul>
-            <li><strong class="li-key">相談や依頼：</strong>選んだエージェントに、指示、対象の本文、話者や素材の名前、参照資料、添付ファイルなどが送信されます。依頼では作業コピー内のファイルも読めます。</li>
-            <li><strong class="li-key">定期実行：</strong>設定した条件で相談を送ります。</li>
-            <li><strong class="li-key">AI でテストプレイ：</strong>ページの本文、選択肢、指定した「2周目の前提知識」を送信します。「画面を見せる」がオンでエージェントが画像に対応している場合は、ゲームのスクリーンショットも送信します。</li>
-            <li><strong class="li-key">外部サービスを使うエージェントの扱い：</strong>送信内容の保存や利用には、そのサービスの規約とプライバシーポリシーが適用されます。</li>
-          </ul>
-        </li>
-        <li>ブラウザ版 Liminalia Studio で、次項に記載した外部通信が発生するとき。</li>
+        <li>Studio が<a href="#ai">利用者の選んだ AI エージェント</a>と通信するとき。</li>
+        <li><a href="#browser-studio">ブラウザ版の Liminalia Studio</a> が配信元などに接続するとき。</li>
       </ul>
 
-      <h2>ブラウザ版の Liminalia Studio</h2>
+      <h2 id="ai">AI 連携とプライバシー</h2>
+      <p>Liminalia Studio は、AI エージェントの利用状況に関するテレメトリーを収集しません。依頼文、AI の回答、シナリオ本文、利用回数などを Liminalia の開発者に自動送信しません。</p>
+      <p>選んだエージェントに送信する内容は、利用する機能によって異なります。</p>
+      <ul>
+        <li><strong class="li-key">相談や依頼：</strong>選んだエージェントに、指示、対象の本文、話者や素材の名前、参照資料、添付ファイルなどが送信されます。依頼を受けたエージェントは、作業コピー内のファイルも読み取れます。</li>
+        <li><strong class="li-key">定期実行：</strong>設定した条件で相談を送ります。</li>
+        <li><strong class="li-key">AI でテストプレイ：</strong>ページの本文、選択肢、指定した「2周目の前提知識」を送信します。「画面を見せる」がオンでエージェントが画像に対応している場合は、ゲームのスクリーンショットも送信します。</li>
+      </ul>
+      <p>エージェントが外部サービスを利用する場合、情報の収集、保存、利用には、そのサービスの規約とプライバシーポリシーが適用されます。</p>
+
+      <h2 id="browser-studio">ブラウザ版の Liminalia Studio</h2>
       <p>ブラウザ版の Liminalia Studio（<a href="https://liminalia-studio.skyta.dev">liminalia-studio.skyta.dev</a>）は、次のように情報を扱います。</p>
       <ul>
         <li>Cloudflare で配信しており、配信に伴うアクセスログ（IP アドレス、ブラウザの種類など）が Cloudflare に記録されます。アクセス解析は使っていません。</li>

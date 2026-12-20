@@ -1,6 +1,8 @@
 ---
 /** すべてのページの枠（ヘッダー、フッター、フォント、共有の情報、配色の切り替え）。 */
 import "../styles/site.css";
+import BrowserStudioLink from "../components/BrowserStudioLink.astro";
+import { RELEASES } from "../data/version";
 import { UI, splitLang, type Lang } from "../i18n/ui";
 import { alternateOf } from "../i18n/alternates";
 interface Props {
@@ -109,11 +111,15 @@ const FONT_CSS = "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:w
       <div class="head-in">
         <a class="brand" href={lang === "en" ? "/en/" : "/"} aria-label={t.brandLabel}><img class="logo-light" src="/brand/logo.svg" alt="Liminalia" width={stageHead ? "151" : "141"} height={stageHead ? "30" : "28"} /><img class="logo-dark" src="/brand/logo-dark.svg" alt="Liminalia" width={stageHead ? "151" : "141"} height={stageHead ? "30" : "28"} /></a>
         <nav class="site-nav" aria-label={t.navLabel}>
+          <BrowserStudioLink lang={lang} compact newTab={curPath.endsWith("/try/")} />
           {nav.map(([href, label]) => <a href={href} aria-current={navCurrent === href ? "page" : undefined}>{label}</a>)}
         </nav>
         <div class="head-tools">
           <a class="search-link" href={searchHref} aria-label={t.search} aria-current={current === searchHref ? "page" : undefined}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25" /><path d="M12.75 12.75 17 17" /></svg>
+          </a>
+          <a class="github-link" href={RELEASES} aria-label="GitHub" title="GitHub">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" /></svg>
           </a>
           <a class="lang-switch" href={altHref} hreflang={altLang} lang={altLang} title={t.switchLabel}>{t.switchTo}</a>
           <button type="button" class="theme-toggle" aria-label={t.theme.label(t.theme.auto)} title={t.theme.title} data-theme-toggle data-names={JSON.stringify({ auto: t.theme.auto, light: t.theme.light, dark: t.theme.dark })} data-label={t.theme.label("%s")}>
@@ -125,8 +131,10 @@ const FONT_CSS = "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:w
           <details class="nav-menu">
             <summary aria-label={t.menu}><svg class="icon-open" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" /></svg><svg class="icon-close" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg></summary>
             <nav aria-label={t.navLabel}>
+              <BrowserStudioLink lang={lang} compact newTab={curPath.endsWith("/try/")} />
               {nav.map(([href, label]) => <a href={href} aria-current={navCurrent === href ? "page" : undefined}>{label}</a>)}
               <a href={t.download[0]} aria-current={current === t.download[0] ? "page" : undefined}>{t.download[1]}</a>
+              <a class="menu-github" href={RELEASES}>GitHub</a>
               <a class="menu-lang" href={altHref} hreflang={altLang} lang={altLang}>{t.switchTo}</a>
             </nav>
           </details>
@@ -250,7 +258,7 @@ const FONT_CSS = "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:w
         document.addEventListener("click", (e) => { if (!menu.contains(e.target)) close(false); });
         menu.querySelector("nav").addEventListener("click", (e) => { if (e.target.closest("a")) close(false); });
         addEventListener("pageshow", () => close(false));
-        matchMedia("(min-width: 1140px)").addEventListener("change", (e) => { if (e.matches) close(false); });
+        matchMedia("(min-width: 1200px)").addEventListener("change", (e) => { if (e.matches) close(false); });
       })();
       // トップページのヘッダー: 冒頭では透明、舞台の上では暗いガラス、舞台を抜けたらページの配色に合わせたガラスに切り替える
       (() => {

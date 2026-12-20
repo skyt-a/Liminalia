@@ -22,7 +22,7 @@ export interface SaveLoadOptions {
   mode: "save" | "load";
   storage: Storage;
   /** セーブ実行コールバック。指定スロットへの保存に成功したら true を返す。 */
-  save(slot: number): boolean;
+  save(slot: number, expected: string | null): boolean | Promise<boolean>;
   /** ロード実行コールバック。指定スロットからプレイを再開する（画面のクローズは呼び出し側で行う）。 */
   load(slot: SlotId): void;
   /** ロード実行前に確認ダイアログを表示するか（ゲーム本編中は現在の未保存進行が失われるため true）。 */
@@ -63,7 +63,7 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
   let page: Page = initialPage();
   let busy = false;
   /** コピーまたは移動の対象先スロット選択モードの状態（選択中でなければ null）。 */
-  let picking: { from: number; move: boolean } | null = null;
+  let picking: { from: number; move: boolean; source: string | null } | null = null;
 
   function initialPage(): Page {
     const slot = isSave ? o.storage.lastSlot() : o.storage.latestSlot(slotCount, autoCount, quickCount);
@@ -112,6 +112,7 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
 
   /** 単一スロット分のテンプレート描画データとアクションハンドラを生成する。 */
   function card(slot: SlotId): TemplateItem {
+    const version = o.storage.slotVersion(slot);
     const record = o.storage.loadSlot(slot);
     const numbered = typeof slot === "number";
     const locked = !!record?.locked;
@@ -132,34 +133,39 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
       // チャプター名とプレイ時間（旧バージョンのセーブデータには存在しない場合がある）
       show: { sub: !!record && (!!record.chapter || record.playTime !== undefined), locked, tools: !!record && !picking },
       roles: {
-        pick: () => void (picking ? place(slot as number, record) : choose(slot, record)),
-        memo: numbered ? tool(() => editMemo(slot, record!)) : null,
+        pick: () => void (picking ? place(slot as number, record, version) : choose(slot, record, version)),
+        memo: numbered ? tool(() => editMemo(slot, record!, version)) : null,
         protect: numbered
-          ? tool(() => {
-              o.storage.updateSlot(slot, { locked: !locked });
-              render();
+          ? tool(async () => {
+              if (!record) return;
+              const next = { ...record };
+              if (locked) delete next.locked;
+              else next.locked = true;
+              await edit(slot, version, next);
             })
           : null,
         copy: numbered
           ? tool(() => {
-              picking = { from: slot, move: false };
+              picking = { from: slot, source: version, move: false };
               render();
             })
           : null,
         move: numbered
           ? tool(() => {
-              picking = { from: slot, move: true };
+              picking = { from: slot, source: version, move: true };
               render();
             })
           : null,
         delete: tool(async () => {
           busy = true;
-          const ok = await o.ask(TEXT.confirm.delete(slotName(slot)), "delete");
-          busy = false;
-          if (!ok) return;
-          o.storage.deleteSlot(slot);
-          o.notify(TEXT.toast.deleted);
-          render();
+          try {
+            if (!(await o.ask(TEXT.confirm.delete(slotName(slot)), "delete"))) return;
+            const removed = await o.storage.commitSlot(slot, version, null, "delete");
+            o.notify(removed ? TEXT.toast.deleted : TEXT.toast.saveFailed);
+            render();
+          } finally {
+            busy = false;
+          }
         }),
       },
       // コピー・移動先選択中は、移動元自身とロック保護中スロット以外のすべての番号スロット（空きスロットを含む）を選択可能にする
@@ -203,8 +209,19 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
     mark();
   }
 
+  async function edit(slot: SlotId, version: string | null, next: SlotRecord): Promise<void> {
+    if (busy) return;
+    busy = true;
+    try {
+      if (!(await o.storage.commitSlot(slot, version, next, "edit"))) o.notify(TEXT.toast.saveFailed);
+      render();
+    } finally {
+      busy = false;
+    }
+  }
+
   /** スロットのメモ編集欄をインライン表示する（Enter で保存、Esc でキャンセル）。 */
-  function editMemo(slot: number, record: SlotRecord): void {
+  function editMemo(slot: number, record: SlotRecord, version: string | null): void {
     const row = view.items("slots")[ids.indexOf(slot)];
     if (!row) return;
     const made = templates.render("saveload", "memo", { fields: { memo: record.memo ?? "", placeholder: T.memoPlaceholder, label: T.memo } }).el;
@@ -216,8 +233,10 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
     const finish = (save: boolean) => {
       if (done) return;
       done = true;
-      if (save) o.storage.updateSlot(slot, { memo: input.value.trim() });
-      render();
+      if (!save) return render();
+      const next: SlotRecord = { ...record, memo: input.value.trim() };
+      if (!next.memo) delete next.memo;
+      void edit(slot, version, next);
     };
     input.addEventListener("keydown", (e) => {
       // 確定時にスロット一覧を再描画して該当スロットへフォーカスを戻すため、同じ Enter キーでスロット決定が発火しないよう preventDefault する
@@ -233,13 +252,13 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
   }
 
   /** コピー・移動先スロットが選択された際の処理。保存済みスロットへの上書き時は確認ダイアログを表示する。 */
-  async function place(to: number, record: SlotRecord | null): Promise<void> {
+  async function place(to: number, record: SlotRecord | null, version: string | null): Promise<void> {
     if (!picking || busy) return;
-    const { from, move } = picking;
+    const { from, move, source } = picking;
     busy = true;
     try {
       if (record && !(await o.ask(TEXT.confirm.overwrite(slotName(to)), "overwrite"))) return;
-      const r = o.storage.copySlot(from, to, move);
+      const r = await o.storage.copySlot(from, to, move, source, version);
       o.notify(r === "ok" ? (move ? TEXT.toast.moved : TEXT.toast.copied) : r === "locked" ? TEXT.toast.lockedSlot : TEXT.toast.saveFailed);
       picking = null;
       render();
@@ -248,7 +267,7 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
     }
   }
 
-  async function choose(slot: SlotId, record: SlotRecord | null): Promise<void> {
+  async function choose(slot: SlotId, record: SlotRecord | null, version: string | null): Promise<void> {
     if (busy) return;
     busy = true;
     try {
@@ -259,7 +278,7 @@ export function createSaveLoad(templates: ScreenTemplates, o: SaveLoadOptions): 
           return;
         }
         if (record && !(await o.ask(TEXT.confirm.overwrite(slotName(slot)), "overwrite"))) return;
-        o.notify(o.save(slot) ? TEXT.toast.saved : TEXT.toast.saveFailed);
+        o.notify((await o.save(slot, version)) ? TEXT.toast.saved : TEXT.toast.saveFailed);
         render();
         return;
       }

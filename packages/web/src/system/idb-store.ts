@@ -1,3 +1,4 @@
+import { SaveCache } from "./save-cache.ts";
 import type { KeyValueStore } from "./storage.ts";
 
 /**
@@ -23,7 +24,7 @@ export interface IndexedStore extends KeyValueStore {
   readonly length: number;
   key(index: number): string | null;
   /** 現在保留中の全書き込みが IndexedDB へ反映されるまで待機する（書き込み失敗分は JOURNAL に退避される）。 */
-  flush(): Promise<void>;
+  flush(): Promise<boolean>;
   /** 容量不足等で IndexedDB への書き込みに失敗した際に呼ばれるコールバック。 */
   onError: ((error: unknown) => void) | null;
 }
@@ -77,7 +78,7 @@ export async function openIndexedStore(prefixes: readonly string[], env: Indexed
     // IndexedDB をオープンできない環境では null を返す（呼び出し側が localStorage へフォールバック）
     return null;
   }
-  const map = new Map<string, string>();
+  const map = new SaveCache();
   const ours = (k: string) => prefixes.some((p) => k.startsWith(p));
   try {
     const tx = db.transaction(DB_STORE, "readonly");
@@ -113,6 +114,7 @@ export async function openIndexedStore(prefixes: readonly string[], env: Indexed
   } catch {
     // localStorage の読み取りや JSON パースに失敗した場合は移行をスキップする
   }
+  const failed = new Map<string, string | null>();
   if (incoming.size > 0) {
     try {
       const tx = db.transaction(DB_STORE, "readwrite");
@@ -127,10 +129,11 @@ export async function openIndexedStore(prefixes: readonly string[], env: Indexed
         else map.set(k, v);
       }
       for (const k of legacy) ls?.removeItem(k);
-      dropJournal(ls, ours);
+      dropJournal(ls, incoming);
     } catch (e) {
       // IndexedDB への移行書き込みに失敗した場合は localStorage 側に残して次回起動時に再試行し、今回のメモリキャッシュには反映する
       console.warn("前のセーブを IndexedDB へ移せません", e);
+      for (const [k, v] of incoming) failed.set(k, v);
       for (const [k, v] of incoming) {
         if (v === null) map.delete(k);
         else map.set(k, v);
@@ -143,37 +146,47 @@ export async function openIndexedStore(prefixes: readonly string[], env: Indexed
   /** 現在 IndexedDB へ書き込み実行中のエントリ。 */
   const writing = new Map<string, string | null>();
   let scheduled: Promise<void> | null = null;
-  let journaled = false;
+  // 失敗した値は次の書き込み・明示 flush でだけ再試行する。エラー時に無限ループさせない。
+  let journaled = new Map(failed);
   let asked = false;
 
-  const unsaved = () => new Map([...writing, ...pending]);
+  const unsaved = () => new Map([...failed, ...writing, ...pending]);
   /** 未完了の書き込みエントリを localStorage の JOURNAL に退避する（未完了分が空なら JOURNAL キーを削除）。 */
   const writeJournal = () => {
     if (!ls) return;
     const rest = unsaved();
     try {
       // 別プロジェクトの未反映ジャーナルエントリは維持する
-      const others = Object.fromEntries(Object.entries((JSON.parse(ls.getItem(JOURNAL) ?? "null") as Record<string, string | null> | null) ?? {}).filter(([k]) => !ours(k)));
+      const others = Object.fromEntries(Object.entries((JSON.parse(ls.getItem(JOURNAL) ?? "null") as Record<string, string | null> | null) ?? {}).filter(([k, v]) => journaled.get(k) !== v));
       const all = { ...others, ...Object.fromEntries(rest) };
       if (Object.keys(all).length === 0) ls.removeItem(JOURNAL);
       else ls.setItem(JOURNAL, JSON.stringify(all));
-      journaled = rest.size > 0;
+      journaled = rest;
     } catch {
       // localStorage 容量超過等でジャーナル退避に失敗した場合は無視する（IndexedDB 側への書き込みは進行中）
     }
   };
 
+  const askPersist = (key: string) => {
+    if (asked || !key.includes(":slot:")) return;
+    asked = true;
+    // 永続化の許可がなくても IndexedDB へのセーブは可能。
+    void env.persist?.()?.catch?.(() => undefined);
+  };
+  const publish = (key: string, value: string | null) => {
+    try {
+      env.channel?.post({ key, value });
+    } catch {
+      // 他タブへの通知が使えなくても永続化の成否は変わらない。
+    }
+  };
   const store: IndexedStore = {
     onError: null,
     getItem: (k) => map.get(k) ?? null,
     setItem: (k, v) => {
       map.set(k, v);
       queue(k, v);
-      if (!asked && k.includes(":slot:")) {
-        asked = true;
-        // ストレージ永続化リクエストはベストエフォートで行う（拒否されても通常のセーブ保存は可能）
-        void env.persist?.()?.catch?.(() => undefined);
-      }
+      askPersist(k);
     },
     removeItem: (k) => {
       if (!map.has(k)) return;
@@ -183,22 +196,64 @@ export async function openIndexedStore(prefixes: readonly string[], env: Indexed
     get length() {
       return map.size;
     },
-    key: (i) => [...map.keys()][i] ?? null,
+    key: (i) => map.key(i),
     flush: async () => {
+      if (!scheduled && failed.size) scheduled = Promise.resolve().then(write);
       while (scheduled) await scheduled;
+      return !failed.size;
+    },
+    // 確認画面を開いた後にほかのタブで保存・保護されていないか、書き込みと同一のトランザクションで確認する。
+    async commit(expected, changes) {
+      if (!(await store.flush()) || pending.size || writing.size) return false;
+      const tx = db.transaction(DB_STORE, "readwrite");
+      const finished = done(tx);
+      const os = tx.objectStore(DB_STORE);
+      const keys = Object.keys(expected);
+      try {
+        const values = await Promise.all(keys.map((key) => request<string | undefined>(os.get(key))));
+        if (keys.some((key, i) => (values[i] ?? null) !== expected[key])) {
+          keys.forEach((key, i) => {
+            if (!pending.has(key) && !writing.has(key)) map.apply(key, values[i] ?? null);
+          });
+          await finished;
+          return false;
+        }
+        for (const [key, value] of Object.entries(changes)) {
+          if (value === null) os.delete(key);
+          else os.put(value, key);
+        }
+        await finished;
+      } catch (e) {
+        // put が同期的に失敗した場合も先行した変更を確定させない。
+        try {
+          tx.abort();
+        } catch {
+          // IndexedDB が既に取り消した場合。
+        }
+        // 取り消したトランザクションの完了を待ち、元の例外を通知する。
+        await finished.catch(() => undefined);
+        store.onError?.(e);
+        return false;
+      }
+      for (const [key, value] of Object.entries(changes)) {
+        if (!pending.has(key) && !writing.has(key)) map.apply(key, value);
+        publish(key, value);
+        if (value !== null) askPersist(key);
+      }
+      return true;
     },
   };
 
   const queue = (k: string, v: string | null) => {
     pending.set(k, v);
-    env.channel?.post({ key: k, value: v });
     if (env.hidden?.()) writeJournal();
     scheduled ??= Promise.resolve().then(write);
   };
 
   /** 保留中の更新を単一の IndexedDB トランザクションでまとめて書き込む。書き込み中に追加された更新があれば完了後に続けて処理する。 */
   const write = async (): Promise<void> => {
-    const batch = new Map(pending);
+    const batch = new Map([...failed, ...pending]);
+    failed.clear();
     pending.clear();
     for (const [k, v] of batch) writing.set(k, v);
     try {
@@ -209,27 +264,38 @@ export async function openIndexedStore(prefixes: readonly string[], env: Indexed
         else os.put(v, k);
       }
       await done(tx);
-      for (const [k, v] of batch) if (writing.get(k) === v) writing.delete(k);
+      for (const [k, v] of batch) {
+        writing.delete(k);
+        publish(k, v);
+      }
+      try {
+        for (const k of legacy) {
+          if (batch.has(k) && ls?.getItem(k) === incoming.get(k)) ls?.removeItem(k);
+        }
+      } catch (e) {
+        console.warn("旧形式のセーブを整理できません", e);
+      }
     } catch (e) {
       // 書き込み失敗時は未反映分を JOURNAL に退避し、エラーコールバックへ通知する
       console.warn("セーブを書き込めません", e);
-      writeJournal();
-      for (const k of batch.keys()) writing.delete(k);
+      for (const [k, v] of batch) failed.set(k, v);
+      writing.clear();
       store.onError?.(e);
     }
-    if (journaled) writeJournal();
+    if (failed.size || journaled.size) writeJournal();
     if (pending.size > 0) return write();
     scheduled = null;
   };
 
   env.onLeave?.(() => {
-    if (pending.size > 0 || writing.size > 0) writeJournal();
+    if (failed.size || pending.size || writing.size) writeJournal();
   });
   if (env.channel) {
     // 別タブで行われた更新をメモリキャッシュへ反映する（IndexedDB への書き込み自体は送信元タブが行う）
     env.channel.listen((message) => {
       const m = message as { key?: unknown; value?: unknown } | null;
       if (!m || typeof m.key !== "string" || !ours(m.key)) return;
+      if (pending.has(m.key) || writing.has(m.key) || failed.has(m.key)) return;
       if (typeof m.value === "string") map.set(m.key, m.value);
       else if (m.value === null) map.delete(m.key);
     });
@@ -237,17 +303,16 @@ export async function openIndexedStore(prefixes: readonly string[], env: Indexed
   return store;
 }
 
-function dropJournal(ls: IndexedStoreEnv["localStorage"], ours: (k: string) => boolean): void {
+function dropJournal(ls: IndexedStoreEnv["localStorage"], incoming: ReadonlyMap<string, string | null>): void {
   if (!ls) return;
   try {
     const journal = JSON.parse(ls.getItem(JOURNAL) ?? "null") as Record<string, string | null> | null;
     if (!journal) return;
-    const rest = Object.fromEntries(Object.entries(journal).filter(([k]) => !ours(k)));
+    const rest = Object.fromEntries(Object.entries(journal).filter(([k, v]) => incoming.get(k) !== v));
     if (Object.keys(rest).length === 0) ls.removeItem(JOURNAL);
     else ls.setItem(JOURNAL, JSON.stringify(rest));
   } catch {
-    // ジャーナル JSON が破損している場合はジャーナルキーごと削除する（IndexedDB 側の確定済みデータは維持される）
-    ls.removeItem(JOURNAL);
+    // 他タブや別プロジェクトの未反映分を消さない。
   }
 }
 

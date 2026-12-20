@@ -5,6 +5,7 @@
 .page.try-page { padding-top: clamp(36px, 4vw, 52px); }
 .try-head { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 40px; }
 .try-head > * { flex: 1 1 420px; }
+.try-head-title { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .try-intro { color: var(--sub); font-size: 15px; line-height: 1.8; }
 .try { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 20px; align-items: start; margin-top: 24px; }
 

@@ -116,14 +116,15 @@ describe.skipIf(!e2e)("作品のテンプレートで差し替えたセーブと
       await p.keyboard.press("Enter");
       await p.waitForFunction(() => window.__liminalia!.system.slot!(0).empty === false);
       const first = p.locator(".my-slot").first();
-      expect(await first.evaluate((e) => [e.hasAttribute("data-lm-empty"), e.querySelector(".my-text")!.textContent]), name).toEqual([false, "一つ目のページ。"]);
+      await expect.poll(() => first.evaluate((e) => [e.hasAttribute("data-lm-empty"), e.querySelector(".my-text")!.textContent]), { message: name }).toEqual([false, "一つ目のページ。"]);
       await waitFocus(p, ".my-slot");
       expect(await focusedLabel(p), name).toContain("No.01");
       // スロットを保護すると data-lm-protected が付与されてカスタム CSS が適用され、ボタン文言が「保護を外す」に変わる
       await first.locator(".my-protect").click();
-      expect(await first.evaluate((e) => [e.hasAttribute("data-lm-protected"), getComputedStyle(e.querySelector(".my-pick")!).color, e.querySelector(".my-protect")!.textContent]), name).toEqual([true, "rgb(255, 0, 0)", "保護を外す"]);
+      await expect.poll(() => first.evaluate((e) => [e.hasAttribute("data-lm-protected"), getComputedStyle(e.querySelector(".my-pick")!).color, e.querySelector(".my-protect")!.textContent]), { message: name }).toEqual([true, "rgb(255, 0, 0)", "保護を外す"]);
       expect(await first.locator(".my-delete").isDisabled(), name).toBe(true);
       await first.locator(".my-protect").click();
+      await expect.poll(() => first.getAttribute("data-lm-protected"), { message: name }).toBeNull();
       // 保存済みスロットを選択した場合は上書き確認ダイアログが表示される
       await first.locator(".my-pick").click();
       await waitScreen(p, "confirm");
@@ -137,7 +138,7 @@ describe.skipIf(!e2e)("作品のテンプレートで差し替えたセーブと
       await p.keyboard.press("Enter");
       await waitScreen(p, "save");
       await p.waitForFunction(() => window.__liminalia!.system.slot!(0).empty === true);
-      expect(await p.locator(".my-slot").first().getAttribute("data-lm-empty"), name).toBe("");
+      await expect.poll(() => first.getAttribute("data-lm-empty"), { message: name }).toBe("");
       await p.keyboard.press("Escape");
       await waitScreen(p, null);
       await p.close();

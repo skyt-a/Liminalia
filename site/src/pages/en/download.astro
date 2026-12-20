@@ -1,5 +1,6 @@
 ---
 /** ダウンロードの英語版（日本語版 pages/download.astro と同じ構成と見た目）。 */
+import BrowserStudioLink from "../../components/BrowserStudioLink.astro";
 import Base from "../../layouts/Base.astro";
 import { setupPrompt } from "../../data/setup";
 import { RELEASES, studioDownload, studioVersion } from "../../data/version";
@@ -10,6 +11,31 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
     <h1 class="page-title">Download</h1>
     <p class="lead">The Liminalia Studio beta is free to use. Please review the <a href="/en/license/">license and terms</a> before downloading.</p>
 
+    <section class="dl-card web-box" aria-labelledby="web-title">
+      <div class="web-row">
+        <h2 id="web-title" class="dl-card-title">Use without installing</h2>
+        <BrowserStudioLink lang="en" primary />
+      </div>
+      <details class="web-details">
+        <summary>Browser requirements and limitations</summary>
+        <div class="web-details-body">
+          <p>Open a local project folder directly in Chrome or Edge on desktop, edit scripts, and export for browsers. Project files never leave your computer.</p>
+          <ul class="limits">
+            <li>Opening local folders requires desktop Chrome or Edge (smartphones, Safari, and Firefox are not supported).</li>
+            <li>Exports browser ZIPs only. Use the desktop app or <code>lim</code> for the following:
+              <ul>
+                <li>Mac, Windows, and mobile builds</li>
+                <li>Projects using encryption, asset compression, add-on packs, or custom screen JavaScript</li>
+              </ul>
+            </li>
+            <li>Working with AI, AI test play, adding official plugins, phone connection, and LAN test play are desktop-only features.</li>
+            <li>Project plugins run only after you grant permission.</li>
+          </ul>
+          <p class="web-more">For details, see <a href="/en/docs/studio/#browser-mobile">Open a folder in a PC browser</a>.</p>
+        </div>
+      </details>
+    </section>
+
     <div class="dl-firstview">
       <section class="dl-card" aria-labelledby="get-title">
         <h2 id="get-title" class="dl-card-title">Install the desktop app</h2>
@@ -19,31 +45,6 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
           <a class="btn" data-platform="windows-x64" href={studioDownload("windows-x64-Setup.exe")}>Windows</a>
         </p>
         <p class="note">Version {studioVersion} (beta). Zip archives and previous versions are on the <a href={`${RELEASES}/releases`}>releases page</a>. The Mac beta isn't notarized and the Windows beta isn't signed; if a warning appears, see <a href="#open-title">first launch instructions</a>.</p>
-
-        <div class="web-box">
-          <div class="web-row">
-            <h3 class="web-title">Use without installing</h3>
-            <a class="btn soft web-btn" href="https://liminalia-studio.skyta.dev/app/">Open browser version</a>
-          </div>
-          <details class="web-details">
-            <summary>Browser requirements and limitations</summary>
-            <div class="web-details-body">
-              <p>Open a local project folder directly in Chrome or Edge on desktop, edit scripts, and export for browsers. Project files never leave your computer.</p>
-              <ul class="limits">
-                <li>Opening local folders requires desktop Chrome or Edge (smartphones, Safari, and Firefox are not supported).</li>
-                <li>Exports browser ZIPs only. Use the desktop app or <code>lim</code> for the following:
-                  <ul>
-                    <li>Mac, Windows, and mobile builds</li>
-                    <li>Projects using encryption, asset compression, add-on packs, or custom screen JavaScript</li>
-                  </ul>
-                </li>
-                <li>Working with AI, AI test play, adding official plugins, phone connection, and LAN test play are desktop-only features.</li>
-                <li>Project plugins run only after you grant permission.</li>
-              </ul>
-              <p class="web-more">For details, see <a href="/en/docs/studio/#browser-mobile">Open a folder in a PC browser</a>.</p>
-            </div>
-          </details>
-        </div>
       </section>
 
       <section class="dl-card ai-setup" id="ai-setup" aria-labelledby="ai-title">
@@ -209,26 +210,13 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
     line-height: 1.7;
   }
 
-  .web-box {
-    margin-top: 22px;
-    padding-top: 18px;
-    border-top: var(--line) solid var(--hair);
-  }
+  .web-box { margin-top: 24px; }
   .web-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px 16px;
-  }
-  .web-title {
-    font-size: 16px;
-    font-weight: 700;
-  }
-  .web-btn {
-    height: 40px;
-    padding: 0 18px;
-    font-size: 14px;
   }
   .web-details {
     margin-top: 12px;

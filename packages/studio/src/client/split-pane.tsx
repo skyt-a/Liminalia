@@ -33,6 +33,7 @@ export interface SplitHost {
   /** ファイル保存完了時の通知（保存 API が全体チェック結果を含む場合は check も渡す）。 */
   saved(file: FileText, diagnostics: Diagnostic[], check?: CheckResult): void;
   /** 未保存変更のローカルバックアップを更新する（../sync.ts の SyncHost.backup と同等）。 */
+  backupBeforeWrite?: boolean;
   backup?(file: string, text: string | null, baseHash: string): void;
   /** 保存エラー発生・解消時の通知（成功時は null）。 */
   failure?(error: unknown): void;
@@ -243,6 +244,7 @@ export class SplitPane {
       },
       resolve: (result) => this.host.resolve(file, result),
       busy: () => this.editor.busy,
+      backupBeforeWrite: !!this.host.backupBeforeWrite,
       backup: (text, baseHash) => this.host.backup?.(file, text, baseHash),
       failure: (e) => this.host.failure?.(e),
     });

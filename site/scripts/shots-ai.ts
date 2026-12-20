@@ -29,7 +29,7 @@ writeFileSync(
   join(work, "agents.json"),
   JSON.stringify({
     agents: [
-      { id: "local:gemini", name: "Gemini CLI", protocol: "acp", command: process.execPath, args: [fake, LANG] },
+      { id: "local:antigravity", name: "Antigravity CLI", protocol: "acp", command: process.execPath, args: [fake, LANG] },
       { id: "local:qwen", name: "Qwen Code", protocol: "acp", command: process.execPath, args: [fake, LANG] },
     ],
   }),
@@ -50,7 +50,7 @@ const TO = lineOf(EN ? `Shiori "Would you like` : "栞「よかったら");
 
 const s = await Studio.launch(dir, PORT, LANG);
 const page = s.page;
-const t = (ja: string, key?: string) => s.t(ja, key);
+page.setDefaultTimeout(90_000);
 /** ブラウザ内の CodeMirror EditorView から行選択操作に必要な最小限の型。 */
 interface View {
   state: { doc: { line(n: number): { from: number; to: number } } };
@@ -65,7 +65,7 @@ try {
   /** エージェント選択ポップオーバーを開き、指定した id のエージェントのみを選択状態にする。 */
   const pickAgent = async (scope: string, id: string) => {
     await page.locator(`${scope} .agents-agent-chip`).first().click();
-    for (const other of ["local:gemini", "local:qwen"]) {
+    for (const other of ["local:antigravity", "local:qwen"]) {
       const cb = page.locator(`.agent-row[data-agent="${other}"] .agents-cb`).first();
       if ((await cb.isChecked()) !== (other === id)) await cb.click();
     }
@@ -94,17 +94,16 @@ try {
   await selectLines();
   await s.ai(true);
   await page.locator(`${dock} .agents-prompt`).waitFor({ timeout: 10_000 });
-  await pickAgent(dock, "local:gemini");
-  await page.locator(`${dock} .agents-kind button`, { hasText: t("相談", "agents.consulting.kindConsult") }).first().click();
+  await pickAgent(dock, "local:antigravity");
   await page.locator(`${dock} .agents-prompt`).fill(EN ? "Suggest one more line for Shiori." : "栞のひと言を、もう一つだけ。");
   await rest();
   await s.shot("s-ai-pane", { full: true });
 
   // 2. タスク依頼を実行し、AI ペインの承認カード・エディタ上のインライン差分・上部のレビューバーが揃った状態を撮影する
-  await page.locator(`${dock} .agents-kind button`, { hasText: t("依頼", "agents.consulting.kindTask") }).first().click();
   await pickAgent(dock, "local:qwen");
   await page.locator(`${dock} .agents-prompt`).fill(EN ? "Make the opening a rainy afternoon." : "冒頭を、雨の日の放課後にして。");
   await page.locator(`${dock} .agents-send`).click();
+  await page.locator("dialog.confirm-dialog[open] button.primary").click({ timeout: 10000 });
   // ファイル書き込みの承認を許可する（モックエージェントは書き込み前に権限確認を要求する）
   const allow = page.locator(".agent-approval button.primary, .agents-rc-allow").first();
   const bar = page.locator(".review-bar").first();
@@ -142,8 +141,8 @@ try {
   await selectLines();
   await page.keyboard.press("Meta+Alt+KeyA");
   await page.locator(".blk-ask").first().waitFor({ timeout: 10_000 });
-  await pickAgent(".blk-ask", "local:gemini");
-  await page.locator(".blk-ask .agents-op", { hasText: t("続きを提案") }).click();
+  await pickAgent(".blk-ask", "local:antigravity");
+  await page.locator('.blk-ask .agents-op[data-action="continue"]').click();
   const answer = page.locator('.cm-draft-hunk[data-hunk^="consult:"]').first();
   await answer.waitFor({ timeout: 60_000 });
   await page.waitForTimeout(1200);

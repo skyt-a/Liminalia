@@ -13,6 +13,7 @@ import { unusedVideoOutput } from "../shared/video-output.ts";
 import { releaseInfo } from "../shared/release.ts";
 import { ask } from "./dialogs.ts";
 import { exportGame, patchGame, recordVideo, type ExportResult } from "./engine.ts";
+import { flushForRun } from "./flush-studio.ts";
 import { log } from "./log.ts";
 import { paths } from "./paths.ts";
 import { playtestBuild, playtestLines, playtestPassed } from "./playtest.ts";
@@ -372,18 +373,13 @@ async function runJob(session: ExportSession, kind: ExportJobKind, job: { done: 
   return result;
 }
 
-/**
- * エクスポート開始前に Studio ウィンドウの未保存データをディスクへ保存（flush）させる。
- * 競合等で保存できなかった場合は進捗ログおよびアプリログに警告を出力し、ディスク上の既存ファイルのまま続行する。
- */
+/** エクスポート・パッチ・録画では、保存完了を確認できない場合は既存ファイルで続行しない。 */
 async function flushStudio(session: ExportSession): Promise<boolean> {
-  const { entry } = session;
-  if (!entry.url || entry.win.isDestroyed()) return true;
-  return await entry.win.webContents.executeJavaScript("window.__liminaliaStudio?.flush?.()", true).then(() => true).catch((e: unknown) => {
-    log("アプリ", `保存待ちを済ませられませんでした: ${e instanceof Error ? e.message : String(e)}`);
-    send(session, { type: "line", text: tr("未保存の変更を保存できませんでした", "Could not save unsaved changes") });
-    return false;
-  });
+  const result = await flushForRun(session.entry);
+  if (result.kind === "ok") return true;
+  log("アプリ", `保存待ちを済ませられませんでした: ${result.kind === "failed" ? result.message : result.kind}`);
+  send(session, { type: "line", text: tr("変更の保存を確認できませんでした", "Could not confirm changes were saved") });
+  return false;
 }
 
 async function start(session: ExportSession, chosen: ExportTargetId[], steam?: string, edition?: string, feedback = false): Promise<void> {
@@ -402,7 +398,10 @@ async function start(session: ExportSession, chosen: ExportTargetId[], steam?: s
   let started = false;
   session.running = { cancel: () => { canceled = true; } };
   try {
-    await flushStudio(session);
+    if (!await flushStudio(session)) {
+      send(session, { type: "done", kind: "export", ok: false, outputs: [], message: tr("変更の保存を確認できなかったため書き出しを中止しました", "Export stopped because saving could not be confirmed") });
+      return;
+    }
     if (canceled) {
       send(session, { type: "done", kind: "export", ok: false, outputs: [] });
       return;
@@ -486,7 +485,10 @@ async function patch(session: ExportSession, force: boolean): Promise<void> {
       send(session, { type: "done", kind: "patch", ok: false, outputs: [], message: refused });
       return;
     }
-    await flushStudio(session);
+    if (!await flushStudio(session)) {
+      send(session, { type: "done", kind: "patch", ok: false, outputs: [], message: tr("変更の保存を確認できなかったためパッチの作成を中止しました", "Patch creation stopped because saving could not be confirmed") });
+      return;
+    }
     if (canceled) {
       send(session, { type: "done", kind: "patch", ok: false, outputs: [] });
       return;

@@ -1,7 +1,7 @@
 /**
  * UI テーマ一覧のサンプルスクリーンショット撮影スクリプト（How-to「ゲーム全体の見た目をテーマで変える」用、出力名は theme-*）。
  * - game: デフォルトテンプレート（templates/default）からテーマごとに新規プロジェクトを作成してテーマを適用し（applyUiTheme / copyUiThemeAssets）、
- *   本編テキスト画面とセーブ画面を撮影する。縦画面専用のチャットテーマは 720×1280 のプロジェクトとして撮影する。
+ *   本編テキスト画面とセーブ画面、トップページのテーマ切り替えで使うコンフィグ画面を撮影する。縦画面専用のチャットテーマは 720×1280 のプロジェクトとして撮影する。
  * - studio: Studio の「ゲーム設定」からテーマを選択・適用・保存する手順を撮影する。
  *
  *   npx tsx site/scripts/theme-shots.ts [game|studio|all] [テーマID ...] [--lang en]   （省略時は all・全テーマ）
@@ -115,6 +115,13 @@ async function gameShots(only: string[]): Promise<void> {
         });
         await page.waitForTimeout(1500);
         await snap(page, `theme-${theme.id}-save`);
+        if (["washi", "future", "pastel"].includes(theme.id)) {
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(800);
+          await page.evaluate(() => void window.__liminalia!.system.openScreenByName?.("config"));
+          await page.waitForTimeout(1500);
+          await snap(page, `theme-${theme.id}-config`);
+        }
         await page.close();
       } finally {
         await server.close();

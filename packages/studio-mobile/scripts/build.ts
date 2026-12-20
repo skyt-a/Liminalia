@@ -3,8 +3,9 @@
  *   npx tsx packages/studio-mobile/scripts/build.ts
  * Studio とプレイヤーは import.meta.hot 経由で開発サーバー機能を利用するため、src/hot.ts の BroadcastChannel 実装に差し替える。
  */
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from "@zip.js/zip.js";
 import { createHash } from "node:crypto";
-import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { build as esbuild } from "esbuild";
 import { build as vite, type Plugin } from "vite";
@@ -124,6 +125,7 @@ const casterPlugin: Plugin = {
 await vite({
   root,
   configFile: false,
+  define: { "import.meta.env.VITE_LIMINALIA_DEFAULT_MUTED": JSON.stringify("1") },
   logLevel: "warn",
   publicDir: join(root, "public"),
   // ページごとの CSP 埋め込み（scripts/page-csp.ts）と、THIRD-PARTY-NOTICES.txt 用のサードパーティ製パッケージ収集
@@ -146,6 +148,14 @@ await buildExportPlayer(dist, [noticeInputsPlugin(noticeInputs)]);
 copyRecorded(noticeInputs, join(root, "../../node_modules/esbuild-wasm/esbuild.wasm"), join(dist, "esbuild.wasm"));
 // プロジェクト未作成時のエントリ画面背景として、デフォルトテンプレートの背景画像をコピーする
 copyFileSync(join(root, "../../templates/default/assets/backgrounds/hill_dusk.webp"), join(dist, "sample-hero.webp"));
+// サンプルを開くときだけ取得する。両言語で同じ素材は一度だけ配る。
+for (const [target, source, paths] of [
+  ["shared", "default", ["assets", "icon.png"]],
+  ["sample-ja", "default", ["liminalia.json", "cast.json", "scenario", "tests", "素材について.txt"]],
+  ["sample-en", "default-en", ["liminalia.json", "cast.json", "scenario", "tests", "SAMPLE-ASSETS.txt"]],
+] as const) {
+  for (const path of paths) cpSync(join(root, "../../templates", source, path), join(dist, "template", target, path), { recursive: true });
+}
 
 // 先に Service Worker を仮バンドルして依存パッケージを収集する（プリキャッシュ一覧はまだ空。後段で一覧を確定させてから再バンドルする）
 const swInputs = (await esbuild({ ...swBuildOptions("", []), write: false, metafile: true })).metafile!.inputs;
@@ -160,6 +170,18 @@ const htmlProblems = distHtmlProblems(dist);
 if (htmlProblems.length > 0) throw new Error(`ページの CSP が足りません:\n${htmlProblems.join("\n")}`);
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
+// ブラウザで開くひな形と同じファイルだけを ZIP にする。編集したファイルや Studio 用の状態は含めない。
+for (const lang of ["ja", "en"]) {
+  const zip = new ZipWriter(new Uint8ArrayWriter(), { level: 0, useWebWorkers: false });
+  for (const part of ["shared", `sample-${lang}`]) {
+    const dir = join(dist, "template", part);
+    for (const file of walk(dir).sort()) {
+      const path = relative(dir, file).replaceAll("\\", "/");
+      await zip.add(path, new Uint8ArrayReader(readFileSync(file)), { lastModDate: new Date(2020, 0, 1), extendedTimestamp: false });
+    }
+  }
+  writeFileSync(join(dist, "template", `liminalia-sample-${lang}.zip`), await zip.close());
+}
 // オフラインでも起動できるよう、ページと静的アセットをプリキャッシュ対象として列挙する
 const files = walk(dist).map((f) => `/${relative(dist, f)}`);
 // フォントはファイル数が多いため使用分のみ Service Worker がオンデマンドでキャッシュし、テンプレートは新規作成時に取得する。配信されない _headers は除外する
@@ -170,8 +192,14 @@ const pinned = Object.fromEntries(pages.filter((name) => name === "/app/" || nam
   .map((name) => [name, readFileSync(join(dist, name === "/app/" ? "/app/index.html" : name), "utf8")]));
 // 配信アセットの SHA-256 マップ。Cache Storage は同意済みプラグインから書き換えられ得るため、Service Worker が応答前に整合性を検証する（src/sw/integrity.ts）
 const hashes = fileHashes(files, (f) => readFileSync(join(dist, f)), Object.keys(pinned));
+// 初回は小さなチャンクをまとめて取得する。大きなファイルは JSON の展開時に複製しない。
+// 一括取得用の JSON 自体はキャッシュせず、展開後に通常と同じファイル単位で検証、保存する。
+const startupFiles = pages.filter((name) => /\.(?:js|css)$/.test(name) && hashes[name] && statSync(join(dist, name)).size <= 128 * 1024);
+writeFileSync(join(dist, "startup.json"), JSON.stringify(Object.fromEntries(
+  startupFiles.map((name) => [name, readFileSync(join(dist, name), "utf8")]),
+)));
 const marker = "__liminalia_mobile_build_marker__";
-const worker = (await esbuild({ ...swBuildOptions(marker, pages, pinned, hashes), write: false })).outputFiles![0]!.text;
+const worker = (await esbuild({ ...swBuildOptions(marker, pages, pinned, hashes, startupFiles), write: false })).outputFiles![0]!.text;
 if (!worker.includes(marker)) throw new Error("Studio worker build marker missing");
 const build = createHash("sha256");
 for (const f of files.sort()) build.update(f).update(readFileSync(join(dist, f)));

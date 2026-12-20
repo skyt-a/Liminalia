@@ -25,7 +25,7 @@ export interface LoadedPlugins {
   css: boolean;
 }
 export interface SaveProblem { kind: "quota" | "device" | "folder"; message: string; }
-export interface SessionInfo { folder: string | null; waitingFolder: string | null; skippedPlugins: string[]; }
+export interface SessionInfo { sample: boolean; folder: string | null; waitingFolder: string | null; skippedPlugins: string[]; }
 
 export interface PluginEntries {
   /** プロジェクトの liminalia.json に記述されたプラグイン指定子。 */

@@ -3,6 +3,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dialog, ipcMain, Notification, shell, type IpcMainInvokeEvent } from "electron";
 import type { STUDIO_DESKTOP_CHANNELS, StudioDesktopApi } from "@liminalia/studio/protocol";
 import { tr } from "../shared/i18n.ts";
+import { showWelcome } from "./welcome.ts";
 import { showExportTheme } from "./export.ts";
 import { paths } from "./paths.ts";
 import { log } from "./log.ts";
@@ -39,6 +40,7 @@ function sameOrigin(a: string, b: string): boolean {
 const shown = new Set<Notification>();
 
 export function registerStudioIpc(): void {
+  handle("showProjectPicker", async () => showWelcome("start"));
   handle("pickPluginFolder", async (entry) => {
     const r = await dialog.showOpenDialog(entry.win, {
       title: tr("プラグインのフォルダを選択", "Choose a plugin folder"),

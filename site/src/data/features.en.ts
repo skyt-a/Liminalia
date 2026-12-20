@@ -55,7 +55,7 @@ export const FEATURES_EN: FeatureGroup[] = [
       { name: "Particles", text: "Rain, snow, cherry blossoms and more, falling across the screen", link: "/en/reference/particles/", howto: "particles" },
       { name: "Animation and video", text: "Keyframe animation for images and sprites, full-screen movies with subtitles, background video and video laid over the screen", link: "/en/reference/movie/", howto: "movie" },
       { name: "Staff roll", text: "Scroll headings, names and images from the bottom to the top. Write the content in the scenario or in a JSON file in the data folder", link: "/en/reference/staff-roll/", howto: "staff-roll" },
-      { name: "Themes", text: "Choose the look of the whole game from 8 themes. There's also a chat-style theme for portrait games", link: "/en/docs/screens/#themes", howto: "themes" },
+      { name: "Themes", text: "Choose a preset, customize its colors, fonts and images, and save your own theme. Portrait games also have a chat theme", link: "/en/docs/screens/#themes", howto: "themes" },
     ],
   },
   {
@@ -137,7 +137,7 @@ export const FEATURES_EN: FeatureGroup[] = [
     title: "AI and editors",
     summary: "Inside Studio you can consult AI agents and hand them tasks. AI assistants, VS Code and the command line can also work on the same project.",
     items: [
-      { name: "AI inside Studio", text: "Pass the selected lines or scene to Claude Code, Codex, Gemini CLI or another agent installed on your computer and ask about them. Tasks run in a working copy; review the changes inline in the scenario and adopt only the ones you pick", link: "/en/guide/ai/" },
+      { name: "AI inside Studio", text: "Pass the selected lines or scene to Claude Code, Codex, Antigravity CLI or another agent installed on your computer and ask about them. Tasks run in a working copy; review the changes inline in the scenario and adopt only the ones you pick", link: "/en/guide/ai/" },
       { name: "AI test play", text: "An AI reader plays each page and makes choices. Review page reactions and impressions, and send findings to Fix with AI", link: "/en/ai-test-play/" },
       { name: "Ask a character", text: "Set the story range and get an answer in the character's voice. Display a response you like as a draft in the script", link: "/en/guide/ai/#ask-a-character" },
       { name: "Fix with AI from comments and checks", text: "Turn preview comments, check problems and scheduled-run findings into a task. Adopting it resolves the comments it targeted", link: "/en/guide/ai/#fixing-from-comments-and-checks" },

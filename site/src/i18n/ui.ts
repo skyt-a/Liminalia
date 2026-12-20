@@ -2,6 +2,8 @@
  * サイトの対応言語（既定は日本語、英語は /en/ 配下）と共通 UI（ヘッダー、フッター、目次など）の翻訳辞書。
  * 各ページの本文は言語ごとの .astro ページまたは content 配下の Markdown で管理する。
  */
+import { RELEASES } from "../data/version";
+
 export type Lang = "ja" | "en";
 export const LANGS: Lang[] = ["ja", "en"];
 
@@ -74,7 +76,7 @@ export const UI: Record<Lang, UI> = {
     switchTo: "EN",
     switchLabel: "英語のページへ",
     nav: [
-      ["/try/", "ブラウザで試す"],
+      ["/try/", "試し書き"],
       ["/tutorial/", "チュートリアル"],
       ["/guide/", "ガイド"],
       ["/reference/", "リファレンス"],
@@ -82,9 +84,9 @@ export const UI: Record<Lang, UI> = {
     ],
     download: ["/download/", "ダウンロード"],
     foot: [
-      { title: "はじめる、学ぶ", links: [["/start/", "はじめての方へ"], ["/tutorial/", "チュートリアル"], ["/guide/", "ガイド"], ["/try/", "ブラウザで試す"]] },
+      { title: "はじめる、学ぶ", links: [["/start/", "はじめての方へ"], ["/tutorial/", "チュートリアル"], ["/guide/", "ガイド"], ["/try/", "試し書き"]] },
       { title: "仕様とリファレンス", links: [["/features/", "機能一覧"], ["/reference/", "コマンドリファレンス"], ["/reference/functions/", "式の関数"], ["/docs/", "仕様と技術資料"], ["/glossary/", "用語集"], ["/faq/", "よくある質問"]] },
-      { title: "ツールと配布", links: [["/download/", "ダウンロード"], ["/ai-test-play/", "AI でテストプレイ"], ["/docs/mcp/", "AI 連携（MCP）"], ["/vscode/", "VS Code 拡張機能"], ["/plugins/", "公式プラグイン"], ["/migrate/", "移行ガイド"], ["/platforms/", "書き出し先とストア"], ["/showcase/", "作品紹介"]] },
+      { title: "ツールと配布", links: [["/download/", "ダウンロード"], ["/ai-test-play/", "AI でテストプレイ"], ["/docs/mcp/", "AI 連携（MCP）"], ["/vscode/", "VS Code 拡張機能"], ["/plugins/", "公式プラグイン"], ["/migrate/", "移行ガイド"], ["/platforms/", "書き出し先とストア"], ["/showcase/", "作品紹介"], [RELEASES, "GitHub"]] },
     ],
     footNote: ["最新情報は X の ", " でお知らせしています。"],
     legal: [
@@ -117,7 +119,7 @@ export const UI: Record<Lang, UI> = {
     switchTo: "JA",
     switchLabel: "Japanese page",
     nav: [
-      ["/en/try/", "Try it"],
+      ["/en/try/", "Playground"],
       ["/en/tutorial/", "Tutorial"],
       ["/en/guide/", "Guide"],
       ["/en/reference/", "Reference"],
@@ -127,7 +129,7 @@ export const UI: Record<Lang, UI> = {
     foot: [
       { title: "Get started and learn", links: [["/en/start/", "Getting started"], ["/en/tutorial/", "Tutorial"], ["/en/guide/", "Guide"], ["/en/try/", "Try it in the browser"]] },
       { title: "Reference and specs", links: [["/en/features/", "Features"], ["/en/reference/", "Command reference"], ["/en/reference/functions/", "Expression functions"], ["/en/docs/", "Technical docs"], ["/en/glossary/", "Glossary"], ["/en/faq/", "FAQ"]] },
-      { title: "Tools and publishing", links: [["/en/download/", "Download"], ["/en/ai-test-play/", "AI test play"], ["/en/docs/mcp/", "AI assistants (MCP)"], ["/en/vscode/", "VS Code extension"], ["/en/plugins/", "Official plugins"], ["/en/migrate/", "Migration guide"], ["/en/platforms/", "Export targets and stores"], ["/en/showcase/", "Showcase"]] },
+      { title: "Tools and publishing", links: [["/en/download/", "Download"], ["/en/ai-test-play/", "AI test play"], ["/en/docs/mcp/", "AI assistants (MCP)"], ["/en/vscode/", "VS Code extension"], ["/en/plugins/", "Official plugins"], ["/en/migrate/", "Migration guide"], ["/en/platforms/", "Export targets and stores"], ["/en/showcase/", "Showcase"], [RELEASES, "GitHub"]] },
     ],
     footNote: ["Release news is posted on X at ", "."],
     legal: [

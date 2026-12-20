@@ -358,6 +358,8 @@ export interface PlaytestSummary {
 
 /** テストプレイ一覧の現在状態（`GET /agents/playtests` のレスポンス）。 */
 export interface PlaytestsState {
+  /** 履歴を安全に書き込めない状態。未保存の結果は Studio 終了までメモリ上に残す。 */
+  storageWarning?: "unreadable" | "oversize" | "conflict" | "write";
   /** 実行サマリー一覧（新しい順）。 */
   runs: PlaytestSummary[];
   /** 無視済みに設定されたリアクション ID の一覧。 */

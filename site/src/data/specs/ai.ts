@@ -10,8 +10,8 @@ export const AI_CHAPTERS: SpecChapter[] = [
       "Specifications for Studio's built-in AI agents: protocols, consultation vs. tasks, working-copy isolation, context targets, multi-task plans, and approval gates.",
     ),
     lead: bi(
-      "Liminalia Studio は特定の AI サービスやサブスクリプションを同梱せず、作者が手元に導入、ログインしているエージェント（Claude Code、Codex、Gemini CLI、各種 ACP 対応エージェント）をそのまま接続して動かします。シナリオ上部の「AI」で会話を開けます。会話を広く表示するには左の「AI」を選びます。",
-      "Liminalia Studio connects to agents you have installed and signed in to, including Claude Code, Codex, Gemini CLI and ACP agents. Select AI above the script to open a conversation, or AI in the left sidebar for a wider view.",
+      "Liminalia Studio は特定の AI サービスやサブスクリプションを同梱せず、作者が手元に導入、ログインしているエージェント（Claude Code、Codex、Antigravity CLI、各種 ACP 対応エージェント）をそのまま接続して動かします。シナリオ上部の「AI」で会話を開けます。会話を広く表示するには左の「AI」を選びます。",
+      "Liminalia Studio connects to agents you have installed and signed in to, including Claude Code, Codex, Antigravity CLI and ACP agents. Select AI above the script to open a conversation, or AI in the left sidebar for a wider view.",
     ),
     packages: ["@liminalia/agents", "@liminalia/studio", "@liminalia/editor"],
     sections: [
@@ -33,7 +33,7 @@ export const AI_CHAPTERS: SpecChapter[] = [
             rows: [
               [bi("claude", "claude"), bi("Claude Agent（`claude`）", "Claude Agent (`claude`)"), bi("公式 Claude Agent SDK による CLI 起動とツール承認", "Installed CLI via the official Claude Agent SDK, with tool approvals")],
               [bi("codex", "codex"), bi("Codex（`codex app-server`）", "Codex (`codex app-server`)"), bi("公式 App Server の双方向 JSON-RPC（モデル、推論レベル選択対応）", "Official App Server JSON-RPC with model and reasoning effort options")],
-              [bi("acp", "acp"), bi("Gemini CLI、Antigravity、Devin、Cursor、GitHub Copilot、OpenCode、Qwen Code、goose、Kiro、ACP Registry 各ツール", "Gemini CLI, Antigravity, Devin, Cursor, GitHub Copilot, OpenCode, Qwen Code, goose, Kiro, and ACP Registry agents"), bi("Agent Client Protocol（標準入出力 JSON-RPC、プロジェクト MCP 自動接続）", "Agent Client Protocol over stdio with project MCP tool bridging")],
+              [bi("acp", "acp"), bi("Antigravity CLI、Gemini CLI、Devin、Cursor、GitHub Copilot、OpenCode、Qwen Code、goose、Kiro、ACP Registry 各ツール", "Antigravity CLI, Gemini CLI, Devin, Cursor, GitHub Copilot, OpenCode, Qwen Code, goose, Kiro, and ACP Registry agents"), bi("Agent Client Protocol（標準入出力 JSON-RPC、プロジェクト MCP 自動接続）", "Agent Client Protocol over stdio with project MCP tool bridging")],
               [bi("cli", "cli"), bi("Aider および任意のローカルコマンド", "Aider and custom local CLI commands"), bi("引数（`argv`）または標準入力（`stdin`）へのプロンプト受け渡し", "One-shot prompt delivery via `argv` or `stdin`")],
             ],
           },

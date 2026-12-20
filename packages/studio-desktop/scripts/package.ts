@@ -40,7 +40,7 @@ import { assertNativeIntegrity, nativeIntegrity } from "./native-integrity.ts";
  *
  * 環境変数（scripts/signing.ts。設定に不足がある場合はビルド開始前にエラー終了する）:
  *   - LIMINALIA_STUDIO_UPDATE_URL: アプリ更新マニフェスト（update.json）の配信 URL（package.json の liminaliaStudio.updateUrl でも指定可。未設定時は自動更新機能を無効化）
- *   - LIMINALIA_STUDIO_REPORT_URL: 問題報告の送信先 URL（https、{title} と {body} を置換して開く。未設定時は GitHub Issues）
+ *   - LIMINALIA_STUDIO_REPORT_URL: 問題報告の送信先 URL（https、件名・本文は URL に含めない。未設定時は GitHub Issues）
  *   - LIMINALIA_STUDIO_UPDATE_PUBLIC_KEY: update.json の署名検証用公開鍵（Ed25519 base64、lim update-key と同一形式。設定時は署名検証を通過したマニフェストのみ適用）
  *   - LIMINALIA_MAC_SIGN_IDENTITY, LIMINALIA_NOTARY_*, LIMINALIA_NOTARIZE: macOS の Developer ID 署名および公証設定（docs/distribution.md）
  *   - LIMINALIA_WIN_PFX, LIMINALIA_WIN_PFX_PASSWORD, LIMINALIA_WIN_SIGN_COMMAND: Windows の Authenticode 署名設定

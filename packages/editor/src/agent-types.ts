@@ -217,6 +217,8 @@ export interface SessionStart {
 
 /** 起動中のエージェントセッション。 */
 export interface AgentSession {
+  /** プロセス終了後は、次の依頼にこのセッションを再利用しない。 */
+  readonly closed?: boolean;
   readonly capabilities: AgentCapabilities;
   /** エージェント自身が通知した名称とバージョン（取得できた場合）。 */
   readonly info: { name?: string; version?: string };

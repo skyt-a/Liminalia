@@ -4,6 +4,12 @@ import { pl } from "./en-helpers.ts";
 
 export const stringsPlaytestEn: Widen<typeof stringsPlaytest> = {
   playtest: {
+    storageWarning: {
+      unreadable: "The playtest history could not be read in full. New results won't be saved to avoid overwriting the original file.",
+      oversize: "This playtest is too large to save. Your previous history is intact. Copy any results you need before closing.",
+      conflict: "Playtest history changed elsewhere. To avoid overwriting it, saving has stopped. Copy any results you need and reopen the project.",
+      write: "Couldn't save the playtest history. Check the available space and write permissions.",
+    },
     add: "New AI test play",
     list: "AI test plays",
     notRun: "Not run",

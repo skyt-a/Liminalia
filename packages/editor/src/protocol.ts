@@ -135,7 +135,7 @@ export const STUDIO_PLUGIN_HEADER = "x-liminalia-studio";
 /** デスクトップ版 Studio の window に公開されるグローバルオブジェクト名。ブラウザ版（lim studio）には存在しない。 */
 export const STUDIO_DESKTOP_GLOBAL = "liminaliaDesktop";
 /** デスクトップ版 Studio の IPC メソッド名一覧（Electron IPC チャンネル名は studio:<名前>）。 */
-export const STUDIO_DESKTOP_CHANNELS = ["pickPluginFolder", "pickAssetFiles", "pickSettingsPath", "pickPlaytestKnowledge", "showFile", "focusStagePopup", "tourSeen", "markTourSeen", "setTheme", "askLoadPlugins", "notify", "testPlayReply"] as const;
+export const STUDIO_DESKTOP_CHANNELS = ["showProjectPicker", "pickPluginFolder", "pickAssetFiles", "pickSettingsPath", "pickPlaytestKnowledge", "showFile", "focusStagePopup", "tourSeen", "markTourSeen", "setTheme", "askLoadPlugins", "notify", "testPlayReply"] as const;
 
 /**
  * アセットファイル選択ダイアログ（pickAssetFiles）のオプション。
@@ -163,6 +163,8 @@ export interface PickedFile {
 
 /** デスクトップ版 Studio 専用 API。OS ネイティブダイアログ表示やアプリ設定の読み書きなど、用途別に限定したメソッドのみを公開する（ipcRenderer 自体は公開しない）。 */
 export interface StudioDesktopApi {
+  /** 編集中のウィンドウを残して、スタート画面で別のプロジェクトを選ぶ。 */
+  showProjectPicker(): Promise<void>;
   /** OS のフォルダ選択ダイアログでプラグインフォルダを選択し、そのパスを返す（キャンセル時は null）。 */
   pickPluginFolder(): Promise<string | null>;
   /**

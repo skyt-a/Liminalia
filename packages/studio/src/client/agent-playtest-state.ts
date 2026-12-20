@@ -265,7 +265,10 @@ export function createPlaytestStore(host: PlaytestStoreHost): PlaytestStore {
   /** 現在実行中の詳細取得 Promise マップ（取得中に重複リクエストが来た場合は相乗りまたは完了待ちに使う）。 */
   const reading = new Map<string, Promise<void>>();
 
+  let lastWarning: PlaytestsState["storageWarning"];
   const take = (s: PlaytestsState): PlaytestsState => {
+    if (s.storageWarning && lastWarning !== s.storageWarning) host.notify(S.agents.playtest.storageWarning[s.storageWarning]);
+    lastWarning = s.storageWarning;
     if (s.entry && s.entry !== entry()) setEntry(s.entry);
     // 無視リストは内容が変化したときのみ Signal を更新する（2 秒ごとのポーリングで指摘一覧やマーカーの再計算を走らせない）
     const nextIgnoredKey = s.ignored.join("\0");
@@ -520,6 +523,7 @@ export function createPlaytestStore(host: PlaytestStoreHost): PlaytestStore {
         const evaluation = await host.api.evaluatePlaytest(id);
         const cur = cache.get(id);
         if (cur) setView(id, { ...cur, evaluation });
+        void readState().catch((e: unknown) => host.notify(S.agents.playtest.loadFailed(errorText(e))));
         return evaluation;
       } catch (e) {
         host.notify(S.agents.playtest.eval.failed(errorText(e)));
@@ -532,6 +536,7 @@ export function createPlaytestStore(host: PlaytestStoreHost): PlaytestStore {
         const res = await host.api.chatPlaytest(id, text);
         const cur = cache.get(id);
         if (cur) setView(id, { ...cur, chat: res.chat });
+        void readState().catch((e: unknown) => host.notify(S.agents.playtest.loadFailed(errorText(e))));
         return res.chat;
       } catch (e) {
         host.notify(S.agents.playtest.chat.failed(errorText(e)));

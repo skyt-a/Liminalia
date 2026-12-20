@@ -1205,7 +1205,7 @@ declare global {
        * デスクトップ版のセーブファイルストレージ（保存先 `saves/` 配下。`load` は起動時に全エントリを同期読み込みする）。
        * `set` と `remove` は非同期で書き込み結果を返す（失敗時は `ok: false`、旧バージョンのシェルは戻り値なし）。
        */
-      storage?: { deviceId?: string; load(): Record<string, string>; set(key: string, value: string): void | Promise<DesktopWriteResult>; remove(key: string): void | Promise<DesktopWriteResult> };
+      storage?: { deviceId?: string; load(): Record<string, string>; set(key: string, value: string): void | Promise<DesktopWriteResult>; remove(key: string): void | Promise<DesktopWriteResult>; replace?(expected: Record<string, string | null>, changes: Record<string, string | null>): Promise<DesktopWriteResult> };
       /**
        * Steam オーバーレイのソフトウェアキーボード（Steam Deck やゲームパッド操作時）を開いてテキスト入力を受け取る。
        * 入力確定時は文字列、キャンセルまたは利用不可時は `null` を返す（Steam 未接続時やキーボード／マウス操作時はメソッド自体が未定義になる場合がある）。

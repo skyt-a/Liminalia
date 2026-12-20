@@ -142,6 +142,7 @@ async function request(host: DomHost, ctx: RenderContext, req: SystemRequest): P
       openExternal(str(a.url));
       return;
     case "check-update": {
+      if (typeof __LIMINALIA_BROWSER_ONLY__ !== "undefined" && __LIMINALIA_BROWSER_ONLY__) return;
       // システム画面側でアップデート確認を処理しない場合はゲーム内の確認ダイアログで実行する
       const update = window.liminaliaDesktop?.update;
       if (update) {

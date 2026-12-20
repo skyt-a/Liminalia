@@ -35,6 +35,16 @@ describe("舞台の操作", () => {
     expect({ paused: c.paused, muted: c.muted, large: c.large }).toEqual({ paused: false, muted: false, large: false });
   });
 
+  it("消音を初期値にしても利用者が解除した設定を優先する", () => {
+    const store = new MemoryStore();
+    const c = new StageControls(store, true);
+    expect(c.muted).toBe(true);
+    expect(c.toggle("muted")).toBe(false);
+    expect(new StageControls(store, true).muted).toBe(false);
+    expect(new StageControls(broken, true).muted).toBe(true);
+    expect(new StageControls(null, true).muted).toBe(true);
+  });
+
   it("切り替えると切り替えた後の値を返す", () => {
     const c = new StageControls(new MemoryStore());
     expect(c.toggle("paused")).toBe(true);

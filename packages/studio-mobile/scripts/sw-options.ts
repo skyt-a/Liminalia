@@ -30,7 +30,7 @@ export function configSchemaModule(): string {
  * build はビルド識別子、precache はインストール時のプリキャッシュ対象パス一覧、pinned は Service Worker 内に本文を固定保持する HTML / JSON マップ、
  * hashes は配信アセットの SHA-256 マップ（パス → 16進文字列、scripts/precache.ts の fileHashes）で、キャッシュ応答時の整合性検証（src/sw/integrity.ts）に使用する。
  */
-export function swBuildOptions(build: string, precache: string[] = [], pinned: Record<string, string> = {}, hashes: Record<string, string> = {}): BuildOptions {
+export function swBuildOptions(build: string, precache: string[] = [], pinned: Record<string, string> = {}, hashes: Record<string, string> = {}, startupFiles: string[] = []): BuildOptions {
   return {
     entryPoints: [join(root, "src/sw/index.ts")],
     bundle: true,
@@ -42,6 +42,7 @@ export function swBuildOptions(build: string, precache: string[] = [], pinned: R
     conditions: ["import"],
     define: {
       __BUILD__: JSON.stringify(build),
+      __STARTUP_FILES__: JSON.stringify(startupFiles),
       __PRECACHE_FILES__: JSON.stringify(precache),
       __PINNED_FILES__: JSON.stringify(pinned),
       __FILE_HASHES__: JSON.stringify(hashes),

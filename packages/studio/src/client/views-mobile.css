@@ -298,8 +298,8 @@ html.is-mobile.work-aspect .tl-stage .stage { aspect-ratio: auto; }
 /* ブラウザ単体版を PC で開いた際に開発サーバー必須の機能（スクリーンショット・パフォーマンス計測）を隠す */
 .is-web .stage-shot, .is-web .profile { display: none; }
 
-/* OS ファイラーを開くデスクトップ専用ボタンをモバイル版では非表示にする */
-html.is-mobile .desktop-only { display: none; }
+/* ブラウザ単体版では、画面幅によらず OS のファイラーを開けない。 */
+.is-web .desktop-only, html.is-mobile .desktop-only { display: none; }
 /* モバイル版の素材詳細ペイン全体をスクロール可能にする */
 .is-mobile .assets-detail { display: block; overflow: auto; }
 .is-mobile .assets-detail-top { padding: 0 0 8px; }

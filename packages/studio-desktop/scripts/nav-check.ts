@@ -179,8 +179,12 @@ try {
   ok("綴りの確認: 作品のウィンドウに綴りの候補のメニューを付け、日本語の作品の台本には印を付けない", spell.menu > 0 && spell.marked === 0, JSON.stringify(spell));
 
   // スタート画面: 背後のプロジェクトウィンドウをクリックしても新規作成フォームの入力途中で閉じない（新規プロジェクトを開き終えた時点でのみ閉じる）
-  await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.find((i) => i.label === "ファイル")?.submenu?.items.find((i) => i.label === "スタート画面")?.click());
+  await page.locator(".topbar .proj").click();
+  const settings = page.getByRole("menuitem", { name: "プロジェクト設定", exact: true });
+  ok("プロジェクト名から設定も選べる", await settings.isVisible());
+  await page.getByRole("menuitem", { name: "別のプロジェクトを開く" }).click();
   const start = await welcomeWindow(app);
+  ok("プロジェクト選択中も元の編集画面が残る", !page.isClosed() && (await desktop(app)).projects === 1);
   await start.locator("#new").click();
   await start.fill("#title", "入力中の題名");
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes("/__liminalia/studio"))?.emit("focus"));

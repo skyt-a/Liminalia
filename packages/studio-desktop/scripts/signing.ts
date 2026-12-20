@@ -20,7 +20,7 @@ export interface StudioRelease {
   updateUrl: string | null;
   /** 更新マニフェスト（update.json）の署名検証用公開鍵（LIMINALIA_STUDIO_UPDATE_PUBLIC_KEY、Ed25519 base64）。 */
   updatePublicKey?: string | null;
-  /** 問題報告の受付先 URL テンプレート（LIMINALIA_STUDIO_REPORT_URL または package.json の liminaliaStudio.reportUrl。{title} / {body} を置換する https URL）。 */
+  /** 問題報告の受付先 URL（LIMINALIA_STUDIO_REPORT_URL または package.json の liminaliaStudio.reportUrl。固定の https URL）。 */
   reportUrl?: string | null;
   mac: MacSigning | null;
   windows: WindowsSigner | null;
@@ -28,7 +28,7 @@ export interface StudioRelease {
 
 export function studioRelease(targets: readonly Target[], root: string, configuredUrl: unknown, env: Env = process.env, configuredReportUrl: unknown = undefined): StudioRelease {
   const report = (env.LIMINALIA_STUDIO_REPORT_URL ?? (typeof configuredReportUrl === "string" ? configuredReportUrl : "")).trim();
-  if (report !== "" && !reportUrlAllowed(report)) throw new Error(`問題の報告の受け付けの場は https の URL で書きます（{title} と {body} に題と中身が入ります）: ${report}`);
+  if (report !== "" && !reportUrlAllowed(report)) throw new Error("問題の報告先には認証情報を含まない固定の https URL を指定してください");
   const given = (env.LIMINALIA_STUDIO_UPDATE_URL ?? (typeof configuredUrl === "string" ? configuredUrl : "")).trim();
   if (given !== "" && !studioUrlAllowed(given)) throw new Error(`更新の配信先は https の URL で書きます（確かめ用に http://127.0.0.1 も使えます）: ${given}`);
   const mac = targets.includes("mac") ? macSigning(undefined, root, env) : null;

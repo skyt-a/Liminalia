@@ -1,11 +1,9 @@
 /**
  * 問題報告（ヘルプ →「問題を報告…」）のテキスト整形および送信 URL 生成ロジック。
- * 既定の送信先は GitHub Issues（配布設定 `liminaliaStudio.reportUrl` または環境変数で変更可）で、URL テンプレートの `{title}` と `{body}` を置換して開く。
- * 本文が URL 長上限を超える場合やテンプレートに `{body}` が含まれない場合は、本文をクリップボードへコピーするよう指示するフラグを返す。
+ * 本文は送信先 URL に埋め込まず、明示操作でプレビューと同じ内容をコピーする。
  */
 
 export const DEFAULT_REPORT_PAGE = "https://github.com/skyt-a/Liminalia/issues/new";
-export const DEFAULT_REPORT_URL = `${DEFAULT_REPORT_PAGE}?title={title}&body={body}`;
 
 /** メインプロセスが収集してスタート画面の問題報告パネルへ渡す初期ドラフトデータ。 */
 export interface ReportDraft {
@@ -14,11 +12,11 @@ export interface ReportDraft {
   /** 直前に開いていたプロジェクトの設定抜粋（JSON 文字列。対象プロジェクトがない場合は null）。 */
   project: string | null;
   projectTitle: string | null;
-  /** ログ末尾のテキスト（ホームディレクトリパスは `~` にマスク済み）。 */
+  /** ログ末尾のテキスト（認証情報らしい行は伏せ字に、ホームディレクトリパスは `~` にマスク済み）。 */
   log: string;
   /** 抽出したログの行数。 */
   logLines: number;
-  /** 問題報告ページの URL テンプレート。 */
+  /** 問題報告ページの URL。 */
   reportUrl: string;
 }
 
@@ -31,9 +29,6 @@ export interface ReportChoice {
   log: boolean;
 }
 
-/** 外部ブラウザで開く問題報告 URL 全体の最大文字数上限。 */
-const MAX_REPORT_URL_LENGTH = 6000;
-
 /** 選択された項目を結合して送信用の Markdown 本文を生成する。 */
 export function reportText(d: ReportDraft, c: ReportChoice, en: boolean): string {
   const parts: string[] = [];
@@ -44,33 +39,41 @@ export function reportText(d: ReportDraft, c: ReportChoice, en: boolean): string
   return parts.join("\n").trimEnd() + "\n";
 }
 
-/** 事象説明の 1 行目からレポート件名を生成する（空欄時は既定タイトル、長すぎる場合は切り詰める）。 */
-export function reportTitle(what: string, en: boolean): string {
-  const first = what.trim().split(/\r?\n/)[0]?.trim() ?? "";
-  if (first === "") return en ? "Problem report" : "問題の報告";
-  return first.length > 80 ? `${first.slice(0, 79)}…` : first;
+/** 旧設定の差し込み欄は空にする。報告者の入力を URL のどの部分にも渡さない。 */
+export function reportPageUrl(template: string): string {
+  return template.replaceAll("{title}", "").replaceAll("{body}", "");
 }
 
-/**
- * URL テンプレートに件名と本文を埋め込む。URL が上限長を超える場合や `{body}` プレースホルダがない場合は、
- * 本文の代わりに貼り付け案内文を埋め込み `copy: true` を返す（呼び出し側で全文をクリップボードへコピーする）。
- */
-export function fillReportUrl(template: string, title: string, body: string, en: boolean, max = MAX_REPORT_URL_LENGTH): { url: string; copy: boolean } {
-  const withTitle = template.replaceAll("{title}", encodeURIComponent(title));
-  const ready = withTitle.replaceAll("{body}", encodeURIComponent(body));
-  if (withTitle.includes("{body}") && ready.length <= max) return { url: ready, copy: false };
-  const note = encodeURIComponent(en ? "(The report is on the clipboard. Paste it here.)" : "（報告の内容はクリップボードにあります。ここに貼り付けてください）");
-  return { url: withTitle.replaceAll("{body}", note), copy: true };
-}
-
-/** 問題報告先として許可される URL テンプレートか判定する（プレースホルダ置換後に https スキームであること）。 */
-export function reportUrlAllowed(url: string): boolean {
+/** 報告先は資格情報を含まない固定の HTTPS ホストに限る。 */
+export function reportUrlAllowed(template: string): boolean {
   try {
-    return new URL(url.replaceAll("{title}", "t").replaceAll("{body}", "b")).protocol === "https:";
+    const url = new URL(reportPageUrl(template));
+    const probe = new URL(template.replaceAll("{title}", "t").replaceAll("{body}", "b"));
+    return url.protocol === "https:" && !url.username && !url.password && url.origin === probe.origin;
   } catch {
     // URL としてパースできない文字列は拒否する
     return false;
   }
+}
+
+// 値に空白や区切り文字が含まれる場合も一部だけが残らないよう、該当行ごと伏せる。
+const SECRET_FIELD = /\b[\w-]{0,96}(?:authorization|cookie|token|password|passwd|secret|api[-_]?key|access[-_]?key|session[-_]?id|private[-_]?key)["']?\s*[:=]|\b(?:bearer|basic)\s+\S|--(?:token|password|api-key|secret)\s+/i;
+const SECRET_VALUE = /\b(?:gh[pousr]_|github_pat_|glpat-|sk-|xox[baprs]-|AKIA)[\w-]{12,}|\beyJ[\w-]+\.[\w-]+\.[\w-]+/;
+const LOG_URL = /(?:https?|wss?):\/\/\S+/gi;
+
+/** ログをプレビューへ渡す前に、既知の資格情報・署名付き URL 等を取り除く。 */
+export function redactReportLog(text: string): string {
+  // ログ末尾の切り出し位置が秘密鍵ブロックの途中の場合も、終了行までを伏せる。
+  let inKey = text.match(/-----(BEGIN|END) [\w ]*PRIVATE KEY-----/)?.[1] === "END";
+  return text.split(/\r?\n/).map((line) => {
+    if (/-----BEGIN [\w ]*PRIVATE KEY-----/.test(line)) inKey = true;
+    if (inKey) {
+      if (/-----END [\w ]*PRIVATE KEY-----/.test(line)) inKey = false;
+      return "[redacted]";
+    }
+    const privateUrl = line.match(LOG_URL)?.some((url) => /[?#@]/.test(url));
+    return SECRET_FIELD.test(line) || SECRET_VALUE.test(line) || privateUrl ? "[redacted]" : line;
+  }).join("\n");
 }
 
 /** ログやパスに含まれるユーザーのホームディレクトリを `~` に置換してローカルユーザー名の露出を防ぐ。 */

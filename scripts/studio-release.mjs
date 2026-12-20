@@ -241,7 +241,7 @@ async function release(args) {
   }
   const pack = studioPackageInvocation(
     process.env, version, publish, publish ? url + "/latest/download/update.json" : "https://example.invalid/update.json",
-    publicKey, publish ? "https://github.com/" + RELEASES + "/issues/new?title={title}&body={body}" : "",
+    publicKey, publish ? "https://github.com/" + RELEASES + "/issues/new" : "",
   );
   if (publish) console.log("配布用のアプリを作成し、起動を確認します。署名と公証の処理には時間がかかることがあります。");
   runStudioPackage(pack, ROOT);

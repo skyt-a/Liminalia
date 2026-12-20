@@ -61,6 +61,8 @@ contextBridge.exposeInMainWorld("liminaliaDesktop", {
     load: () => ipcRenderer.sendSync("liminalia:storage-load"),
     set: (/** @type {unknown} */ key, /** @type {unknown} */ value) => ipcRenderer.invoke("liminalia:storage-set", String(key), String(value)),
     remove: (/** @type {unknown} */ key) => ipcRenderer.invoke("liminalia:storage-remove", String(key)),
+    replace: (/** @type {Record<string, string | null>} */ expected, /** @type {Record<string, string | null>} */ changes) =>
+      ipcRenderer.invoke("liminalia:storage-replace", expected, changes),
   },
   // ストアのオーバーレイ仮想キーボードを開く（Steam Deck またはゲームパッド接続中のみ有効）
   gamepadText: async (/** @type {unknown} */ o) => {

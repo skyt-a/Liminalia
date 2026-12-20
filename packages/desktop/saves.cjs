@@ -186,6 +186,13 @@ async function rotateBackupIfHealthy(file, ops, customFs) {
  * @returns {Promise<WriteResult>}
  */
 async function writeSafely(file, value, o = {}) {
+  if (!o.fs) {
+    try {
+      recoverRestore(path.dirname(file));
+    } catch (e) {
+      return { ok: false, code: errorCode(e), message: errorMessage(e) };
+    }
+  }
   const delays = o.delays ?? RETRY_DELAYS;
   const retry = o.retry ?? RETRY_CODES;
   const ops = o.fs ?? fsp;
@@ -226,6 +233,13 @@ async function writeSafely(file, value, o = {}) {
  * @returns {Promise<WriteResult>}
  */
 async function removeSafely(file, o = {}) {
+  if (!o.fs) {
+    try {
+      recoverRestore(path.dirname(file));
+    } catch (e) {
+      return { ok: false, code: errorCode(e), message: errorMessage(e) };
+    }
+  }
   const delays = o.delays ?? RETRY_DELAYS;
   const retry = o.retry ?? RETRY_CODES;
   const ops = o.fs ?? fsp;
@@ -290,6 +304,142 @@ function keyFromStem(name, prefix) {
   return prefix && !name.startsWith("liminalia%3A") ? prefix + decodeURIComponent(name.replace(/_/g, "%3A")) : decodeURIComponent(name);
 }
 
+// ポータブル版では保存先に Electron の system/ もある。フォルダごと交換せず、対象の本体と .bak だけを切り替える。
+const RESTORE = ".liminalia-restore-v1";
+/** @param {string | Buffer} raw */
+const digest = (raw) => crypto.createHash("sha256").update(raw).digest("hex");
+
+/** @param {string} file */
+function currentValue(file) {
+  try {
+    if (!fs.lstatSync(file).isFile()) throw new Error("セーブが通常のファイルではありません");
+    return fs.readFileSync(file, "utf8");
+  } catch (e) {
+    if (errorCode(e) === "ENOENT") return null;
+    throw e;
+  }
+}
+
+/** @param {string} tmp */
+function discardRestore(tmp) {
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  } catch (e) {
+    // 確定後はロールバックしない。一時ファイルの削除失敗は記録だけする。
+    console.warn("セーブ復元の作業ファイルを削除できません", e);
+  }
+}
+
+/**
+ * 旧ファイルを退避してから確定するまでの間に中断した復元を取り消す。
+ * 新しいファイルを「次」へ戻してから原本を戻すため、復旧中に止まってもやり直せる。
+ * @param {string} dir
+ */
+function recoverRestore(dir) {
+  const journal = path.join(dir, RESTORE);
+  if (!fs.existsSync(journal)) return;
+  const old = path.join(journal, "old");
+  const next = path.join(journal, "next");
+  const plan = path.join(journal, "plan");
+  if (![journal, old, next].every((p) => fs.lstatSync(p).isDirectory()) || !fs.lstatSync(plan).isFile()) throw new Error("セーブ復元の記録を確認できません");
+  const entries = JSON.parse(fs.readFileSync(plan, "utf8"));
+  if (!Array.isArray(entries) || fs.readdirSync(journal).length !== 3) throw new Error("セーブ復元の記録を読めません");
+  const names = new Set();
+  for (const [name, hash] of entries) {
+    if (typeof name !== "string" || !/^[\w%!'()~*.-]+\.json(?:\.bak)?$/.test(name) || names.has(name)) throw new Error("セーブ復元のファイル名が不正です");
+    if (hash !== null && (typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash))) throw new Error("セーブ復元の照合情報が不正です");
+    names.add(name);
+  }
+  for (const folder of [old, next]) {
+    for (const item of fs.readdirSync(folder, { withFileTypes: true })) {
+      if (!item.isFile() || !names.has(item.name)) throw new Error("セーブ復元の作業フォルダが変更されています");
+    }
+  }
+  for (const [name, hash] of entries) {
+    const file = path.join(dir, name);
+    const saved = path.join(old, name);
+    const staged = path.join(next, name);
+    if (hash !== null && !fs.existsSync(staged)) {
+      if (!fs.lstatSync(file).isFile() || digest(fs.readFileSync(file)) !== hash) throw new Error("セーブ復元中にファイルが変更されました");
+      fs.renameSync(file, staged);
+    }
+    if (fs.existsSync(saved)) {
+      if (fs.existsSync(file) || !fs.lstatSync(saved).isFile()) throw new Error("セーブ復元前のファイルを戻せません");
+      fs.renameSync(saved, file);
+    }
+  }
+  const done = path.join(dir, ".liminalia-rolled-back-" + crypto.randomBytes(10).toString("hex"));
+  fs.renameSync(journal, done);
+  discardRestore(done);
+}
+
+/**
+ * 一括復元・比較付き保存。準備中は原本を変更しない。書き込みキュー内で実行し、照合から確定まで同期で行う。
+ * @param {string} dir
+ * @param {string | null} prefix
+ * @param {Record<string, string | null>} expected
+ * @param {Record<string, string | null>} changes
+ * @param {{ rename?: (from: string, to: string) => void }} [o]
+ * @returns {Promise<WriteResult>}
+ */
+async function replaceSafely(dir, prefix, expected, changes, o = {}) {
+  const journal = path.join(dir, RESTORE);
+  const rename = o.rename ?? fs.renameSync;
+  /** @type {string | undefined} */
+  let tmp;
+  try {
+    recoverRestore(dir);
+    const keys = Object.keys(expected);
+    if (keys.some((key) => !projectIdFromKey(key) || (expected[key] !== null && typeof expected[key] !== "string"))) throw new Error("セーブの照合元が不正です");
+    /** @type {Map<string, string | null>} */
+    const files = new Map();
+    for (const [key, value] of Object.entries(changes)) {
+      if (!Object.hasOwn(expected, key) || (value !== null && !isValidSaveValue(value, key))) throw new Error("セーブの変更内容が不正です");
+      const name = path.basename(fileOf(dir, key, prefix));
+      if (files.has(name)) throw new Error("セーブの保存先が重複しています");
+      files.set(name, value);
+      files.set(name + ".bak", value === null ? null : expected[key] ?? null);
+    }
+    await fsp.mkdir(dir, { recursive: true });
+    tmp = await fsp.mkdtemp(path.join(dir, ".liminalia-prepare-"));
+    await fsp.mkdir(path.join(tmp, "old"));
+    await fsp.mkdir(path.join(tmp, "next"));
+    /** @type {[string, string | null][]} */
+    const plan = [];
+    for (const [name, value] of files) {
+      if (value !== null) await fsp.writeFile(path.join(tmp, "next", name), value, { flag: "wx", flush: true });
+      plan.push([name, value === null ? null : digest(value)]);
+    }
+    await fsp.writeFile(path.join(tmp, "plan"), JSON.stringify(plan), { flush: true });
+    for (const key of keys) {
+      const file = fileOf(dir, key, prefix);
+      if (currentValue(file) !== expected[key] || (expected[key] === null && currentValue(file + ".bak") !== null)) {
+        return { ok: false, code: "CONFLICT", message: "セーブが別の場所で更新されました" };
+      }
+    }
+    rename(tmp, journal);
+    try {
+      for (const [name, value] of files) {
+        const file = path.join(dir, name);
+        if (fs.existsSync(file)) {
+          if (!fs.lstatSync(file).isFile()) throw new Error("セーブの置き換え先が通常のファイルではありません");
+          rename(file, path.join(journal, "old", name));
+        }
+        if (value !== null) rename(path.join(journal, "next", name), file);
+      }
+      rename(journal, tmp); // ここで確定。以後は原本の退避だけが残る。
+    } catch (e) {
+      recoverRestore(dir);
+      throw e;
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, code: errorCode(e), message: errorMessage(e) };
+  } finally {
+    if (tmp) discardRestore(tmp);
+  }
+}
+
 /**
  * 指定ディレクトリ内の全セーブデータを読み込む（ストレージキー → 保存文字列）。
  * 本体ファイル（.json）が破損または欠損していてバックアップ（.json.bak）が正常な場合は、.bak から自動復旧して本体ファイルも修復する。
@@ -300,6 +450,7 @@ function keyFromStem(name, prefix) {
  * @returns {Record<string, string>}
  */
 function readSaves(dir, prefix, o = {}) {
+  recoverRestore(dir);
   /** @type {Record<string, string>} */
   const out = {};
   if (!fs.existsSync(dir)) return out;
@@ -406,6 +557,7 @@ module.exports = {
   isValidSaveValue,
   writeSafely,
   removeSafely,
+  replaceSafely,
   createQueue,
   fileOf,
   readSaves,

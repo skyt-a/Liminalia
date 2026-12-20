@@ -3,7 +3,7 @@ import { homedir, release } from "node:os";
 import { join } from "node:path";
 import { app, clipboard, dialog, shell } from "electron";
 import { appLanguage, tr } from "../shared/i18n.ts";
-import { DEFAULT_REPORT_URL, fillReportUrl, lastLines, maskHome, projectExcerpt, reportUrlAllowed, type ReportDraft } from "../shared/report.ts";
+import { DEFAULT_REPORT_PAGE, lastLines, maskHome, projectExcerpt, redactReportLog, reportPageUrl, reportUrlAllowed, type ReportDraft } from "../shared/report.ts";
 import { distribution } from "./distribution.ts";
 import { log, logFile } from "./log.ts";
 import { focusedProject, openProjects } from "./projects.ts";
@@ -35,8 +35,8 @@ export function setReportProject(root: string | null): void {
 /** 報告先 URL を解決する（環境変数、配布メタデータ、既定の GitHub Issues URL の優先順）。 */
 function reportUrl(): string {
   const env = process.env.LIMINALIA_STUDIO_REPORT_URL?.trim();
-  if (env && reportUrlAllowed(env)) return env;
-  return distribution().reportUrl ?? DEFAULT_REPORT_URL;
+  if (env && reportUrlAllowed(env)) return reportPageUrl(env);
+  return reportPageUrl(distribution().reportUrl ?? DEFAULT_REPORT_PAGE);
 }
 
 function osName(): string {
@@ -54,7 +54,9 @@ function tail(file: string): string {
     readSync(fd, buffer, 0, length, size - length);
     // ファイル途中から読み始めた先頭の半端な行は破棄する
     const text = buffer.toString("utf8");
-    return size > length ? text.slice(text.indexOf("\n") + 1) : text;
+    if (size === length) return text;
+    const firstBreak = text.indexOf("\n");
+    return firstBreak === -1 ? "" : text.slice(firstBreak + 1);
   } finally {
     closeSync(fd);
   }
@@ -104,7 +106,8 @@ export function reportDraft(): ReportDraft {
   let logLines = 0;
   if (file && existsSync(file)) {
     try {
-      const t = lastLines(tail(file), REPORT_LOG_LINES);
+      // 秘密鍵などの開始行が 200 行より前でも、ブロック途中を添付しない。
+      const t = lastLines(redactReportLog(tail(file)), REPORT_LOG_LINES);
       logText = maskHome(t.text, home);
       logLines = t.lines;
     } catch {
@@ -131,18 +134,24 @@ export async function saveReport(text: string): Promise<boolean> {
   return true;
 }
 
-/** 外部ブラウザで問題報告ページを開く。本文が URL 長制限に収まらない場合はクリップボードへコピーする。 */
-export async function sendReport(text: string, title: string): Promise<{ ok: boolean; copied: boolean }> {
-  // Windows の shell.openExternal は URL 全体で 2081 文字の上限がある
-  const maxLength = process.platform === "win32" ? 2081 : undefined;
-  const { url, copy } = fillReportUrl(reportUrl(), String(title), String(text), appLanguage() === "en", maxLength);
-  if (copy) clipboard.writeText(String(text));
+/** プレビュー内容をコピーしてから、件名・本文を渡さず外部ブラウザで報告先を開く。 */
+export async function sendReport(text: string): Promise<{ ok: boolean; copied: boolean }> {
+  const url = reportUrl();
+  try {
+    copyReport(text);
+  } catch {
+    log("アプリ", "問題の報告をコピーできませんでした");
+    return { ok: false, copied: false };
+  }
+  // Windows の shell.openExternal の URL 長制限も、固定の報告先に対して確認する。
+  const max = process.platform === "win32" ? 2081 : 6000;
+  if (!reportUrlAllowed(url) || new URL(url).href.length > max) return { ok: false, copied: true };
   try {
     await shell.openExternal(url);
   } catch {
     log("アプリ", "問題の報告ページを開けませんでした");
-    return { ok: false, copied: copy };
+    return { ok: false, copied: true };
   }
-  log("アプリ", `問題の報告ページを開きました${copy ? "（内容はクリップボードにコピーしました）" : ""}`);
-  return { ok: true, copied: copy };
+  log("アプリ", "問題の報告をコピーして報告ページを開きました");
+  return { ok: true, copied: true };
 }

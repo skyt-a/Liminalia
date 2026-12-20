@@ -8,7 +8,12 @@
  * 同意状態を保存する localStorage キー。"liminalia:<id>:" プレフィックスはセーブストレージ初期化時に
  * IndexedDB へ移行・削除されるため（system/idb-store.ts）、別プレフィックスを使用する。
  */
-const consentKey = (projectId: string) => `liminalia-analytics:${projectId}`;
+export const consentKey = (projectId: string) => `liminalia-analytics:${projectId}`;
+
+// 同じページでは storage イベントが発火しない。イベントの合間にオフ→オンになっても古いキューを捨てる。
+const revisions = new Map<string, number>();
+const denied = new Set<string>();
+export const consentRevision = (projectId: string) => revisions.get(projectId) ?? 0;
 
 /** 同意確認ダイアログを表示して統計送信を行ってよい実行環境か判定する（WebDriver や自動プレイテスト実行時は確認も送信も行わない）。 */
 export function analyticsAskable(host: { automated?: boolean }): boolean {
@@ -18,6 +23,7 @@ export function analyticsAskable(host: { automated?: boolean }): boolean {
 
 /** プレイヤーの同意状態を取得する（同意済み: true、拒否: false、未回答: null）。 */
 export function analyticsConsent(projectId: string): boolean | null {
+  if (denied.has(projectId)) return false;
   try {
     const v = localStorage.getItem(consentKey(projectId));
     return v === "on" ? true : v === "off" ? false : null;
@@ -28,9 +34,19 @@ export function analyticsConsent(projectId: string): boolean | null {
 }
 
 export function setAnalyticsConsent(projectId: string, on: boolean): void {
+  if (analyticsConsent(projectId) !== on) revisions.set(projectId, consentRevision(projectId) + 1);
   try {
     localStorage.setItem(consentKey(projectId), on ? "on" : "off");
+    denied.delete(projectId);
   } catch {
-    // localStorage への書き込みに失敗した場合は永続化を諦め、次回起動時に再度確認する
+    // 古い「オン」が残っていても、このページでは撤回を優先する。
+    denied.add(projectId);
+    if (!on) {
+      try {
+        localStorage.removeItem(consentKey(projectId));
+      } catch {
+        // ストレージ自体が使えない場合も、ページを閉じるまで拒否を維持する。
+      }
+    }
   }
 }

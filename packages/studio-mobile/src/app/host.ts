@@ -135,9 +135,10 @@ export class MobileHost implements Host {
   loadedPlugins?: LoadedPlugins;
   draftScope?: string;
   get keepDraftOnLeave(): boolean {
-    return this.folderChanged;
+    return this.folderChanged || !!this.draftScope;
   }
   private ctx!: MobileContext;
+  private sample = false;
   private folder: string | null = null;
   private folderChanged = false;
   private exporting = false;
@@ -159,9 +160,13 @@ export class MobileHost implements Host {
       this.watchSaving();
       this.watchUpdates();
       if (this.loadedPlugins) watchPlugins(this.loadedPlugins, (reason) => this.showUpdateNotice(reason));
-      void mobileApi.session().then((session) => { if (session.folder) this.startFolder(session.folder); }, (error: unknown) => console.warn(error));
+      void mobileApi.session().then((session) => { this.sample = session.sample; if (session.folder) this.startFolder(session.folder); }, (error: unknown) => console.warn(error));
     }
     return this.button;
+  }
+  async flushFolder(): Promise<void> {
+    const { problem } = await mobileApi.flush();
+    if (problem) throw new Error(saveProblemText(problem));
   }
   async exportWeb(flush: () => Promise<void>): Promise<void> {
     if (this.exporting) return;
@@ -280,8 +285,6 @@ export class MobileHost implements Host {
           return;
         }
         await this.ctx.flush();
-        const { problem } = await mobileApi.flush();
-        if (problem) throw new Error(saveProblemText(problem));
         if (reason) location.assign("/app/?choose=1");
         else location.reload();
       } catch (error) {
@@ -355,7 +358,7 @@ export class MobileHost implements Host {
     box.replaceChildren(
       el("div", { class: "sync-head" }, el("b", {}, tr("フォルダ", "Folder")), el("button", { type: "button", class: "sync-close", onclick: () => this.close() }, tr("閉じる", "Close"))),
       el("p", { class: "sync-where" }, this.folder ?? ""),
-      el("p", { class: "sync-note" }, tr("このフォルダのファイルを直接開いています。保存するとすぐフォルダに反映されます。", "This folder is read and written directly, so saved changes are reflected right away.")),
+      el("p", { class: "sync-note" }, this.sample ? tr("サンプルの変更はこのブラウザに保存されます。", "Sample edits are saved in this browser.") : tr("このフォルダのファイルを直接開いています。保存するとすぐフォルダに反映されます。", "This folder is read and written directly, so saved changes are reflected right away.")),
       el("button", { type: "button", class: "sync-secondary", onclick: () => void this.switchProject() }, tr("別のプロジェクトを開く", "Open another project")),
     );
   }
@@ -364,7 +367,7 @@ export class MobileHost implements Host {
    * 別のプロジェクトに切り替える。未保存の変更を先にフラッシュし、保存失敗や競合がある場合は遷移を中止して理由を通知する
    * （PWA / ホーム画面追加アプリでは beforeunload の確認ダイアログが表示されない場合があるため）。
    */
-  private async switchProject(): Promise<void> {
+  async switchProject(): Promise<void> {
     try {
       await this.ctx.flush();
     } catch (e) {

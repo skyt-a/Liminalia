@@ -1,5 +1,8 @@
 import { createMemo, createSignal, flush, onSettled, Show, useContext } from "solid-js";
 import { S } from "../strings.ts";
+import { desktopApi } from "./desktop.ts";
+import { errorText } from "../errors.ts";
+import { openMenu } from "../menu.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { AppContext, ShellContext } from "./context.ts";
 import { HostedTab } from "../views.tsx";
@@ -28,6 +31,17 @@ export function Topbar() {
   const s = () => shell.state();
   const parts = shell.parts!;
   const act = shell.act;
+  const host = tools.env.mobile;
+  const switchProject = host?.switchProject?.bind(host) ?? desktopApi()?.showProjectPicker;
+  const projectSettings = () => act.setSurface("project");
+  const projectMenu = (anchor: HTMLButtonElement) => {
+    if (!switchProject) return projectSettings();
+    const box = anchor.getBoundingClientRect();
+    openMenu(box.left, box.bottom + 4, [
+      { label: S.top.switchProject, icon: "folder", run: () => void switchProject().catch((error: unknown) => tools.notify(errorText(error))) },
+      { label: S.projectView, icon: "sliders", run: projectSettings },
+    ]);
+  };
   const on = (id: string) => s().surface === id;
   // AI 機能が有効か。AI 画面の有無は起動時の組み立てで決まるため実行中は不変（設定変更時は画面をリロードする）
   const ai = !!tools.screens.ai;
@@ -107,15 +121,16 @@ export function Topbar() {
         type="button"
         class={["proj", { on: on("project") }]}
         aria-current={on("project") ? "page" : undefined}
-        title={withKey(S.top.projectTitle, parts.keyOf("project"))}
+        aria-haspopup={switchProject ? "menu" : undefined}
+        title={switchProject ? S.top.projectMenu : withKey(S.top.projectTitle, parts.keyOf("project"))}
         style={projMinWidth() === null ? undefined : { "min-width": projMinWidth() || undefined }}
         ref={(el) => (proj = el)}
-        onClick={() => act.setSurface("project")}
+        onClick={(e) => projectMenu(e.currentTarget)}
       >
         <span class={["proj-cover", { "is-icon": s().cover.icon }]} style={s().cover.image ? { "background-image": s().cover.image } : undefined} />
         <span class="proj-title">{s().title}</span>
         <span class="proj-gear">
-          <Icon name="sliders" />
+          <Icon name={switchProject ? "chevron" : "sliders"} />
         </span>
       </button>
       <span class="topbar-nav">

@@ -319,3 +319,24 @@ describe("AI でテストプレイの再開", () => {
     }
   });
 });
+
+it("テストプレイ履歴の保護警告は同じ状態のまま何度も表示しない", async () => {
+  const { host } = fakeHost();
+  const notify = vi.fn();
+  host.notify = notify;
+  let warning = true;
+  host.api.playtests = async () => ({ runs: [], ignored: [], running: null, ...(warning ? { storageWarning: "unreadable" as const } : {}) });
+  const { store, dispose } = createRoot((dispose) => ({ store: createPlaytestStore(host), dispose }));
+  try {
+    await store.load();
+    await store.load();
+    expect(notify).toHaveBeenCalledTimes(1);
+    warning = false;
+    await store.load();
+    warning = true;
+    await store.load();
+    expect(notify).toHaveBeenCalledTimes(2);
+  } finally {
+    dispose();
+  }
+});

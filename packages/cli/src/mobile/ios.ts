@@ -548,45 +548,137 @@ final class AppBridge: NSObject, WKScriptMessageHandler {
 // 消されることがあるので、アプリの Application Support の liminalia-saves/ に鍵ごとのファイルで置く（端末のバックアップにも入る）。
 // 起動したときに全部を読んでページの頭のスクリプトで渡し、書いたものは届いた順にファイルにする。
 // 前の版が IndexedDB に書いたものは、ページが一度だけ移す（previous: "indexeddb"）
-final class SavesBridge: NSObject, WKScriptMessageHandler {
+final class SavesBridge: NSObject, WKScriptMessageHandlerWithReply {
   private let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("liminalia-saves", isDirectory: true)
   private static let safe = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.")
 
-  private func file(_ key: String) -> URL {
-    dir.appendingPathComponent(key.addingPercentEncoding(withAllowedCharacters: SavesBridge.safe) ?? key)
+  private let fm = FileManager.default
+  private var previous: URL { dir.appendingPathExtension("previous") }
+  private var staged: URL { dir.appendingPathExtension("staged") }
+  private enum SaveError: Error { case invalid, conflict }
+
+  private func file(_ key: String, in folder: URL? = nil) throws -> URL {
+    guard key.hasPrefix("liminalia:") || key == "liminalia-store:carried",
+          let name = key.addingPercentEncoding(withAllowedCharacters: SavesBridge.safe) else { throw SaveError.invalid }
+    return (folder ?? dir).appendingPathComponent(name)
   }
 
-  // 今の中身（鍵 → 値）
-  func load() -> [String: String] {
+  // 切り替えの途中でプロセスが終了した場合は、次の読み書きより先に旧世代を戻す。
+  private func recover() throws {
+    if !fm.fileExists(atPath: dir.path), fm.fileExists(atPath: previous.path) {
+      try fm.moveItem(at: previous, to: dir)
+    }
+    try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  }
+
+  private func load() throws -> [String: String] {
+    try recover()
     var out: [String: String] = [:]
-    let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-    for name in names {
-      guard let key = name.removingPercentEncoding, let data = FileManager.default.contents(atPath: dir.appendingPathComponent(name).path),
-            let value = String(data: data, encoding: .utf8) else { continue }
-      out[key] = value
+    for name in try fm.contentsOfDirectory(atPath: dir.path) {
+      guard let key = name.removingPercentEncoding, key.hasPrefix("liminalia:") || key == "liminalia-store:carried" else { continue }
+      out[key] = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
     }
     return out
   }
 
-  // ページの頭で動かすスクリプト（window.LiminaliaSaves を置く）。読み直すときは作り直す（そのときの中身を渡す）
+  // null は未保存・削除。全項目の比較と準備に成功するまで旧データは変更しない。
+  private func replace(_ expected: [String: Any], _ changes: [String: Any]) throws {
+    for (key, expectedValue) in expected {
+      let path = try file(key)
+      if fm.fileExists(atPath: path.path) {
+        let value = try String(contentsOf: path, encoding: .utf8)
+        guard let old = expectedValue as? String, old.utf8.elementsEqual(value.utf8) else { throw SaveError.conflict }
+      } else if !(expectedValue is NSNull) { throw SaveError.conflict }
+    }
+    guard changes.keys.allSatisfy({ expected[$0] != nil }) else { throw SaveError.invalid }
+    if changes.count == 1, let (key, value) = changes.first {
+      try apply(key, value)
+      return
+    }
+    if changes.isEmpty { return }
+    for url in [staged, previous] where fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
+    try fm.copyItem(at: dir, to: staged)
+    for (key, value) in changes {
+      let url = try file(key, in: staged)
+      if let text = value as? String {
+        try Data(text.utf8).write(to: url, options: .atomic)
+      } else if value is NSNull {
+        if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
+      } else { throw SaveError.invalid }
+    }
+    try fm.moveItem(at: dir, to: previous)
+    do {
+      try fm.moveItem(at: staged, to: dir)
+    } catch {
+      try recover()
+      throw error
+    }
+    // 原本の掃除に失敗しても、切り替えは既に完了している。
+    try? fm.removeItem(at: previous)
+  }
+
+  private func apply(_ key: String, _ value: Any) throws {
+    if let value = value as? String {
+      try Data(value.utf8).write(to: file(key), options: .atomic)
+    } else if value is NSNull {
+      let url = try file(key)
+      if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
+    } else { throw SaveError.invalid }
+  }
+
   func script() -> WKUserScript {
-    let json = (try? JSONSerialization.data(withJSONObject: load())).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-    let source = "(function () { var saves = " + json + "; var post = function (m) { window.webkit.messageHandlers.liminaliaSaves.postMessage(JSON.stringify(m)); };" +
-      " window.LiminaliaSaves = { previous: 'indexeddb', load: function () { return JSON.stringify(saves); }," +
-      " set: function (k, v) { saves[k] = v; post({ method: 'set', key: k, value: v }); }," +
-      " remove: function (k) { delete saves[k]; post({ method: 'remove', key: k }); } }; })();"
+    // リロードで古いスクリプトが再利用されても、移行判定前に最新値を読み直す。
+    let source = """
+    (() => {
+      let saves = Object.create(null);
+      const post = (body) => window.webkit.messageHandlers.liminaliaSaves.postMessage(JSON.stringify(body));
+      const change = async (body, changes) => {
+        if (await post(body) !== true) return false;
+        for (const [k, v] of Object.entries(changes)) {
+          if (v === null) delete saves[k]; else saves[k] = v;
+        }
+        return true;
+      };
+      window.LiminaliaSaves = {
+        previous: 'indexeddb', load: () => JSON.stringify(saves),
+        refresh: async () => { saves = await post({ method: 'load' }); },
+        set: (key, value) => change({ method: 'set', key, value }, { [key]: value }),
+        remove: (key) => change({ method: 'remove', key }, { [key]: null }),
+        replace: (a, b) => {
+          const changes = JSON.parse(b);
+          return change({ method: 'replace', expected: JSON.parse(a), changes }, changes);
+        }
+      };
+    })();
+    """
     return WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
   }
 
-  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-    guard let text = message.body as? String, let data = text.data(using: .utf8),
-          let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-          let method = body["method"] as? String, let key = body["key"] as? String else { return }
-    if method == "set", let value = body["value"] as? String {
-      try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-      try? Data(value.utf8).write(to: file(key), options: .atomic)
-    } else if method == "remove" {
-      try? FileManager.default.removeItem(at: file(key))
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                             replyHandler: @escaping (Any?, String?) -> Void) {
+    do {
+      guard message.frameInfo.isMainFrame, let text = message.body as? String,
+            let body = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+            let method = body["method"] as? String else { throw SaveError.invalid }
+      try recover()
+      switch method {
+      case "load":
+        replyHandler(try load(), nil)
+        return
+      case "replace":
+        guard let expected = body["expected"] as? [String: Any], let changes = body["changes"] as? [String: Any] else { throw SaveError.invalid }
+        try replace(expected, changes)
+      case "set":
+        guard let key = body["key"] as? String, let value = body["value"] as? String else { throw SaveError.invalid }
+        try apply(key, value)
+      case "remove":
+        guard let key = body["key"] as? String else { throw SaveError.invalid }
+        try apply(key, NSNull())
+      default: throw SaveError.invalid
+      }
+      replyHandler(true, nil)
+    } catch {
+      replyHandler(nil, "セーブファイルを読み書きできません")
     }
   }
 }
@@ -637,7 +729,7 @@ final class GameViewController: UIViewController, WKURLSchemeHandler, WKNavigati
     // アプリへの頼み（window.webkit.messageHandlers.liminaliaApp）
     config.userContentController.add(app, name: "liminaliaApp")
     // セーブの置き場所（window.LiminaliaSaves と window.webkit.messageHandlers.liminaliaSaves）
-    config.userContentController.add(saves, name: "liminaliaSaves")
+    config.userContentController.addScriptMessageHandler(saves, contentWorld: .page, name: "liminaliaSaves")
     installScripts(config.userContentController)${
       store
         ? `

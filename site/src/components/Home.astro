@@ -3,6 +3,7 @@
  * トップページ（日本語 pages/index.astro と英語 pages/en/index.astro 共用）。
  * 画面構成と操作の方針は site/DESIGN.md を参照。表示順はこのファイルの section 要素に従う。
  */
+import BrowserStudioLink from "./BrowserStudioLink.astro";
 import Base from "../layouts/Base.astro";
 import { chapters } from "../data/chapters";
 import { UI, type Lang } from "../i18n/ui";
@@ -25,7 +26,7 @@ const T = en
       routes: [
         ["/en/start/", "Getting started"],
         ["/en/tutorial/", "Tutorial"],
-        ["/en/try/", "Try in browser"],
+        ["/en/try/", "Try the scenario editor"],
         ["/en/showcase/", "Showcase"],
         ["/en/migrate/", "Move from another engine"],
       ],
@@ -51,12 +52,14 @@ const T = en
       studioMore: "Explore the Studio guide →",
 
       agentsTitle: "Let AI rewrite, and decide what to keep",
-      agentsLead: "Ask Claude Code, Codex, Gemini CLI, or another agent on your computer about selected lines. Rewrites happen in an isolated working copy so you can inspect the inline diff and adopt only the changes you want.",
+      agentsLead: "Ask Claude Code, Codex, Antigravity CLI, or another agent on your computer about selected lines. Rewrites happen in an isolated working copy so you can inspect the inline diff and adopt only the changes you want.",
       agentsPoints: [
         ["Ask in context", "Select lines or scenes and consult your local agent without copying files around."],
         ["Review inline diffs", "Compare removed and added lines right inside the script, preview the draft, and undo anytime."],
       ],
       agentsNote: "No AI model is bundled. Agents run directly with your existing sign-in and plan.",
+      agentsPrivacy: "Studio collects no telemetry on AI agent use. Your chosen agent may send prompts and script text to an external service.",
+      agentsPrivacyLink: "AI and privacy",
       agentsMore: "How to work with AI →",
       agentsConsultAlt: "Two of Shiori's lines selected in the script. Right below them is the agent's answer, a new line for Shiori, with “Add after,” “Replace” and “Another take.”",
       agentsReviewAlt: "An agent's rewrite shown in the script. The two removed lines are struck through, the rewritten lines sit beneath them, and the bar above reads “Adopt 1 selected change.”",
@@ -92,11 +95,11 @@ const T = en
       ],
 
       playTitle: "Built-in system screens ready to play",
-      playLead: "Save and load, the log, Settings, extras, and text-to-speech work out of the box. Saves survive script edits and file splits, and multi-device cloud sync keeps read history and unlocks intact.",
+      playLead: "Save and load, the log, Settings and extras are built in. Choose a preset, change the colors, fonts and images, or create and save your own theme. You can also build custom screens with plugins.",
       saveCaption: "Save and load slots with chapter titles, play time, and scene thumbnails",
       configCaption: "Settings for text speed, auto delay, skip rules, and audio",
       saveAlt: "The game's Save screen. Three slots show the chapter names “Chapter 1: Waiting for Stars”, “Chapter 2: The Night the Stars Fall” and “Epilogue: The Morning Slope”, with play times of 12m, 38m and 1h 5m",
-      configAlt: "The Text tab of the game's Settings screen, with Text speed, Auto delay, Skip, Auto after choices, Skip after choices and Choice time limits",
+      configAlt: "The Text tab of the game's Settings screen, with Text speed, Auto delay, Skip, Auto after choices, and Skip after choices",
 
       demosTitle: "Play and edit right in the browser",
       demosLead: "Try short branching games built with Liminalia or edit a live .lim script directly in your browser before installing anything.",
@@ -184,7 +187,7 @@ const T = en
       routes: [
         ["/start/", "はじめての方へ"],
         ["/tutorial/", "チュートリアル"],
-        ["/try/", "ブラウザで試す"],
+        ["/try/", "シナリオを試し書き"],
         ["/showcase/", "作品紹介"],
         ["/migrate/", "他エンジンから移行"],
       ],
@@ -210,12 +213,14 @@ const T = en
       studioMore: "Studio ガイドを見る →",
 
       agentsTitle: "書き直しは AI に任せ、反映するかは自分で決める",
-      agentsLead: "ローカルの Claude Code、Codex、Gemini CLI などのエージェントに、選択した行の相談や書き直しを依頼できます。変更は作業コピーに書き出されるため、シナリオ上の差分を確認してから、必要な箇所だけ反映できます。",
+      agentsLead: "ローカルの Claude Code、Codex、Antigravity CLI などのエージェントに、選択した行の相談や書き直しを依頼できます。変更は作業コピーに書き出されるため、シナリオ上の差分を確認してから、必要な箇所だけ反映できます。",
       agentsPoints: [
         ["選択した行を文脈ごと相談", "選択した行やシーンの前後の流れを含めて、ローカルのエージェントに相談できます。"],
         ["シナリオ内の差分を確認して反映", "削除行と追加行をシナリオ上で比較し、変更案をプレビューで確認してから反映できます。反映後も元に戻せます。"],
       ],
       agentsNote: "AI モデルは同梱していません。ローカルのエージェントが持つログイン状態と契約をそのまま使います。",
+      agentsPrivacy: "Studio は AI エージェントの利用状況に関するテレメトリーを収集しません。選んだエージェントが依頼文やシナリオ本文を外部サービスに送信する場合があります。",
+      agentsPrivacyLink: "AI 連携とプライバシー",
       agentsMore: "AI に任せる使い方 →",
       agentsConsultAlt: "シナリオで栞の台詞を 2 行選んだところ。そのすぐ下に、エージェントの回答として栞の台詞の案と「後ろに追加」「置き換える」「別案」が出ている",
       agentsReviewAlt: "エージェントの書き直しをシナリオの中に表示したところ。削除される 2 行に取り消し線、その下に書き直した 2 行があり、上のバーに「選んだ 1 か所を反映」とある",
@@ -251,11 +256,11 @@ const T = en
       ],
 
       playTitle: "セーブやバックログなどのシステム画面を標準搭載",
-      playLead: "セーブとロード、バックログ、コンフィグ、おまけ、テキスト読み上げを最初から組み込んでいます。シナリオの加筆や分割後もセーブから再開でき、複数端末のクラウド同期でも既読と解放記録を保ちます。",
+      playLead: "複数のプリセットテーマから選んで、色やフォント、画像をカスタマイズ。自分だけのテーマを作って保存できます。プラグインを使えば、セーブやコンフィグなどの画面も自作できます。",
       saveCaption: "章題、プレイ時間、サムネイル付きのセーブとロード画面",
       configCaption: "テキスト速度、オートの待ち時間、スキップの対象を調整できるコンフィグ画面",
       saveAlt: "ゲームのセーブ画面。3 つのセーブスロットに「第一章 星を待つ丘」「第二章 星の降る夜」「終章 朝の坂道」と、それぞれのプレイ時間が表示されている",
-      configAlt: "ゲームのコンフィグ画面の「テキスト」のタブ。テキスト速度、オートの待ち時間、スキップの対象、選択肢のあとのオート、選択肢のあとのスキップ、選択肢の制限時間の欄が並ぶ",
+      configAlt: "ゲームのコンフィグ画面の「テキスト」のタブ。テキスト速度、オートの待ち時間、スキップの対象、選択肢のあとのオート、選択肢のあとのスキップの欄が並ぶ",
 
       demosTitle: "ダウンロードの前に、ブラウザですぐ試す",
       demosLead: "Liminalia で作った短編ノベルゲームと、その場でシナリオを書き換えてテストプレイできるブラウザ版エディタを用意しています。",
@@ -339,6 +344,12 @@ const T = en
 
 const shot = (name: string) => (en ? `/shots/en/${name}` : `/shots/${name}`);
 const w = (dir: string, name: string) => (en ? `/shots/${dir}/en/${name}` : `/shots/${dir}/${name}`);
+const configThemes = [
+  ["p-config.webp", en ? "Default" : "既定", 1600],
+  ["theme-washi-config.webp", en ? "Washi" : "和紙", 1280],
+  ["theme-future-config.webp", en ? "Futuristic" : "近未来", 1280],
+  ["theme-pastel-config.webp", en ? "Pastel" : "パステル", 1280],
+] as const;
 const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
 ---
 <Base current="/" stageHead lang={lang}>
@@ -351,6 +362,7 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
         <p class="stage-sub">{T.sublead}</p>
         <div class="stage-actions">
           <a class="stage-cta" href={UI[lang].download[0]}>{UI[lang].download[1]}</a>
+          <BrowserStudioLink lang={lang} />
         </div>
       </div>
 
@@ -460,6 +472,7 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
           ))}
         </dl>
         <p class="sec-note">{T.agentsNote}</p>
+        <p class="sec-note">{T.agentsPrivacy} <a href={p("/privacy/#ai")}>{T.agentsPrivacyLink}</a></p>
         <p class="sec-more"><a href={p("/guide/ai/")}>{T.agentsMore}</a></p>
       </div>
       <div class="agent-frames">
@@ -578,7 +591,7 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
           />
           <figcaption>{T.saveCaption}</figcaption>
         </figure>
-        <figure>
+        <figure data-theme-preview>
           <img
             src={shot("p-config.webp")}
             srcset={`${w("w900", "p-config.webp")} 900w, ${shot("p-config.webp")} 1600w`}
@@ -589,9 +602,23 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
             loading="lazy"
             decoding="async"
           />
-          <figcaption>{T.configCaption}</figcaption>
+          <figcaption>
+            {T.configCaption}
+            <div class="wb-switch theme-switch" role="group" aria-label={en ? "Settings theme preview" : "コンフィグのテーマ見本"} hidden>
+              {configThemes.map(([file, name, width], i) => (
+                <button
+                  type="button"
+                  class="wb-seg"
+                  aria-pressed={i === 0 ? "true" : "false"}
+                  data-src={shot(file)}
+                  data-srcset={`${w("w900", file)} 900w, ${shot(file)} ${width}w`}
+                >{name}</button>
+              ))}
+            </div>
+          </figcaption>
         </figure>
       </div>
+      <p class="sec-more"><a href={p("/howto/themes/")}>{en ? "Explore themes and create your own →" : "テーマの一覧と自作の方法 →"}</a></p>
     </div>
   </section>
 
@@ -689,6 +716,20 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
 <script>
   import { mountCheckMock, mountStudioMock, type Lang } from "../scripts/studio-mock";
 
+  for (const preview of document.querySelectorAll<HTMLElement>("[data-theme-preview]")) {
+    const img = preview.querySelector("img")!;
+    const controls = preview.querySelector<HTMLElement>(".theme-switch")!;
+    const buttons = controls.querySelectorAll("button");
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        img.srcset = button.dataset.srcset!;
+        img.src = button.dataset.src!;
+        for (const item of buttons) item.setAttribute("aria-pressed", String(item === button));
+      });
+    }
+    controls.hidden = false;
+  }
+
   // ---- 1. 冒頭の案内ゲーム（クリックするまで操作を奪わず、操作中もホイールはページスクロールを優先） ----
   {
     const stage = document.querySelector<HTMLElement>("[data-stage]");
@@ -748,6 +789,8 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
             await Promise.all(regs.filter((r) => r.scope.includes("/play/")).map((r) => r.unregister()));
           } catch {}
         }
+        // 初回のポーリングを待たず、プレイヤーの起動時から外側の音声ボタンで制御する。
+        iframe.dataset.controlsSound = "true";
         iframe.title = button.dataset.title!;
         iframe.allow = "autoplay; fullscreen";
         iframe.src = button.dataset.src!;
@@ -943,7 +986,7 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
       linear-gradient(180deg, #ffffff 0%, #faf9fe 58%, #f4f2fb 100%);
     color: var(--ink);
     --focus: var(--fill);
-    padding: calc(var(--head-h) + clamp(36px, 5vw, 68px)) 0 clamp(40px, 5vw, 64px);
+    padding: calc(var(--head-h) + env(safe-area-inset-top, 0px) + clamp(36px, 5vw, 68px)) 0 clamp(40px, 5vw, 64px);
   }
   .stage-glow {
     position: absolute;
@@ -986,6 +1029,8 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
   }
   .stage-actions {
     display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     justify-content: center;
     margin-top: 28px;
   }
@@ -1333,7 +1378,8 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
   @media (pointer: coarse) {
     .wb-seg { min-height: 44px; }
   }
-  .wb-seg.is-on {
+  .wb-seg.is-on,
+  .theme-switch [aria-pressed="true"] {
     background: var(--bg2);
     color: var(--acc);
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.10), inset 0 1px 0 var(--glass-specular);
@@ -1410,7 +1456,7 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
   }
   .split-sticky {
     position: sticky;
-    top: calc(var(--head-h) + 36px);
+    top: calc(var(--head-h) + env(safe-area-inset-top, 0px) + 36px);
   }
   .hair-points {
     margin-top: 28px;
@@ -1661,6 +1707,19 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
   }
 
   /* ---- 5. システム画面 ---- */
+  .theme-switch[hidden] { display: none; }
+  .theme-switch {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 12px;
+    flex-wrap: wrap;
+    border-radius: 24px;
+  }
+  .theme-switch .wb-seg { padding-inline: clamp(8px, 1.15vw, 16px); }
+  @media (max-width: 360px) {
+    .theme-switch .wb-seg { padding-inline: 4px; }
+  }
   .cinema-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2030,7 +2089,7 @@ const HALF = "(max-width: 760px) calc(100vw - 40px), 640px";
 
   @media (max-width: 760px) {
     .stage {
-      padding-top: calc(var(--head-h) + 28px);
+      padding-top: calc(var(--head-h) + env(safe-area-inset-top, 0px) + 28px);
     }
     .stage h1 {
       font-size: clamp(2rem, 8.6vw, 2.6rem);

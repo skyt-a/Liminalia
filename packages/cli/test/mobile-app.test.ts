@@ -140,8 +140,12 @@ describe("Android のアプリの振る舞い", () => {
 
   it("セーブは鍵ごとのファイル（SaveFiles）に書き、前の版の SharedPreferences は、はじめて使うときに移す", () => {
     expect(java).toContain("saves = new SaveFiles(getFilesDir());");
-    expect(java).toContain('if (!saves.exists()) saves.create(getSharedPreferences("liminalia-saves", MODE_PRIVATE).getAll());');
+    expect(java).toContain('saves.migrated() || saves.migrate(getSharedPreferences("liminalia-saves", MODE_PRIVATE).getAll())');
+    expect(java).toMatch(/if \(!ready\) \{[\s\S]*?return;\s*\}[\s\S]*?web\.loadUrl/);
     expect(java).toMatch(/public boolean set\(String key, String value\) \{\s*return saves\.set\(key, value\);/);
+    expect(java).toMatch(/public boolean remove\(String key\) \{\s*return saves\.remove\(key\);/);
+    expect(java).toContain("return saves.replace(entries(expectedJson), entries(changesJson));");
+    expect(java).toContain("v == JSONObject.NULL ? null : (String) v");
     expect(saveFilesJava("com.example.game")).not.toMatch(/import android\./);
   });
 
@@ -156,6 +160,14 @@ describe("Android のアプリの振る舞い", () => {
   });
 
   const jdk = (() => {
+    // SaveFiles は android.jar 不要。Android SDK のない CI でも JDK があれば動かす。
+    if (process.env.JAVA_HOME) {
+      const bin = join(process.env.JAVA_HOME, "bin");
+      const ext = process.platform === "win32" ? ".exe" : "";
+      const javac = join(bin, "javac" + ext);
+      const java = join(bin, "java" + ext);
+      if (existsSync(javac) && existsSync(java)) return { javac, java };
+    }
     try {
       const t = findAndroidTools();
       return { javac: join(t.java, "bin", "javac"), java: join(t.java, "bin", "java") };
@@ -175,13 +187,13 @@ import java.util.*;
 public class Try {
   public static void main(String[] a) throws Exception {
     SaveFiles s = new SaveFiles(new File(a[0]));
-    System.out.println(s.exists());
+    System.out.println(s.migrated());
     Map<String, Object> old = new LinkedHashMap<>();
     old.put("liminalia:g:slot:1", "{\\"a\\":\\"x\\\\\\"y\\"}");
     old.put("日本:語 *", "改行\\nと\\u2028と\\t");
     old.put("liminalia:g:count", Integer.valueOf(3));
-    System.out.println(s.create(old));
-    System.out.println(s.exists());
+    System.out.println(s.migrate(old));
+    System.out.println(s.migrated());
     System.out.println(s.set("liminalia:g:config", "{}"));
     System.out.println(s.set("liminalia:g:config", "{\\"b\\":1}"));
     System.out.println(s.remove("日本:語 *"));
@@ -199,8 +211,67 @@ public class Try {
     const out = execFileSync(jdk!.java, ["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-cp", classes, "com.example.game.Try", root]).toString("utf8").trim().split("\n");
     expect(out.slice(0, 7)).toEqual(["false", "true", "true", "true", "true", "true", "true"]);
     expect(JSON.parse(out[7]!)).toEqual({ "liminalia:g:slot:1": '{"a":"x\\"y"}', "liminalia:g:config": '{"b":1}', "liminalia:g:slot:2": "二つめ" });
-    // 移行データの一時ディレクトリ（staging）が書き込み完了後にリネームされて残っていないことを確認する
-    expect(existsSync(join(root, "saves-tmp", "staging"))).toBe(false);
+  });
+
+  it.skipIf(!jdk)("Android は移行・単独保存・一括復元の中断時に原本を保ち、再起動後にやり直せる", { timeout: 60_000 }, () => {
+    const pkg = "com.example.game";
+    writeFileSync(join(dir, "SaveFiles.java"), saveFilesJava(pkg));
+    writeFileSync(join(dir, "Recovery.java"), `package com.example.game;
+import java.io.File;
+import java.util.*;
+public class Recovery {
+  static void check(boolean ok, String reason) { if (!ok) throw new AssertionError(reason); }
+  public static void main(String[] a) {
+    File root = new File(a[0]);
+    SaveFiles s = new SaveFiles(root);
+    check(s.set("current", "newer"), "existing native save");
+    Map<String, String> prefs = new LinkedHashMap<>();
+    prefs.put("current", "older");
+    prefs.put("one", "one");
+    prefs.put("two", "two");
+    SaveFiles interrupted = new SaveFiles(root, (from, to) -> !to.getName().equals("two") && from.renameTo(to));
+    check(!interrupted.migrate(prefs) && !s.migrated(), "incomplete migration");
+    check(s.set("one", "edited") && s.migrate(prefs) && s.migrated(), "migration retry");
+    check(s.remove("two") && new SaveFiles(root).migrate(prefs), "completed migration must not run twice");
+    String before = s.load();
+    System.out.println(before);
+    SaveFiles blocked = new SaveFiles(root, (from, to) -> false);
+    check(!blocked.set("current", "lost") && s.load().equals(before), "failed file replacement");
+    Map<String, String> expected = new HashMap<>(), changes = new HashMap<>();
+    expected.put("one", "stale");
+    expected.put("two", null);
+    changes.put("one", null);
+    changes.put("two", "restored");
+    check(!s.replace(expected, changes) && s.load().equals(before), "stale source");
+    check(!s.replace(Collections.singletonMap("one", "edited"), changes), "missing expected key");
+    check(s.load().equals(before), "missing expected key must not change other entries");
+    expected.put("one", "edited");
+    check(!blocked.replace(expected, changes) && s.load().equals(before), "failed first rename");
+    SaveFiles partial = new SaveFiles(root, (from, to) -> !from.getName().equals("!staging") && from.renameTo(to));
+    check(!partial.replace(expected, changes) && s.load().equals(before), "rollback failed promotion");
+    SaveFiles stopped = new SaveFiles(root, (from, to) -> !to.getName().equals("saves") && from.renameTo(to));
+    check(!stopped.replace(expected, changes) && stopped.load().equals(before), "read old copy while rollback unavailable");
+    check(!stopped.set("one", "lost"), "do not create empty replacement");
+    s = new SaveFiles(root);
+    check(s.migrated() && s.load().equals(before), "restart restores previous generation");
+    check(s.replace(expected, changes) && s.migrated(), "successful switch keeps migration marker");
+    System.out.println(s.load());
+    SaveFiles single = new SaveFiles(root, (from, to) -> from.isFile() && from.renameTo(to));
+    Map<String, String> slot = Collections.singletonMap("two", "saved");
+    check(!single.replace(expected, slot), "single save checks old value");
+    check(single.replace(Collections.singletonMap("two", "restored"), slot), "single save uses file move");
+    System.out.println(s.load());
+  }
+}
+`);
+    execFileSync(jdk!.javac, ["-encoding", "UTF-8", "-nowarn", "-Xlint:-options", "-source", "8", "-target", "8", "-d", dir, join(dir, "SaveFiles.java"), join(dir, "Recovery.java")]);
+    const root = join(dir, "files");
+    const out = execFileSync(jdk!.java, ["-cp", dir, "com.example.game.Recovery", root]).toString("utf8").trim().split("\n");
+    expect(JSON.parse(out[0]!)).toEqual({ current: "newer", one: "edited" });
+    expect(JSON.parse(out[1]!)).toEqual({ current: "newer", two: "restored" });
+    expect(JSON.parse(out[2]!)).toEqual({ current: "newer", two: "saved" });
+    expect(existsSync(join(root, "saves-tmp", "!previous"))).toBe(false);
+    expect(existsSync(join(root, "saves-tmp", "!staging"))).toBe(false);
   });
 
   it.skipIf(!build)("手元の SDK で組み立て、マニフェストに targetSdk と appCategory が入る", { timeout: 600_000 }, () => {
@@ -250,7 +321,13 @@ describe("iOS のアプリの振る舞い", () => {
   it("セーブはアプリの Application Support に鍵ごとのファイルで置き、ページの頭で LiminaliaSaves（previous: indexeddb）を置く", () => {
     const { swift } = swiftOf();
     expect(swift).toContain('appendingPathComponent("liminalia-saves", isDirectory: true)');
-    expect(swift).toContain('config.userContentController.add(saves, name: "liminaliaSaves")');
+    expect(swift).toContain('config.userContentController.addScriptMessageHandler(saves, contentWorld: .page, name: "liminaliaSaves")');
+    expect(swift).toContain("WKScriptMessageHandlerWithReply");
+    expect(swift).toContain("replyHandler(true, nil)");
+    expect(swift).toContain("replyHandler(nil,");
+    expect(swift).toContain("try fm.moveItem(at: previous, to: dir)");
+    expect(swift).toContain("try fm.moveItem(at: staged, to: dir)");
+    expect(swift).toContain("if (await post(body) !== true) return false;");
     expect(swift).toContain("previous: 'indexeddb'");
     expect(swift).toContain("injectionTime: .atDocumentStart");
     expect(swift).toContain("write(to: file(key), options: .atomic)");

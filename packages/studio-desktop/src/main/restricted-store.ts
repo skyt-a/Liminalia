@@ -5,14 +5,21 @@ import { log } from "./log.ts";
 import { paths } from "./paths.ts";
 import { readJsonFile, writeTextFile } from "./store.ts";
 
+// 記録に失敗しても、同じ起動中の開き直しや並行した照合で過去の許可を復活させない。
+const unsavedRestrictions = new Set<string>();
+
 /** 制限モード対象と実行を許可した版を restricted.json に保存する。 */
 function read(): RestrictedRecord {
-  return parseRestrictedRecord(readJsonFile(paths.restrictedFile));
+  let record = parseRestrictedRecord(readJsonFile(paths.restrictedFile));
+  for (const root of unsavedRestrictions) record = rememberRestricted(record, root);
+  return record;
 }
 
 function save(record: RestrictedRecord): boolean {
   try {
     writeTextFile(paths.restrictedFile, serializeRestrictedRecord(record));
+    // 全ての保存は read() で上書きした状態をもとに行う。明示的な再許可もここで確定する。
+    unsavedRestrictions.clear();
     return true;
   } catch (e) {
     log("アプリ", `制限付きで開く作品の記録を保存できませんでした: ${e instanceof Error ? e.message : String(e)}`);
@@ -55,8 +62,9 @@ export function forgetRevision(root: string, expected: string): void {
 }
 
 /** 指定プロジェクトを次回以降も制限モードで開くよう記録する（メニュー「制限付きで開く…」用）。 */
-export function rememberRestrictedRoot(root: string): void {
-  save(rememberRestricted(read(), root));
+export function rememberRestrictedRoot(root: string): boolean {
+  unsavedRestrictions.add(root);
+  return save(read());
 }
 
 /** ネイティブ確認または自前のひな形を作成した直後の版だけを保存する。 */

@@ -135,6 +135,39 @@ describe("自動保存と合わせ直し", () => {
     sync.dispose();
   });
 
+  it.each(["編集済み", "編集済み、さらに追記", "元"])("実フォルダの保存失敗後、Worker の再試行と編集中の本文を重ねない（%s）", async (next) => {
+    const { disk, api, hash } = fakeDisk("元");
+    const { ed, host } = fakeEditor("編集済み");
+    const backup = vi.fn();
+    const failure = vi.fn();
+    const resolve = vi.fn(async () => []);
+    const sync = new FileSync(api, await api.file("a"), { ...host, backupBeforeWrite: true, backup, failure, resolve });
+    const write = api.write.bind(api);
+    api.write = async () => {
+      expect(backup).toHaveBeenLastCalledWith("編集済み", hash("元"));
+      throw new Error("507");
+    };
+    try {
+      await expect(sync.flush()).rejects.toThrow("507");
+      expect(sync.unsaved).toBe(true);
+      expect(backup).not.toHaveBeenCalledWith(null, expect.anything());
+      // 先に Worker が再保存したため、次の PUT は保存前のハッシュと一致せず 409 になる。
+      disk.text = "編集済み";
+      ed.text = next;
+      sync.edited();
+      api.write = write;
+      await sync.flush();
+      expect(resolve).not.toHaveBeenCalled();
+      expect(disk.text).toBe(next);
+      expect(ed.text).toBe(next);
+      expect(sync.unsaved).toBe(false);
+      expect(failure).toHaveBeenLastCalledWith(null);
+      expect(backup).toHaveBeenLastCalledWith(null, hash(next));
+    } finally {
+      sync.dispose();
+    }
+  });
+
   it("保存できないあいだは書けなかった内容をバックアップに渡し、理由を知らせ、保存できたら消す", async () => {
     vi.useFakeTimers();
     const { disk, api, hash } = fakeDisk("一");

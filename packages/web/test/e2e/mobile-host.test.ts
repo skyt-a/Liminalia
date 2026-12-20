@@ -230,7 +230,11 @@ describe.skipIf(!e2e)("スマホのアプリとブラウザの振る舞い", { t
     const IOS_SAVES = `(() => {
       const read = () => JSON.parse(sessionStorage.getItem("native") || "{}");
       const write = (m) => sessionStorage.setItem("native", JSON.stringify(m));
-      window.LiminaliaSaves = { previous: "indexeddb", load: () => JSON.stringify(read()), set: (k, v) => { const m = read(); m[k] = v; write(m); }, remove: (k) => { const m = read(); delete m[k]; write(m); } };
+      window.LiminaliaSaves = {
+        previous: "indexeddb", load: () => JSON.stringify(read()),
+        set: async (k, v) => { const m = read(); m[k] = v; write(m); return true; },
+        remove: async (k) => { const m = read(); delete m[k]; write(m); return true; },
+      };
     })();`;
     for (const { name, browser } of list) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });

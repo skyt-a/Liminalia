@@ -69,6 +69,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 /** 設定で確認ダイアログを省略していても必ず確認を求める種別（セーブ削除、インポート、データ引き継ぎ、クラッシュレポート送信、統計送信）。 */
 const ALWAYS_CONFIRM: ReadonlySet<string> = new Set(["delete", "import", "carry", "crash-report", "analytics"]);
+const ANALYTICS_ENABLED = typeof __LIMINALIA_ANALYTICS__ === "undefined" || __LIMINALIA_ANALYTICS__;
 /**
  * デフォルトのシステム UI コントローラ。プロジェクトのプラグインでシステム画面全体を差し替えない場合に使用される。
  *
@@ -323,13 +324,17 @@ class DefaultSystem implements SystemController, SessionOwner {
   constructor(private readonly env: SystemEnv) {
     this.programCache = import.meta.hot && env.preview ? new PreviewCache(12, 800_000, true) : new Map();
     this.storage = new Storage(env.project.id, undefined, { protect: env.project.saves?.protect ?? false });
-    // IndexedDB へのセーブ書き込みが容量不足等で非同期失敗した際にトーストで通知する
-    onSaveStoreError(() => toast(this.layer, TEXT.toast.saveFailed));
     this.profile = this.storage.loadSystemVariables();
     this.read = this.storage.loadReadSet();
     // プロジェクト側の設定値レンジを先に反映してから保存済み設定を読み込む（レンジ外の保存値はクランプされる）
     configureSettings(env.project.ui?.settings);
-    this.prefs = this.storage.loadSettings({ ...settingsDefaults(env.project.ui?.defaults), contentFilter: env.project.ui?.contentFilter?.default === true });
+    const defaults = settingsDefaults(env.project.ui?.defaults);
+    // 試遊用の初期値だけを変更する。プレビューや親ページの消音ボタンと二重に消音しない。
+    if (import.meta.env.VITE_LIMINALIA_DEFAULT_MUTED === "1" && !env.preview) {
+      if (window.frameElement?.getAttribute("data-controls-sound") === "true") env.host.audio.setMuted(true);
+      else defaults.mute = true;
+    }
+    this.prefs = this.storage.loadSettings({ ...defaults, contentFilter: env.project.ui?.contentFilter?.default === true });
     this.log = new Backlog(backlogPages(env.project.ui));
     this.layer = el("div", "layer lm-sys");
     // プロジェクト演出用のシステムレイヤー（RenderContext.systemLayer）を設定し、ロード復元完了イベントを購読する
@@ -343,6 +348,8 @@ class DefaultSystem implements SystemController, SessionOwner {
     this.indicator = this.makeIndicator();
     this.layer.append(this.indicator);
     env.host.stage.append(this.layer);
+    // 初期読み込みの失敗は登録時に同期通知されるため、表示先ができてから受け取る。
+    onSaveStoreError(() => toast(this.layer, TEXT.toast.saveFailed));
     // フルスクリーン動画などが UI を覆っている間はメニューバーを非表示にする
     env.host.onUiCoverChange(() => this.sync());
     env.host.onMessageVisibilityChange(() => this.sync());
@@ -2646,7 +2653,10 @@ class DefaultSystem implements SystemController, SessionOwner {
         const made = views.createSaveLoad(this.templatesNow(), {
           mode,
           storage: this.storage,
-          save: (slot) => this.saveTo(slot),
+          save: (slot, expected) => {
+            const record = this.slotRecord();
+            return record !== null && this.storage.commitSlot(slot, expected, record, "save");
+          },
           load: (slot) => void this.loadFrom(slot),
           confirmLoad: this.mode === "game",
           slots: this.slotCount,
@@ -2988,6 +2998,7 @@ class DefaultSystem implements SystemController, SessionOwner {
 
   /** ビルド済みゲームで build.analytics が設定されており未回答の場合、統計送信の同意を確認する（開発サーバーや自動テストでは確認せず、同意するまで送信しない）。 */
   private async askAnalytics(): Promise<void> {
+    if (!ANALYTICS_ENABLED) return;
     if (import.meta.hot || !this.env.project.analytics || !analyticsAskable(this.host) || analyticsConsent(this.env.project.id) !== null) return;
     setAnalyticsConsent(this.env.project.id, await this.ask(TEXT.analytics.ask, "analytics"));
   }
@@ -2999,7 +3010,8 @@ class DefaultSystem implements SystemController, SessionOwner {
     const r = takeCrashRecord(this.env.project.id);
     if (!r || !url) return;
     if (!(await this.ask(TEXT.crash.ask, "crash-report"))) return;
-    toast(this.layer, (await sendCrashRecord(url, this.env.project.id, r)) ? TEXT.crash.sent : TEXT.crash.failed);
+    // 確認画面を閉じたら、通信の完了を待たずに起動を続ける。
+    void sendCrashRecord(url, this.env.project.id, r).then((sent) => toast(this.layer, sent ? TEXT.crash.sent : TEXT.crash.failed));
   }
 
   // ---- アップデート確認 ----
@@ -3009,6 +3021,7 @@ class DefaultSystem implements SystemController, SessionOwner {
    * 起動時の自動確認はタイトル画面で他のモーダルが開いていないときのみ表示し、ゲーム本編進行中は表示しない。
    */
   private async offerUpdate(manual: boolean): Promise<void> {
+    if (typeof __LIMINALIA_BROWSER_ONLY__ !== "undefined" && __LIMINALIA_BROWSER_ONLY__) return;
     const update = window.liminaliaDesktop?.update;
     if (!update) return;
     const ask = async (message: string, kind: string) => {
@@ -3039,7 +3052,7 @@ class DefaultSystem implements SystemController, SessionOwner {
       // 一度確認を表示したら回答にかかわらず次回以降は表示しない（対象セーブが見つからなかった場合は、後から体験版を遊んだ際に案内できるよう記録しない）
       this.storage.write("carry-asked", true);
       if (!(await this.ask(TEXT.saves.carryConfirm(title), "carry"))) return false;
-      const problem = this.storage.importAll({ format: "liminalia-saves", version: 1, project: id, date: "", entries: found.entries }, [id], { mergeProgress: true });
+      const problem = await this.storage.importAll({ format: "liminalia-saves", version: 1, project: id, date: "", entries: found.entries }, [id], { mergeProgress: true });
       if (problem) {
         toast(this.layer, problem === "full" ? TEXT.saves.full : TEXT.saves.invalid);
         return false;
@@ -3786,7 +3799,7 @@ class DefaultSystem implements SystemController, SessionOwner {
           fontFamilies: (this.env.project.ui?.fonts ?? []).map((f) => f.family),
           ...(this.env.project.ui?.settings?.voiceSpeakers === "all" || this.env.project.ui?.settings?.voiceSpeakers === "masked" ? { speakers: { all: this.env.speakers ?? [], masked: this.env.project.ui.settings.voiceSpeakers === "masked" } } : {}),
           // プレイ統計の送信設定（プロジェクトに build.analytics が設定されているビルド版のみ表示）
-          ...(this.env.project.analytics && !import.meta.hot ? { analytics: { get: () => analyticsConsent(this.env.project.id) === true, set: (on: boolean) => setAnalyticsConsent(this.env.project.id, on) } } : {}),
+          ...(ANALYTICS_ENABLED && this.env.project.analytics && !import.meta.hot ? { analytics: { get: () => analyticsConsent(this.env.project.id) === true, set: (on: boolean) => setAnalyticsConsent(this.env.project.id, on) } } : {}),
         });
         const screen = this.openStandard("config", made.el);
         this.whenGone(screen, made.dispose);
@@ -3845,7 +3858,7 @@ class DefaultSystem implements SystemController, SessionOwner {
       return toast(this.layer, TEXT.saves.invalid);
     }
     if (!(await this.ask(TEXT.saves.importConfirm, "import"))) return;
-    const problem = this.storage.importAll(data, Object.keys(this.env.project.saves?.carryFrom ?? {}));
+    const problem = await this.storage.importAll(data, Object.keys(this.env.project.saves?.carryFrom ?? {}));
     if (problem) return toast(this.layer, problem === "other-project" ? TEXT.saves.otherProject : problem === "full" ? TEXT.saves.full : TEXT.saves.invalid);
     // インポートした既読・設定・システム変数を確実に反映するため、IndexedDB へのフラッシュ完了後にページをリロードする
     await flushSaveStore();

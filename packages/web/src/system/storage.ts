@@ -1,9 +1,13 @@
-import type { SaveData, Value } from "@liminalia/runtime";
+import { SaveCache } from "./save-cache.ts";
+import { saveProblem, type SaveData, type Value } from "@liminalia/runtime";
 import type { DesktopWriteResult } from "../plugin.ts";
 import type { LogEntry } from "./backlog.ts";
 import { ReadSet } from "./read-set.ts";
 import { openBrowserIndexedStore, type IndexedStore } from "./idb-store.ts";
 import { normalizeSettings, type Settings } from "./settings.ts";
+
+// ブラウザ専用の配布物だけ、ファイル保存とアプリ版の移行コードを除く。
+const NATIVE_SAVES = typeof __LIMINALIA_BROWSER_ONLY__ === "undefined" || !__LIMINALIA_BROWSER_ONLY__;
 
 /**
  * 標準システム画面のセーブ・進行データ永続化管理。すべてのキーに "liminalia:<プロジェクトID>:" 接頭辞を付けてプロジェクト単位で分離する。
@@ -86,6 +90,84 @@ export interface KeyValueStore {
   removeItem(key: string): void;
   readonly length?: number;
   key?(index: number): string | null;
+  /** 指定した保存値が表示時から変わっていない場合のみ全件反映。null は未存在または削除。 */
+  commit?(expected: SaveValues, changes: SaveValues): Promise<boolean>;
+}
+
+type SaveValues = Record<string, string | null>;
+
+/** 同期ストアでは追加・上書きを先行し、失敗時は更新済みキーだけを逆順で戻す。 */
+function commitSaves(store: KeyValueStore, expected: SaveValues, changes: SaveValues): boolean | Promise<boolean> {
+  if (store.commit) return store.commit(expected, changes).catch((e) => {
+    console.warn("セーブを確定できません", e);
+    return false;
+  });
+  const touched: string[] = [];
+  const apply = (k: string, v: string | null) => v === null ? store.removeItem(k) : store.setItem(k, v);
+  try {
+    if (Object.entries(expected).some(([k, v]) => store.getItem(k) !== v)) return false;
+    for (const remove of [false, true]) {
+      for (const [k, v] of Object.entries(changes)) {
+        if ((v === null) !== remove || expected[k] === v) continue;
+        apply(k, v);
+        touched.push(k);
+      }
+    }
+    return true;
+  } catch (e) {
+    for (const k of touched.reverse()) {
+      try {
+        apply(k, expected[k]!);
+      } catch (restoreError) {
+        console.warn("元のセーブに戻せません", restoreError);
+      }
+    }
+    console.warn("セーブを確定できません", e);
+    return false;
+  }
+}
+
+function validSnapshot(value: unknown): boolean {
+  if (saveProblem(value) !== null) return false;
+  const s = value as SaveData;
+  return Number.isInteger(s.position.index) && s.callStack.every((frame) =>
+    typeof frame?.return?.unit === "string" && Number.isInteger(frame.return.index) && isPlainRecord(frame.locals),
+  );
+}
+
+/** エクスポートの各キーに対応する型を、既存セーブに手を触れる前に全件検証する。 */
+function validEntry(key: string, value: unknown): boolean {
+  if (/^slot:(?:\d+|quick|(?:quick|auto):\d+)$/.test(key)) {
+    if (!isPlainRecord(value)) return false;
+    const slot = value as unknown as Partial<SlotRecord>;
+    return slot.version === 1 && typeof slot.date === "string" && typeof slot.title === "string" && validSnapshot(slot.save)
+      && [slot.memo, slot.chapter, slot.thumb].every((x) => x === undefined || typeof x === "string")
+      && (slot.locked === undefined || typeof slot.locked === "boolean")
+      && (slot.playTime === undefined || Number.isFinite(slot.playTime))
+      && (slot.log === undefined || (Array.isArray(slot.log) && slot.log.every(isPlainRecord)))
+      && (slot.meta === undefined || isPlainRecord(slot.meta))
+      && (slot.choices === undefined || (Array.isArray(slot.choices) && slot.choices.every((c) =>
+        typeof c?.at === "string" && Number.isInteger(c.log) && validSnapshot(c.save))));
+  }
+  if (/^(chapter|scene):.+$/.test(key)) return validSnapshot(value);
+  switch (key) {
+    case "config":
+    case "system": return isPlainRecord(value);
+    case "read": {
+      const valid = (o: unknown, check: (x: unknown) => boolean) =>
+        isPlainRecord(o) && Object.values(o).every((list) => Array.isArray(list) && list.every(check));
+      return isPlainRecord(value) && value.version === 2
+        ? valid(value.pages, (x) => typeof x === "string") && (value.lines === undefined || valid(value.lines, Number.isInteger))
+        : valid(value, Number.isInteger);
+    }
+    case "last-slot": return typeof value === "number" && Number.isInteger(value) && value >= 0;
+    case "resume": return typeof value === "string" && /^auto:\d+$/.test(value);
+    case "seed-applied": return Array.isArray(value) && value.every((x) => typeof x === "string");
+    case "carry-asked": return typeof value === "boolean";
+    case "warning-ack":
+    case "update-declined": return typeof value === "string";
+    default: return false;
+  }
 }
 
 /** セーブデータ一括エクスポートファイルの JSON スキーマ。 */
@@ -208,6 +290,27 @@ export class Storage {
     return false;
   }
 
+  /** 一覧表示時の生データを比較用に保持する。日時が同じでもメモ変更やロックを検知できる。 */
+  slotVersion(slot: SlotId): string | null {
+    try {
+      return this.store?.getItem(this.key(`slot:${slot}`)) ?? null;
+    } catch (e) {
+      console.warn("セーブの比較元を読めません", e);
+      return null;
+    }
+  }
+
+  /** 表示時の版を条件に手動操作を確定し、永続化の結果を UI へ返す。 */
+  async commitSlot(slot: SlotId, expected: string | null, next: SlotRecord | null, kind: "save" | "edit" | "delete"): Promise<boolean> {
+    if (!this.store || this.slotVersion(slot) !== expected) return false;
+    if (kind !== "edit" && this.loadSlot(slot)?.locked) return false;
+    const key = this.key(`slot:${slot}`);
+    const raw = next === null ? null : this.encode(JSON.stringify(next));
+    if (!(await commitSaves(this.store, { [key]: expected }, { [key]: raw }))) return false;
+    if (kind === "save" && typeof slot === "number") this.write("last-slot", slot);
+    return true;
+  }
+
   deleteSlot(slot: SlotId): void {
     this.remove(`slot:${slot}`);
   }
@@ -232,16 +335,23 @@ export class Storage {
    * スロットを別スロットへコピーまたは移動（move: true で元スロットを削除）する。移動先がロック保護中の場合は拒否する。
    * 戻り値: "ok" | "locked"（移動先が保護中）| "empty"（コピー元が空）| "failed"（書き込み失敗）。
    */
-  copySlot(from: SlotId, to: SlotId, move = false): "ok" | "locked" | "empty" | "failed" {
+  async copySlot(
+    from: SlotId, to: SlotId, move = false,
+    source = this.slotVersion(from), destination = this.slotVersion(to),
+  ): Promise<"ok" | "locked" | "empty" | "failed"> {
     const r = this.loadSlot(from);
     if (!r) return "empty";
     if (from === to) return "ok";
     if (this.loadSlot(to)?.locked) return "locked";
-    // コピー時は複製先の保護ロックを解除する（移動時はロック状態をそのまま引き継ぐ）
+    if (!this.store || source !== this.slotVersion(from) || destination !== this.slotVersion(to)) return "failed";
     const copy: SlotRecord = { ...r };
     if (!move) delete copy.locked;
-    if (!this.saveSlot(to, copy)) return "failed";
-    if (move) this.deleteSlot(from);
+    const fromKey = this.key(`slot:${from}`);
+    const toKey = this.key(`slot:${to}`);
+    const changes: SaveValues = { [toKey]: this.encode(JSON.stringify(copy)) };
+    if (move) changes[fromKey] = null;
+    if (!(await commitSaves(this.store, { [fromKey]: source, [toKey]: destination }, changes))) return "failed";
+    if (typeof to === "number") this.write("last-slot", to);
     return "ok";
   }
 
@@ -385,9 +495,9 @@ export class Storage {
    * フォーマット不正や対象外プロジェクトの場合はエラー理由コードを返して変更しない。
    * carryFrom に許可された別プロジェクト（体験版等）のデータは元プロジェクト ID で復号し、現プロジェクト形式で再エンコードして保存する。成功時は null を返す。
    */
-  importAll(data: unknown, carryFrom: readonly string[] = [], options: ImportAllOptions = {}): string | null {
+  importAll(data: unknown, carryFrom: readonly string[] = [], options: ImportAllOptions = {}): string | null | Promise<string | null> {
     const b = data as Partial<SaveBackup> | null;
-    if (!b || b.format !== "liminalia-saves" || b.version !== 1 || !b.entries || typeof b.entries !== "object") return "invalid";
+    if (!b || b.format !== "liminalia-saves" || b.version !== 1 || !b.entries || typeof b.entries !== "object" || Array.isArray(b.entries)) return "invalid";
     const from = b.project ?? "";
     if (from !== this.projectId && !carryFrom.includes(from)) return "other-project";
     const decodedJson: Record<string, unknown> = {};
@@ -399,13 +509,17 @@ export class Storage {
         // 別プロジェクトからの引き継ぎ時は移行元 ID で保護を解除し、現プロジェクトの保護設定に合わせて再エンコードする
         const json = from === this.projectId ? this.decode(v) : v.startsWith(SEALED) ? unseal(v, from) : v;
         if (json === null) return "invalid";
-        decodedJson[k] = JSON.parse(json);
+        const value: unknown = JSON.parse(json);
+        if (!validEntry(k, value)) return "invalid";
+        decodedJson[k] = value;
         entries[k] = from === this.projectId ? v : this.encode(json);
       } catch {
         // 1件でも復号または JSON パースに失敗したエントリがあればインポート全体を拒否する
         return "invalid";
       }
     }
+    if (!Object.keys(entries).length) return "invalid";
+    if (!this.store?.key || typeof this.store.length !== "number") return "full";
     if (options.mergeProgress) {
       const mergedRead = this.collectMergedRead();
       if (decodedJson.read !== undefined) mergedRead.union(ReadSet.from(decodedJson.read));
@@ -430,20 +544,18 @@ export class Storage {
         entries[`system@${this.deviceId}`] = this.encode(JSON.stringify(shard));
       }
     }
-    b.entries = entries;
-    const beforeRaw = this.rawProjectEntries();
-    for (const k of Object.keys(beforeRaw)) this.remove(k);
-    for (const [k, v] of Object.entries(entries)) {
-      try {
-        this.store?.setItem(this.key(k), v);
-      } catch {
-        // 書き込み途中で容量超過が発生した場合は変更前の状態へロールバックして "full" を返す
-        for (const k2 of Object.keys(entries)) this.remove(k2);
-        for (const [k2, v2] of Object.entries(beforeRaw)) this.store?.setItem(this.key(k2), v2);
-        return "full";
-      }
+    const before = this.rawProjectEntries();
+    const expected: SaveValues = {};
+    const changes: SaveValues = {};
+    for (const name of new Set([...Object.keys(before), ...Object.keys(entries)])) {
+      const key = this.key(name);
+      expected[key] = Object.hasOwn(before, name) ? before[name]! : null;
+      const next = Object.hasOwn(entries, name) ? entries[name]! : null;
+      if (next !== expected[key]) changes[key] = next;
     }
-    return null;
+    const result = commitSaves(this.store, expected, changes);
+    const problem = (ok: boolean) => ok ? null : "full";
+    return typeof result === "boolean" ? problem(result) : result.then(problem);
   }
 
   // ---- 全セーブ共通（複数端末・複数タブ同期での単調増加マージ保護） ----
@@ -771,8 +883,10 @@ function checksum(text: string, salt: string): string {
  */
 interface NativeSaves {
   load(): string;
-  set(key: string, value: string): boolean | void;
-  remove(key: string): void;
+  set(key: string, value: string): boolean | Promise<boolean>;
+  remove(key: string): boolean | Promise<boolean>;
+  replace?(expectedJson: string, changesJson: string): boolean | Promise<boolean>;
+  refresh?(): Promise<void>;
   previous?: string;
 }
 
@@ -785,6 +899,8 @@ function nativeSaves(): NativeSaves | null {
 
 /** アプリ起動時に prepareSaveStore() で初期化された IndexedDB ストアインスタンス。 */
 let indexed: IndexedStore | null = null;
+/** iOS の初期読込に失敗した場合、空のキャッシュで既存ファイルを上書きさせない。 */
+let unavailableNative: NativeSaves | null = null;
 
 /**
  * Studio の「ゲームの画面」プレビュー（開発サーバー専用の screen-preview/run.ts）が注入するインメモリストア。
@@ -809,7 +925,7 @@ function hasNativeStore(): boolean {
  */
 export async function prepareSaveStore(projectIds: readonly string[]): Promise<void> {
   if (indexed || memory) return;
-  if (hasNativeStore()) return carryIndexedToNative(projectIds);
+  if (NATIVE_SAVES && hasNativeStore()) return carryIndexedToNative(projectIds);
   try {
     indexed = await openBrowserIndexedStore(projectIds.map((id) => `liminalia:${id}:`));
   } catch (e) {
@@ -826,25 +942,30 @@ async function carryIndexedToNative(projectIds: readonly string[]): Promise<void
   const native = nativeSaves();
   if (native?.previous !== "indexeddb") return;
   let current: Record<string, string>;
+  unavailableNative = native;
   try {
+    await native.refresh?.();
     current = JSON.parse(native.load()) as Record<string, string>;
-  } catch {
-    // ネイティブデータのパースに失敗した場合は次回起動時に移行を再試行する
+    if (!isPlainRecord(current) || Object.values(current).some((value) => typeof value !== "string")) return;
+    unavailableNative = null;
+  } catch (e) {
+    console.warn("アプリのセーブを読めません。上書きを防ぐため保存を停止します", e);
     return;
   }
   if (current[CARRIED] !== undefined) return;
   try {
     const old = await openBrowserIndexedStore(projectIds.map((id) => `liminalia:${id}:`));
-    for (let i = 0; old && i < old.length; i++) {
+    if (!old) return;
+    for (let i = 0; i < old.length; i++) {
       const k = old.key(i);
       const v = k === null ? null : old.getItem(k);
-      if (k && v !== null && current[k] === undefined) native.set(k, v);
+      if (k && v !== null && current[k] === undefined && (await native.set(k, v)) !== true) return;
     }
+    if ((await native.set(CARRIED, new Date().toISOString())) !== true) return;
   } catch (e) {
     console.warn("以前のバージョンのセーブ（IndexedDB）を読めません。次の起動でもう一度移行します", e);
     return;
   }
-  native.set(CARRIED, new Date().toISOString());
 }
 
 /** 保留中の非同期セーブ書き込み（IndexedDB およびデスクトップ版のファイル書き込み）がすべて完了するまで待機する。 */
@@ -858,6 +979,7 @@ export function flushSaveStore(): Promise<void> {
  */
 export function onSaveStoreError(listener: ((error: unknown) => void) | null): void {
   if (indexed) indexed.onError = listener;
+  if (unavailableNative) listener?.(new Error("アプリのセーブを読み込めませんでした"));
   fileError = listener;
 }
 
@@ -878,10 +1000,10 @@ function trackFileWrite(result: unknown): void {
     console.warn("セーブのファイルを書けません", error);
     fileError?.(error);
   };
-  const p: Promise<void> = Promise.resolve(result as PromiseLike<DesktopWriteResult | void>)
+  const p: Promise<void> = Promise.resolve(result as PromiseLike<DesktopWriteResult | boolean | void>)
     .then(
       (r) => {
-        if (r && r.ok === false) fail(r);
+        if (r === false || (r && typeof r === "object" && r.ok === false)) fail(r);
       },
       fail,
     )
@@ -916,8 +1038,19 @@ export function saveStoreTools(): { entries(prefix?: string): Record<string, str
 
 function defaultStore(): KeyValueStore | null {
   if (memory) return memory;
-  if (indexed && !hasNativeStore()) return indexed;
+  if (NATIVE_SAVES && hasNativeStore()) return nativeStore();
+  if (indexed) return indexed;
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    // ブラウザ設定でサイトデータ保存が禁止されている環境等では永続化なしで動作させる
+    return null;
+  }
+}
+
+function nativeStore(): KeyValueStore | null {
   const native = nativeSaves();
+  if (native && native === unavailableNative) return null;
   const files =
     typeof window === "undefined"
       ? undefined
@@ -935,15 +1068,10 @@ function defaultStore(): KeyValueStore | null {
               },
               set: (k: string, v: string) => native.set(k, v),
               remove: (k: string) => native.remove(k),
+              ...(native.replace ? { replace: (expected: SaveValues, changes: SaveValues) => native.replace!(JSON.stringify(expected), JSON.stringify(changes)) } : {}),
             }
           : undefined));
-  if (files) return fileStore(files);
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    // ブラウザ設定でサイトデータ保存が禁止されている環境等では永続化なしで動作させる
-    return null;
-  }
+  return files ? fileStore(files) : null;
 }
 
 /** デスクトップ版およびモバイルアプリ版で共有するインメモリキャッシュ付きファイルストアインスタンス。 */
@@ -953,9 +1081,14 @@ let shared: KeyValueStore | null = null;
  * デスクトップ版（saves/ 配下の個別ファイル、Steam Auto-Cloud 対応）およびモバイルアプリ版（ネイティブファイル）用の KeyValueStore アダプタ。
  * 初回利用時に旧バージョンの localStorage データがあれば移行する。同期書き込みが false を返した場合は例外を送出して保存失敗を通知させる。
  */
-function fileStore(files: { load(): Record<string, string>; set(key: string, value: string): boolean | void | PromiseLike<unknown>; remove(key: string): void | PromiseLike<unknown> }): KeyValueStore {
+function fileStore(files: {
+  load(): Record<string, string>;
+  set(key: string, value: string): boolean | void | PromiseLike<unknown>;
+  remove(key: string): boolean | void | PromiseLike<unknown>;
+  replace?(expected: SaveValues, changes: SaveValues): boolean | PromiseLike<boolean | DesktopWriteResult>;
+}): KeyValueStore {
   if (shared) return shared;
-  const map = new Map(Object.entries(files.load()).filter(([k]) => k !== CARRIED));
+  const map = new SaveCache(Object.entries(files.load()).filter(([k]) => k !== CARRIED));
   if (map.size === 0) {
     try {
       const ls = globalThis.localStorage;
@@ -971,8 +1104,29 @@ function fileStore(files: { load(): Record<string, string>; set(key: string, val
       // 旧 localStorage からの読み取りに失敗しても新規ストアとして継続する
     }
   }
-  const keys = () => [...map.keys()];
   shared = {
+    async commit(expected, changes) {
+      // 未確認の旧シェルで破壊的操作はしない。先行する書き込みは IPC と同じ順序で直列化する。
+      if (!files.replace) return false;
+      await flushSaveStore();
+      if (Object.entries(expected).some(([key, value]) => (map.get(key) ?? null) !== value)) return false;
+      const result = Promise.resolve(files.replace(expected, changes));
+      trackFileWrite(result);
+      const ack = await result;
+      if (ack !== true && (!ack || !ack.ok)) {
+        if (ack && ack.code === "CONFLICT") {
+          const current = files.load();
+          for (const key of Object.keys(expected)) {
+            if ((map.get(key) ?? null) === expected[key]) map.apply(key, current[key] ?? null);
+          }
+        }
+        return false;
+      }
+      for (const [key, value] of Object.entries(changes)) {
+        if ((map.get(key) ?? null) === expected[key]) map.apply(key, value);
+      }
+      return true;
+    },
     getItem: (k) => map.get(k) ?? null,
     setItem: (k, v) => {
       // モバイルアプリ（Android）は同期失敗時に false を返し、デスクトップ版は書き込み結果の Promise を返す（非同期失敗は trackFileWrite で通知）
@@ -982,13 +1136,15 @@ function fileStore(files: { load(): Record<string, string>; set(key: string, val
       trackFileWrite(written);
     },
     removeItem: (k) => {
+      const removed = files.remove(k);
+      if (removed === false) throw new Error("セーブを削除できません");
       map.delete(k);
-      trackFileWrite(files.remove(k));
+      trackFileWrite(removed);
     },
     get length() {
       return map.size;
     },
-    key: (i) => keys()[i] ?? null,
+    key: (i) => map.key(i),
   };
   return shared;
 }

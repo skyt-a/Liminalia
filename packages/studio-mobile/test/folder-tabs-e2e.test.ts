@@ -57,6 +57,40 @@ describe.skipIf(!e2e)("ブラウザ版の別タブへの切替", { timeout: 120_
     server?.close();
   });
 
+  it("実ファイルに書けない間は VFS の成功を返さず、書き直せたら原稿の控えを消す", async () => {
+    const context = await list[0]!.browser.newContext({ locale: "ja-JP", viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await prepare(page, "retry", "retry");
+      await open(page);
+      // テスト専用 OPFS の原稿だけを書き込み不能にする。控えの保存先には触れない。
+      const sw = context.serviceWorkers()[0]!;
+      await sw.evaluate(() => {
+        const create = FileSystemFileHandle.prototype.createWritable;
+        FileSystemFileHandle.prototype.createWritable = async function (options) {
+          if (this.name === "start.lim") throw new DOMException("disk", "NoModificationAllowedError");
+          return create.call(this, options);
+        };
+        self.addEventListener("message", (event) => {
+          if (event.data === "writable") FileSystemFileHandle.prototype.createWritable = create;
+        });
+      });
+      const backup = () => page.evaluate(() => Object.entries(localStorage).find(([k]) => k.startsWith("liminalia.studio.folder-unsaved:"))?.[1] ?? "");
+      const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/api/file"));
+      await page.locator(".cm-content").first().click();
+      await page.keyboard.insertText("書きかけの本文");
+      expect((await saved).status()).toBe(507);
+      expect(await contents(page, "retry")).toBe(initial);
+      expect(await page.evaluate(async () => (await fetch("/__liminalia/studio/api/file?file=start")).status)).toBe(507);
+      await expect.poll(backup).toContain("書きかけの本文");
+      await page.evaluate(() => navigator.serviceWorker.controller!.postMessage("writable"));
+      await expect.poll(() => contents(page, "retry"), { timeout: 15_000 }).toContain("書きかけの本文");
+      await expect.poll(backup, { timeout: 15_000 }).toBe("");
+    } finally {
+      await context.close();
+    }
+  });
+
   it("前のタブで保留された通常の保存は別のフォルダに書かず、編集を画面に残す", async () => {
     const context = await list[0]!.browser.newContext({ locale: "ja-JP", viewport: { width: 1280, height: 800 } });
     try {

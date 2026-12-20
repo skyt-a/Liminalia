@@ -6,6 +6,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
+import BrowserStudioLink from "../components/BrowserStudioLink.astro";
 import Base from "../layouts/Base.astro";
 import "../styles/try.css";
 
@@ -36,6 +37,7 @@ const groups: { name: string; command: string; items: string[] }[] = [
     <div class="try-head">
       <div class="try-head-title">
         <h1 class="page-title">ブラウザで試す</h1>
+        <BrowserStudioLink lang="ja" primary newTab />
       </div>
       <p class="try-intro">編集するたびに構文チェックが走り、右のプレビューへすぐに反映されます。入力内容はサーバーに送信されず、共有リンクには圧縮したシナリオ自体が含まれます。</p>
     </div>
@@ -121,7 +123,7 @@ const groups: { name: string; command: string; items: string[] }[] = [
         <p>PC 版の Chrome または Edge でローカルのプロジェクトフォルダを直接開いて編集し、ブラウザ向けに書き出せます。ここで書いたシナリオも、「プロジェクトとして保存」した zip を展開すればそのまま開けます。</p>
       </div>
       <p class="try-studio-actions">
-        <a class="btn primary" href="https://liminalia-studio.skyta.dev/app/">ブラウザ版 Studio を開く</a>
+        <BrowserStudioLink lang="ja" primary newTab />
         <a class="btn bare" href="/docs/studio/#browser-mobile">詳しい使い方</a>
       </p>
     </section>

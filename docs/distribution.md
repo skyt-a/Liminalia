@@ -191,7 +191,7 @@ lim build [プロジェクト] browser --feedback     # テスト版（Mac 版�
 
 ## 止まったときの記録とソースマップ
 
-書き出したゲームは、未捕捉の例外を 1 件記録する（[player.md の「クラッシュレポート」](player.md#クラッシュレポート)）。`build.crashReport.url` を設定すると、次回起動時にプレイヤーへ送信許可を確認したうえで JSON を POST する（受信側サーバーは自前で用意する）。記録には以下の項目が含まれる。
+書き出したゲームは、未捕捉の例外を 1 件記録する（[player.md の「クラッシュレポート」](player.md#クラッシュレポート)）。`build.crashReport.url` を設定すると、次回起動時にプレイヤーへ送信許可を確認したうえで JSON を POST する（受信側サーバーは自前で用意する）。許可後は応答を待たずに起動を続け、送信は 5 秒で打ち切る。記録には以下の項目が含まれる。
 
 | 項目 | 内容 |
 |---|---|
@@ -229,7 +229,7 @@ lim crash crash.json --maps ~/maps/game-2026-11-08T01-02-03-004Z
 "build": { "analytics": { "url": "https://example.com/analytics" } }
 ```
 
-- 書き出したゲームの初回起動時に、プレイヤーへ送信許可を確認する。「はい」を選んだ場合のみ送信し、未回答または「いいえ」では送信しない。設定はコンフィグの「遊び方の統計を送信」からいつでも変更でき、回答はその端末に保存される。開発サーバー、制作画面のプレビュー、自動テスト（`lim playtest` など）では確認も送信も行わない
+- 書き出したゲームの初回起動時に、プレイヤーへ送信許可を確認する。「はい」を選んだ後のプレイ統計だけを記録・送信する。オフにすると未送信の統計を破棄し、オンに戻しても以前の記録は送らない。設定はコンフィグの「遊び方の統計を送信」からいつでも変更でき、回答はその端末に保存される。開発サーバー、制作画面のプレビュー、自動テスト（`lim playtest` など）では確認も送信も行わない
 - 送信対象は、選んだ選択肢（選択肢の行、選んだ番号、選択肢の総数、ジャンプ先）と、画面を閉じたときやバックグラウンドへ移行したときに表示していた最後のページのみ。本文（プレイヤーの入力名を含みうる）、変数、セーブデータ、端末や個人を識別する ID は送信しない。起動ごとに生成するセッション ID（`session`）で一連のイベントをまとめる
 - 選択肢を 20 件選ぶごと、および画面を閉じるかバックグラウンドへ移行するタイミングでまとめて POST する。本文は JSON 形式だが、ブラウザのプリフライトリクエストを避けるため `Content-Type` は `text/plain` を使う
 
@@ -449,13 +449,13 @@ pnpm run studio:update-manifest --notes-file notes.json
 
 ### 問題報告の受付先
 
-制作アプリの「ヘルプ → 問題を報告…」は、発生した事象、アプリのバージョンと OS、直前に開いていたプロジェクト設定の抜粋、ログ末尾を 1 つのレポートにまとめる。送信前に内容を表示して添付項目を選択でき、ホームディレクトリは `~` へ置換される。既定の報告先は Liminalia の GitHub Issues（`skyt-a/Liminalia`）。パッケージ化時に `LIMINALIA_STUDIO_REPORT_URL`（または `packages/studio-desktop/package.json` の `"liminaliaStudio": { "reportUrl": "…" }`）で別の HTTPS URL を指定でき、`{title}` と `{body}` に件名と Markdown 本文が差し込まれる。
+制作アプリの「ヘルプ → 問題を報告…」は、発生した事象、アプリのバージョンと OS、直前に開いていたプロジェクト設定の抜粋、ログ末尾を 1 つのレポートにまとめる。送信前に内容を表示して添付項目を選択でき、ホームディレクトリは `~` へ置換される。ログ内の既知の認証情報などは行単位で伏せる。機密情報が残っていないかプレビューでも確認すること。既定の報告先は Liminalia の GitHub Issues（`skyt-a/Liminalia`）。パッケージ化時に `LIMINALIA_STUDIO_REPORT_URL`（または `packages/studio-desktop/package.json` の `"liminaliaStudio": { "reportUrl": "…" }`）で別の HTTPS URL を指定できる。旧設定の `{title}` と `{body}` は空にする。
 
 ```bash
-LIMINALIA_STUDIO_REPORT_URL='https://github.com/<持ち主>/<リポジトリ>/issues/new?title={title}&body={body}' pnpm run studio:package
+LIMINALIA_STUDIO_REPORT_URL='https://github.com/<持ち主>/<リポジトリ>/issues/new' pnpm run studio:package
 ```
 
-URL エンコード後の文字列が長すぎる場合（Windows は 2081 文字、その他は 6000 文字が上限）や URL に `{body}` が含まれない場合は、本文をクリップボードへコピーしたうえでブラウザを開き、貼り付けを案内する。GitHub 上で投稿を確定すると公開 Issue となる。
+件名・本文は URL へ渡さない。「コピーして GitHub を開く」を選ぶとプレビューと同じ本文をクリップボードへコピーしてブラウザを開く。報告先で件名を入力し、本文を貼り付ける。GitHub 上で投稿を確定すると公開 Issue となる。
 
 ### 未検証の項目
 

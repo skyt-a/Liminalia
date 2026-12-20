@@ -50,10 +50,10 @@ import {
 import { chatInstructions, evaluationInstructions, evaluationPrompt, parseEvaluation, readerInstructions } from "../reader/prompt.ts";
 import type { ConsultOpen } from "../agents.ts";
 import { MEMO_MCP, MEMO_TOOLS, memoUpto } from "../reader/memo.ts";
-import { readThrough, type ReadLimits, type ReadLive, type ReadLook, type ReadResume, type ReadThroughResult } from "../reader/run.ts";
+import { READ_LIMITS, readThrough, type ReadLimits, type ReadLive, type ReadLook, type ReadResume, type ReadThroughResult } from "../reader/run.ts";
 import type { StillCamera } from "../shot.ts";
 import { StudioError } from "../workspace.ts";
-import { writeAtomic } from "../versions.ts";
+import { replaceFile } from "../versions.ts";
 import { readOrBuildPlaytestNotes, removePlaytestNotes, writePlaytestNotes } from "./notes.ts";
 
 /**
@@ -136,7 +136,7 @@ const SCENES_KEEP = 50_000;
 const KINDS: readonly PlaytestPersonaKind[] = [...PLAYTEST_PERSONAS, "custom"];
 /** シナリオ編集後に元の行テキストが移動した先を探索する前後の最大行数。 */
 const MOVE_REACH = 400;
-/** 履歴ファイルの最大読み込みバイト数と、保存時の目標上限バイト数（超過時は最新 1 件を除き古い履歴から削除）。 */
+/** 旧版の読み込み上限は維持する。新規保存は JSON の区切りや改行も含め、必ず読み直せる大きさに制限する。 */
 const STORE_READ_MAX = 32 * 1024 * 1024;
 const STORE_WRITE_MAX = 24 * 1024 * 1024;
 
@@ -362,19 +362,24 @@ function cleanRun(raw: unknown): StoredRun | null {
   };
 }
 
-/** 永続化ファイルを読み込む（未存在・破損・サイズ上限超過時は空データで初期化する）。 */
-function readStored(path: string): Stored {
+/** 既存記録を読めなかった場合は閲覧できる分だけ返し、未作成（null）と区別して上書きを防ぐ。 */
+function readStored(path: string): { stored: Stored; expected?: string | null } {
   const empty: Stored = { runs: [], ignored: [] };
   try {
-    if (!existsSync(path) || statSync(path).size > STORE_READ_MAX) return empty;
-    const raw = JSON.parse(readFileSync(path, "utf8")) as { runs?: unknown; ignored?: unknown } | null;
-    if (!raw || typeof raw !== "object") return empty;
-    const runs = (Array.isArray(raw.runs) ? raw.runs : []).map(cleanRun).filter((r): r is StoredRun => r !== null).slice(0, PLAYTEST_RUNS_KEEP);
+    const stat = statSync(path, { throwIfNoEntry: false });
+    if (!stat) return { stored: empty, expected: null };
+    if (stat.size > STORE_READ_MAX) return { stored: empty };
+    const source = readFileSync(path, "utf8");
+    const raw = JSON.parse(source) as { runs?: unknown; ignored?: unknown } | null;
+    if (!raw || !Array.isArray(raw.runs)) return { stored: empty };
+    const runs = raw.runs.map(cleanRun).filter((r): r is StoredRun => r !== null).slice(0, PLAYTEST_RUNS_KEEP);
     const ignored = (Array.isArray(raw.ignored) ? raw.ignored : []).filter((x): x is string => typeof x === "string" && /^[\w-]{1,64}$/.test(x)).slice(-PLAYTEST_IGNORED_MAX);
-    return { runs, ignored };
+    const stored = { runs, ignored };
+    if (runs.length !== raw.runs.length || (raw.ignored !== undefined && (!Array.isArray(raw.ignored) || ignored.length !== raw.ignored.length))) return { stored };
+    return { stored, expected: source };
   } catch {
-    // 履歴ファイルが破損していても Studio 本体の起動は妨げず空履歴として開始する
-    return empty;
+    // 壊れたファイルを消さず、Studio 本体の起動は妨げない
+    return { stored: empty };
   }
 }
 
@@ -545,6 +550,8 @@ export function locateLine(lines: readonly string[], line: number, source: strin
 
 export class PlaytestRunner {
   private stored: Stored;
+  private expected: string | null | undefined;
+  private storageWarning: PlaytestsState["storageWarning"];
   /** 現在実行中のテストプレイレコード（再開時は元レコードと同じ ID で動作し、クライアントは履歴と同じ形式で参照する）。 */
   private live: StoredRun | null = null;
   /** 実行中レコードの更新リビジョン番号（変化がないポーリング時の再構築と全量送信を省く）。 */
@@ -562,7 +569,9 @@ export class PlaytestRunner {
   private readonly root: string;
   private readonly path: string;
   /** テストプレイ完了後の AI 読者チャットセッションキャッシュ（記録 ID ごとに再利用）。 */
-  private readonly chatSessions = new Map<string, { session: ConsultSession; busy: boolean }>();
+  private readonly chatSessions = new Map<string, ConsultSession | null>();
+  /** 評価とチャットの双方で、接続待ちから保存完了まで記録を占有する。 */
+  private readonly consulting = new Set<string>();
 
   constructor(
     root: string,
@@ -571,7 +580,10 @@ export class PlaytestRunner {
   ) {
     this.root = root;
     this.path = join(root, PLAYTESTS_FILE);
-    this.stored = readStored(this.path);
+    const initial = readStored(this.path);
+    this.stored = initial.stored;
+    this.expected = initial.expected;
+    if (this.expected === undefined) this.storageWarning = "unreadable";
   }
 
   /** クライアント表示用のテストプレイ一覧状態を返す（新しい順、実行中があれば先頭）。 */
@@ -580,7 +592,7 @@ export class PlaytestRunner {
     const live = this.live;
     // 再開実行中は元レコードと同一 ID が重複表示されないよう実行中レコードで置き換える
     const runs = [...(live ? [live] : []), ...this.stored.runs.filter((r) => r.id !== live?.id)].map((r) => this.summary(r, ignored));
-    return { runs, ignored: [...this.stored.ignored], running: live?.id ?? null };
+    return { runs, ignored: [...this.stored.ignored], running: live?.id ?? null, ...(this.storageWarning ? { storageWarning: this.storageWarning } : {}) };
   }
 
   /** 指定 ID のテストプレイ詳細と現在のシナリオからの変更有無・移動行マップを返す（未存在なら 404）。 */
@@ -724,7 +736,7 @@ export class PlaytestRunner {
    * 再開後に元の記録より先へ進んだ場合（新規ターン完了・完走・ループ停止）のみ保存レコードを更新し、進まずに中断・再失敗した場合は元レコードの内容を保つ。
    */
   async resume(id: string, o: { camera?: PlaytestCamera } = {}): Promise<{ started: true; id: string; ended?: true } | { started: false; reason: "busy" }> {
-    if (this.live) return { started: false, reason: "busy" };
+    if (this.live || this.consulting.has(id)) return { started: false, reason: "busy" };
     const base = this.stored.runs.find((r) => r.id === id);
     if (!base) throw new StudioError(404, "そのテストプレイの記録はありません");
     if (!resumable(base)) throw new StudioError(409, "再開できる所がありません。再実行してください");
@@ -853,13 +865,18 @@ export class PlaytestRunner {
 
   /** 保存済みのテストプレイ履歴を削除する（実行中のレコードは削除不可）。 */
   remove(id: string): void {
+    this.checkIdle(id);
     if (this.live?.id === id) throw new StudioError(409, "動いているテストプレイは消せません。先に中止してください");
     const rest = this.stored.runs.filter((r) => r.id !== id);
     if (rest.length === this.stored.runs.length) throw new StudioError(404, "そのテストプレイの記録はありません");
+    const previous = this.stored.runs;
     this.stored.runs = rest;
+    if (!this.save()) {
+      this.stored.runs = previous;
+      throw new StudioError(409, "履歴を保存できないため記録を削除しませんでした");
+    }
     this.closeChatSession(id);
     removePlaytestNotes(this.root, id);
-    this.save();
   }
 
   /**
@@ -869,91 +886,134 @@ export class PlaytestRunner {
     if (this.live?.id === id) throw new StudioError(409, "実行中のテストプレイは評価できません。終わってから実行してください");
     const run = this.stored.runs.find((r) => r.id === id);
     if (!run) throw new StudioError(404, "そのテストプレイの記録はありません");
-    const notes = readOrBuildPlaytestNotes(this.root, run);
-    const session = await this.host.openConsult(run.agent.id, {
-      instructions: evaluationInstructions(run.persona),
-      ...(run.agent.options ? { options: run.agent.options } : {}),
-    });
-    try {
-      const res = await session.ask(evaluationPrompt(notes), { signal: this.closing.signal });
-      if (res.reason !== "done") throw new StudioError(502, res.error ?? "シナリオ評価を受け取れませんでした");
-      const evaluated = parseEvaluation(res.text, new Date(this.now()).toISOString());
+    return this.consult(run, "evaluate", "", (text) => {
+      const evaluated = parseEvaluation(text, new Date(this.now()).toISOString());
       if (!evaluated) throw new StudioError(502, "シナリオ評価の結果を読み取れませんでした");
       run.evaluation = evaluated;
       this.save();
       return evaluated;
-    } finally {
-      await session.close().catch(() => {
-        // セッションクローズ時のエラーは評価結果に影響しないため無視する
-      });
-    }
+    });
   }
 
   /**
    * テストプレイ完了後の AI 読者とチャットする（蓄積型読書ノートを記憶として渡し、同一レコードへの連続質問ではセッションを再利用する）。
    */
   async chat(id: string, message: string): Promise<{ reply: PlaytestChatMessage; chat: PlaytestChatMessage[] }> {
+    if (message.length > 4000) throw new StudioError(400, "メッセージは 4000 文字以内で送ってください");
     const trimmed = message.trim();
     if (!trimmed) throw new StudioError(400, "メッセージを送ってください");
     if (this.live?.id === id) throw new StudioError(409, "実行中のテストプレイとは話せません。終わってから話しかけてください");
     const run = this.stored.runs.find((r) => r.id === id);
     if (!run) throw new StudioError(404, "そのテストプレイの記録はありません");
-    let holder = this.chatSessions.get(id);
-    if (holder?.busy) throw new StudioError(409, "前の返事を待っています");
-    let prompt = trimmed;
-    if (!holder) {
-      // メモリ消費を抑えるため同時に保持するチャットセッション数は最大 2 件までに制限する
-      if (this.chatSessions.size >= 2) {
-        const oldest = this.chatSessions.keys().next().value;
-        if (oldest && oldest !== id) this.closeChatSession(oldest);
-      }
-      const notes = readOrBuildPlaytestNotes(this.root, run);
-      const session = await this.host.openConsult(run.agent.id, {
-        instructions: chatInstructions(run.persona, notes),
-        ...(run.agent.options ? { options: run.agent.options } : {}),
-      });
-      holder = { session, busy: false };
-      this.chatSessions.set(id, holder);
-      // 新規セッション再作成時に過去のチャット履歴があれば直近 6 往復（12 メッセージ）を引き継ぐ
-      const prev = (run.chat ?? []).slice(-12);
-      if (prev.length > 0) {
-        const history = prev.map((m) => `${m.role === "user" ? "作者" : "あなた"}: ${m.text}`).join("\n");
-        prompt = `これまでの会話の続きです。\n${history}\n\n作者の新しい質問:\n${trimmed}`;
-      }
-    }
-    holder.busy = true;
-    try {
-      const res = await holder.session.ask(prompt, { signal: this.closing.signal });
-      if (res.reason !== "done" || !res.text.trim()) {
-        // エラー応答時は壊れたセッションを破棄して次回新規セッションで再接続できるようにする
-        this.closeChatSession(id);
-        throw new StudioError(502, res.error ?? "AI から返事を受け取れませんでした");
-      }
+    return this.consult(run, "chat", trimmed, (text) => {
       const at = new Date(this.now()).toISOString();
-      const userMsg: PlaytestChatMessage = { role: "user", text: trimmed.slice(0, 4000), at };
-      const reply: PlaytestChatMessage = { role: "assistant", text: res.text.trim().slice(0, 8000), at };
+      const userMsg: PlaytestChatMessage = { role: "user", text: trimmed, at };
+      const reply: PlaytestChatMessage = { role: "assistant", text: text.trim().slice(0, 8000), at };
       run.chat = [...(run.chat ?? []), userMsg, reply].slice(-100);
       this.save();
       return { reply, chat: [...run.chat] };
+    });
+  }
+
+  private checkIdle(id: string): void {
+    if (this.consulting.has(id)) throw new StudioError(409, "前の返事を待っています");
+  }
+
+  /** 接続・応答の合計時間を制限する。中止に反応しない接続は、遅れて開いても回答を送らず破棄する。 */
+  private async consult<T>(run: StoredRun, kind: "evaluate" | "chat", trimmed: string, accept: (text: string) => T): Promise<T> {
+    const id = run.id;
+    const chat = kind === "chat";
+    this.checkIdle(id);
+    if (this.closing.signal.aborted) throw new StudioError(409, "中止しました");
+    this.consulting.add(id);
+    const timeout = new AbortController();
+    const timer = setTimeout(() => timeout.abort(), this.limits.turn ?? READ_LIMITS.turn);
+    const signal = AbortSignal.any([timeout.signal, this.closing.signal]);
+    let rejectStop!: (e: StudioError) => void;
+    const stopped = new Promise<never>((_, reject) => { rejectStop = reject; });
+    const onStop = () => rejectStop(timeout.signal.aborted
+      ? new StudioError(504, "AI の返事がないため中止しました")
+      : new StudioError(409, "中止しました"));
+    signal.addEventListener("abort", onStop, { once: true });
+    let session = chat ? this.chatSessions.get(id) : null;
+    // 応答待ちの接続は finally 側で閉じる。close() が回収するのは待機中の接続だけ。
+    if (session) this.chatSessions.set(id, null);
+    let keep = false;
+    try {
+      let prompt = trimmed;
+      if (!session) {
+        if (chat) {
+          // 接続待ちも最大 2 件に数え、別の質問が進行中のセッションは追い出さない。
+          if (this.chatSessions.size >= 2) {
+            const idle = [...this.chatSessions.keys()].find((key) => !this.consulting.has(key));
+            if (!idle) throw new StudioError(409, "ほかの記録の返事を待っています");
+            this.closeChatSession(idle);
+          }
+          this.chatSessions.set(id, null);
+        }
+        const notes = readOrBuildPlaytestNotes(this.root, run);
+        if (!chat) prompt = evaluationPrompt(notes);
+        else {
+          // 新規セッション再作成時に過去のチャット履歴があれば直近 6 往復（12 メッセージ）を引き継ぐ
+          const prev = (run.chat ?? []).slice(-12);
+          if (prev.length > 0) {
+            const history = prev.map((m) => `${m.role === "user" ? "作者" : "あなた"}: ${m.text}`).join("\n");
+            prompt = `これまでの会話の続きです。\n${history}\n\n作者の新しい質問:\n${trimmed}`;
+          }
+        }
+        const opening = this.host.openConsult(run.agent.id, {
+          instructions: chat ? chatInstructions(run.persona, notes) : evaluationInstructions(run.persona),
+          ...(run.agent.options ? { options: run.agent.options } : {}),
+          signal,
+        }).then((opened) => {
+          if (signal.aborted) this.disposeConsult(opened);
+          else session = opened;
+        });
+        await Promise.race([opening, stopped]);
+      }
+      if (signal.aborted) return await stopped;
+      if (!session) throw new StudioError(502, "AI に接続できませんでした");
+      const res = await Promise.race([session.ask(prompt, { signal, expectJson: !chat }), stopped]);
+      if (signal.aborted) return await stopped;
+      if (!this.stored.runs.includes(run)) throw new StudioError(409, "記録が更新されました。読み直してください");
+      if (res.reason !== "done" || !res.text.trim()) throw new StudioError(502, res.error ?? (chat ? "AI から返事を受け取れませんでした" : "シナリオ評価を受け取れませんでした"));
+      const result = accept(res.text);
+      if (chat) {
+        this.chatSessions.set(id, session);
+        keep = true;
+      }
+      return result;
     } finally {
-      holder.busy = false;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onStop);
+      this.consulting.delete(id);
+      if (chat && !keep) this.chatSessions.delete(id);
+      if (!keep && session) this.disposeConsult(session);
     }
   }
 
   /** 指定レコードの AI 読者チャット履歴と保持セッションをリセットする。 */
   resetChat(id: string): void {
+    this.checkIdle(id);
     const run = this.stored.runs.find((r) => r.id === id);
     if (!run) throw new StudioError(404, "そのテストプレイの記録はありません");
-    this.closeChatSession(id);
+    const previous = run.chat;
     delete run.chat;
-    this.save();
+    if (!this.save()) {
+      if (previous) run.chat = previous;
+      throw new StudioError(409, "履歴を保存できないためチャットを削除しませんでした");
+    }
+    this.closeChatSession(id);
   }
 
   private closeChatSession(id: string): void {
-    const holder = this.chatSessions.get(id);
-    if (!holder) return;
+    const session = this.chatSessions.get(id);
     this.chatSessions.delete(id);
-    void holder.session.close().catch(() => {
+    if (session) this.disposeConsult(session);
+  }
+
+  private disposeConsult(session: ConsultSession): void {
+    void session.close().catch(() => {
       // セッションクローズ時のエラーは無視する
     });
   }
@@ -992,16 +1052,34 @@ export class PlaytestRunner {
     return clock.began !== null ? clock.base + Math.max(0, this.now() - clock.began) : clock.base;
   }
 
-  private save(): void {
+  private save(): boolean {
+    if (this.expected === undefined) return false;
     try {
-      // 次回起動時に `STORE_READ_MAX` 超過で全履歴が破棄されるのを防ぐため、`STORE_WRITE_MAX` に収まるまで古い履歴を削除する（最新 1 件は保持）
-      const sizes = this.stored.runs.map((r) => Buffer.byteLength(JSON.stringify(r)));
-      const keep = runsWithin(sizes, Buffer.byteLength(JSON.stringify(this.stored.ignored)), STORE_WRITE_MAX);
-      if (keep < this.stored.runs.length) this.stored.runs = this.stored.runs.slice(0, keep);
-      writeAtomic(this.path, `${JSON.stringify(this.stored)}\n`);
+      const { runs, ignored } = this.stored;
+      // 各レコードの区切りと JSON 外枠を含めて計測する。最新 1 件だけでも上限を超えたら既存ファイルを残す。
+      const extra = Buffer.byteLength(JSON.stringify({ runs: [], ignored })) + 1;
+      const sizes = runs.map((r) => Buffer.byteLength(JSON.stringify(r)));
+      const keep = runsWithin(sizes.map((size, i) => size + (i ? 1 : 0)), extra, STORE_WRITE_MAX);
+      // 大きすぎる記録が 2 件目以降へ移動した後も、それを境に過去の履歴をすべて消してしまわない。
+      if (sizes.some((size) => extra + size > STORE_WRITE_MAX)) {
+        this.storageWarning = "oversize";
+        return false;
+      }
+      const next = runs.slice(0, keep);
+      const data = JSON.stringify({ runs: next, ignored }) + "\n";
+      if ((statSync(this.path, { throwIfNoEntry: false })?.size ?? 0) > STORE_READ_MAX || replaceFile(this.path, data, this.expected) !== undefined) {
+        this.storageWarning = "conflict";
+        return false;
+      }
+      this.expected = data;
+      this.stored.runs = next;
+      this.storageWarning = undefined;
+      return true;
     } catch (e) {
-      // ディスク書き込みに失敗してもメモリ上の結果はクライアントへ表示できるようにする
+      // 保存失敗時も履歴を間引かず、メモリ上の結果を表示する
+      this.storageWarning = "write";
       console.error(e);
+      return false;
     }
   }
 
@@ -1067,7 +1145,7 @@ export class PlaytestRunner {
     this.paused = false;
     this.wakePaused();
     this.stop = null;
-    this.save();
+    if (!this.save()) return;
     // 確定したテストプレイ記録から蓄積型読書ノート（`.liminalia/playtest-notes/<id>.md`）を書き出す
     const saved = this.stored.runs.find((r) => r.id === run.id);
     if (saved) {

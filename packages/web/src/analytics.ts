@@ -7,6 +7,7 @@
  * - 送信先は作品開発者が指定したエンドポイントのみで、CORS プリフライトを避けるため Content-Type: text/plain で JSON を POST する（仕様は docs/distribution.md を参照）。
  * このモジュールは build.analytics 設定時のみバンドルに含まれ（main.ts の __LIMINALIA_ANALYTICS__）、同意状態の読み書きは analytics-consent.ts が担う。
  */
+import { consentKey, consentRevision } from "./analytics-consent.ts";
 export { analyticsAskable, analyticsConsent, setAnalyticsConsent } from "./analytics-consent.ts";
 
 /** バッチ送信するプレイ統計ペイロード。 */
@@ -38,7 +39,7 @@ export interface AnalyticsOptions {
   version: string;
   platform: string;
   language(): string;
-  /** 現在の送信同意状態を返す関数（コンフィグでオフに切り替えられたら即座に送信停止できるよう送信ごとに評価する）。 */
+  /** 現在の送信同意状態を返す関数（コンフィグでオフに切り替えられたら即座に送信停止できるよう記録時と送信時に評価する）。 */
   consent(): boolean;
   /** HTTP 送信関数（テスト差し替え用、既定は keepalive 付き fetch）。 */
   send?(url: string, body: string): void;
@@ -58,10 +59,26 @@ export class PlayAnalytics {
   /** 直前に送信した離脱位置（その後に進行がないまま複数回 hide/unload イベントが発火した際の重複送信を防ぐ）。 */
   private lastLeave: string | null = null;
 
+  private revision: number;
+
   constructor(private readonly o: AnalyticsOptions) {
+    this.revision = consentRevision(o.projectId);
     this.now = o.now ?? (() => Date.now());
     this.started = this.now();
     this.session = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${this.started.toString(36)}${Math.random().toString(36).slice(2)}`;
+  }
+
+  discard(): void {
+    this.queue.length = 0;
+    this.lastLeave = null;
+  }
+
+  private allowed(): boolean {
+    const consent = this.o.consent();
+    const revision = consentRevision(this.o.projectId);
+    if (!consent || revision !== this.revision) this.discard();
+    this.revision = revision;
+    return consent;
   }
 
   private time(): number {
@@ -69,11 +86,13 @@ export class PlayAnalytics {
   }
 
   choice(at: { file: string; line: number }, option: number, options: number, target: string | null): void {
+    if (!this.allowed()) return;
     this.push({ type: "choice", at: `${at.file}:${at.line}`, option, options, ...(target ? { target } : {}), time: this.time() });
   }
 
   /** 画面クローズまたはバックグラウンド移行時に離脱イベントを記録し、未送信キューと合わせて即座にフラッシュする。 */
   leave(at: { file: string; line: number } | null): void {
+    if (!this.allowed()) return;
     const key = at ? `${at.file}:${at.line}` : null;
     if (key && !(this.lastLeave === key && this.queue.length === 0)) this.queue.push({ type: "leave", at: key, time: this.time() });
     this.lastLeave = key;
@@ -88,9 +107,8 @@ export class PlayAnalytics {
 
   /** キューに溜まったイベントを送信する（未同意状態なら破棄する）。 */
   flush(): void {
-    if (this.queue.length === 0) return;
+    if (!this.allowed() || this.queue.length === 0) return;
     const events = this.queue.splice(0);
-    if (!this.o.consent()) return;
     const batch: AnalyticsBatch = { project: this.o.projectId, version: this.o.version, session: this.session, platform: this.o.platform, language: this.o.language(), events };
     (this.o.send ?? defaultSend)(this.o.url, JSON.stringify(batch));
   }
@@ -107,5 +125,8 @@ export function installAnalytics(o: AnalyticsOptions & { where(): { file: string
     if (document.visibilityState === "hidden") leave();
   });
   window.addEventListener("pagehide", leave);
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === consentKey(o.projectId)) a.discard();
+  });
   return a;
 }

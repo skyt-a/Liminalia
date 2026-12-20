@@ -156,7 +156,8 @@ export function MobileTop() {
 /** モバイルタッチ版の下部ペイン切り替えバー、「その他」ボトムシート、およびソフトウェアキーボード上部の入力補助バー。 */
 export function MobileBottom() {
   const shell = useContext(ShellContext);
-  const { store } = useContext(AppContext);
+  const { store, tools } = useContext(AppContext);
+  const host = tools.env.mobile;
   const c = shell.parts!.mobile!;
   const badges = createMemo<Partial<Record<MobilePane, MobileTabBadge>>>(() => {
     const s = shell.state();
@@ -185,6 +186,7 @@ export function MobileBottom() {
         badges={badges()}
       />
       <MobileMoreSheet
+        switchProject={host?.switchProject ? () => void host.switchProject!() : undefined}
         open={c.moreOpen()}
         title={c.title}
         screens={() => c.screens()}

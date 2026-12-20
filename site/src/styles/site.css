@@ -249,10 +249,10 @@ th { padding-block: 10px; font-size: 13px; font-weight: 700; color: var(--sub); 
 .site-nav a:active { color: var(--acc); }
 .site-nav a[aria-current="page"] { background: var(--tint); color: var(--acc); font-weight: 700; }
 .head-tools { display: flex; align-items: center; gap: 4px; }
-.search-link, .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--sub); cursor: pointer; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.search-link, .github-link, .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--sub); cursor: pointer; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
 .search-link[aria-current="page"] { color: var(--ink); background: var(--tint); }
-@media (hover: hover) and (pointer: fine) { .search-link:hover, .theme-toggle:hover { color: var(--acc); } }
-.search-link:active, .theme-toggle:active { color: var(--acc); }
+@media (hover: hover) and (pointer: fine) { .search-link:hover, .github-link:hover, .theme-toggle:hover { color: var(--acc); } }
+.search-link:active, .github-link:active, .theme-toggle:active { color: var(--acc); }
 /* 言語の切り替え */
 .lang-switch { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 14px; font-weight: 500; color: var(--sub); text-decoration: none; border-radius: 999px; transition: color 160ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .lang-switch:hover { color: var(--acc); } }
@@ -278,12 +278,12 @@ th { padding-block: 10px; font-size: 13px; font-weight: 700; color: var(--sub); 
 .nav-menu nav a + a { border-top: var(--line) solid var(--hair); }
 .nav-menu nav a[aria-current="page"] { color: var(--acc); font-weight: 700; }
 .nav-menu nav a:active { color: var(--acc); }
-.nav-menu nav .menu-lang { display: none; }
+.nav-menu nav .menu-lang, .nav-menu nav .menu-github { display: none; }
 @media (pointer: coarse) {
-  .search-link, .theme-toggle { width: 48px; height: 48px; }
+  .search-link, .github-link, .theme-toggle { width: 48px; height: 48px; }
   .lang-switch { min-width: 48px; min-height: 48px; }
 }
-@media (max-width: 1139px) {
+@media (max-width: 1199px) {
   .site-nav, .head-download { display: none; }
   .head-tools { margin-left: auto; }
   .nav-menu { display: block; }
@@ -291,8 +291,8 @@ th { padding-block: 10px; font-size: 13px; font-weight: 700; color: var(--sub); 
 @media (max-width: 760px) {
   :root { --head-h: 60px; }
   .brand img { height: 25px; }
-  .head-tools .lang-switch { display: none; }
-  .nav-menu nav .menu-lang { display: flex; }
+  .head-tools .lang-switch, .head-tools .github-link { display: none; }
+  .nav-menu nav .menu-lang, .nav-menu nav .menu-github { display: flex; }
 }
 /* 横向きモバイル端末のノッチ（safe-area-inset）を避けて内側余白を確保する（ヘッダー・フッター背景は画面端まで広げる） */
 @supports (padding: max(0px)) {
@@ -388,7 +388,7 @@ figcaption { color: var(--mauve-11); font-size: var(--fs-s); margin-top: 12px; }
 .wrap.doc-wide { max-width: 1360px; }
 
 /* 左サイドバーナビゲーション */
-.doc-side { position: sticky; top: calc(var(--head-h) + 32px); max-height: calc(100vh - var(--head-h) - 48px); max-height: calc(100dvh - var(--head-h) - 48px); overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--mauve-7) transparent; }
+.doc-side { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top, 0px) + 32px); max-height: calc(100vh - var(--head-h) - env(safe-area-inset-top, 0px) - 48px); max-height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px) - 48px); overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--mauve-7) transparent; }
 .doc-side > summary { display: none; }
 .side-title { display: block; padding: 0 0 12px 12px; font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: none; }
 a.side-title { width: fit-content; }
@@ -515,7 +515,7 @@ a.side-title:active { color: var(--acc); }
 .toc-aside .page-toc .d3 a { padding-left: 24px; font-size: 12.5px; color: var(--sub); }
 @media (hover: hover) and (pointer: fine) { .page-toc a:hover { color: var(--acc); border-left-color: var(--fill); } }
 .page-toc a:active, .page-toc a[aria-current] { color: var(--acc); border-left-color: var(--fill); font-weight: 700; }
-.toc-aside { position: sticky; top: calc(var(--head-h) + 32px); max-height: calc(100vh - var(--head-h) - 48px); max-height: calc(100dvh - var(--head-h) - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--mauve-7) transparent; }
+.toc-aside { position: sticky; top: calc(var(--head-h) + env(safe-area-inset-top, 0px) + 32px); max-height: calc(100vh - var(--head-h) - env(safe-area-inset-top, 0px) - 48px); max-height: calc(100dvh - var(--head-h) - env(safe-area-inset-top, 0px) - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--mauve-7) transparent; }
 .toc-inline { display: none; margin: 24px 0 0; border: var(--line) solid var(--hair); border-radius: var(--r-box); background: var(--surface-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .toc-inline > summary { display: flex; align-items: center; min-height: 44px; padding: 0 16px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink); }
 .toc-inline .page-toc { padding: 0 16px 12px; }

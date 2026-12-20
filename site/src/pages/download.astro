@@ -1,4 +1,5 @@
 ---
+import BrowserStudioLink from "../components/BrowserStudioLink.astro";
 import Base from "../layouts/Base.astro";
 import { setupPrompt } from "../data/setup";
 import { RELEASES, studioDownload, studioVersion } from "../data/version";
@@ -9,6 +10,31 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
     <h1 class="page-title">ダウンロード</h1>
     <p class="lead">Liminalia Studio のベータ版は無料で使えます。利用前に<a href="/license/">ライセンスと利用条件</a>を確認してください。</p>
 
+    <section class="dl-card web-box" aria-labelledby="web-title">
+      <div class="web-row">
+        <h2 id="web-title" class="dl-card-title">インストールせずに使う</h2>
+        <BrowserStudioLink lang="ja" primary />
+      </div>
+      <details class="web-details">
+        <summary>ブラウザ版の対応環境と制限事項</summary>
+        <div class="web-details-body">
+          <p>PC 版の Chrome または Edge でローカルのプロジェクトフォルダを直接開いて編集し、ブラウザ向けに書き出せます。プロジェクトのファイルが外部へ送信されることはありません。</p>
+          <ul class="limits">
+            <li>ローカルフォルダの読み込みは PC 版の Chrome と Edge に対応しています（スマートフォン、Safari、Firefox は非対応）。</li>
+            <li>書き出し形式はブラウザ向けの ZIP のみです。次の用途ではデスクトップ版または <code>lim</code> コマンドで書き出してください。
+              <ul>
+                <li>Mac 版、Windows 版、スマートフォン向けの書き出し</li>
+                <li>暗号化、素材の圧縮、追加パック、カスタム画面の JavaScript を含むプロジェクト</li>
+              </ul>
+            </li>
+            <li>AI 連携、AI でテストプレイ、公式プラグインの追加、スマートフォン接続、LAN でのテストプレイはデスクトップ版限定です。</li>
+            <li>プロジェクト内のプラグインは、実行を許可した場合のみ動作します。</li>
+          </ul>
+          <p class="web-more">詳しくは<a href="/docs/studio/#browser-mobile">PC のブラウザでフォルダを開く</a>をご覧ください。</p>
+        </div>
+      </details>
+    </section>
+
     <div class="dl-firstview">
       <section class="dl-card" aria-labelledby="get-title">
         <h2 id="get-title" class="dl-card-title">デスクトップ版をインストール</h2>
@@ -18,31 +44,6 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
           <a class="btn" data-platform="windows-x64" href={studioDownload("windows-x64-Setup.exe")}>Windows</a>
         </p>
         <p class="note">バージョン {studioVersion}（ベータ版）。zip 版や過去のバージョンは<a href={`${RELEASES}/releases`}>リリース一覧</a>から入手できます。Mac 版は未公証、Windows 版は未署名のため、警告が出た場合は<a href="#open-title">初回起動の手順</a>を確認してください。</p>
-
-        <div class="web-box">
-          <div class="web-row">
-            <h3 class="web-title">インストールせずに使う</h3>
-            <a class="btn soft web-btn" href="https://liminalia-studio.skyta.dev/app/">ブラウザ版を開く</a>
-          </div>
-          <details class="web-details">
-            <summary>ブラウザ版の対応環境と制限事項</summary>
-            <div class="web-details-body">
-              <p>PC 版の Chrome または Edge でローカルのプロジェクトフォルダを直接開いて編集し、ブラウザ向けに書き出せます。プロジェクトのファイルが外部へ送信されることはありません。</p>
-              <ul class="limits">
-                <li>ローカルフォルダの読み込みは PC 版の Chrome と Edge に対応しています（スマートフォン、Safari、Firefox は非対応）。</li>
-                <li>書き出し形式はブラウザ向けの ZIP のみです。次の用途ではデスクトップ版または <code>lim</code> コマンドで書き出してください。
-                  <ul>
-                    <li>Mac 版、Windows 版、スマートフォン向けの書き出し</li>
-                    <li>暗号化、素材の圧縮、追加パック、カスタム画面の JavaScript を含むプロジェクト</li>
-                  </ul>
-                </li>
-                <li>AI 連携、AI でテストプレイ、公式プラグインの追加、スマートフォン接続、LAN でのテストプレイはデスクトップ版限定です。</li>
-                <li>プロジェクト内のプラグインは、実行を許可した場合のみ動作します。</li>
-              </ul>
-              <p class="web-more">詳しくは<a href="/docs/studio/#browser-mobile">PC のブラウザでフォルダを開く</a>をご覧ください。</p>
-            </div>
-          </details>
-        </div>
       </section>
 
       <section class="dl-card ai-setup" id="ai-setup" aria-labelledby="ai-title">
@@ -208,26 +209,13 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
     line-height: 1.7;
   }
 
-  .web-box {
-    margin-top: 22px;
-    padding-top: 18px;
-    border-top: var(--line) solid var(--hair);
-  }
+  .web-box { margin-top: 24px; }
   .web-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px 16px;
-  }
-  .web-title {
-    font-size: 16px;
-    font-weight: 700;
-  }
-  .web-btn {
-    height: 40px;
-    padding: 0 18px;
-    font-size: 14px;
   }
   .web-details {
     margin-top: 12px;

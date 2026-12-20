@@ -13,6 +13,7 @@ import type { StudioTheme } from "../shared/theme.ts";
 import { ask, showProblem } from "./dialogs.ts";
 import { EngineFailure, startServer, type RunningServer } from "./engine.ts";
 import { openExportWindow, projectClosed, showExportTheme } from "./export.ts";
+import { FLUSH_TIMEOUT_MS, flushForRun, flushStudio } from "./flush-studio.ts";
 import { log } from "./log.ts";
 import { paths } from "./paths.ts";
 import { addRecent, forgetRecent, recentProjects } from "./recent-store.ts";
@@ -125,14 +126,14 @@ export function safePreferences(): Electron.WebPreferences {
  * 指定パス（プロジェクトフォルダまたは liminalia.json）のプロジェクトを開く。無効なパスの場合は対処方法を案内するダイアログを表示する。
  * 正常に開いた（または既に開いているウィンドウを前面化した）場合は true を返す。
  */
-export async function openProject(input: string): Promise<boolean> {
+export async function openProject(input: string, options: { forceRestricted?: boolean } = {}): Promise<boolean> {
   // 利用規約に未同意の場合はオープン対象として保留し、同意完了後に開く（terms.ts）
   if (!termsAccepted()) {
-    holdForTerms(input);
+    holdForTerms(options.forceRestricted ? undefined : input);
     return false;
   }
   const check = inspectFolder(input);
-  if (check.kind !== "project") return resolveFolderProblem(check, input);
+  if (check.kind !== "project") return options.forceRestricted ? false : resolveFolderProblem(check, input);
 
   const focusOpen = () => {
     const open = entries.find((e) => samePath(e.root, check.root));
@@ -143,7 +144,7 @@ export async function openProject(input: string): Promise<boolean> {
   };
   if (focusOpen()) return true;
   // 外部からダウンロードされたプロジェクト等は制限モードで開く（スタート画面、履歴、ドラッグ＆ドロップ、CLI 引数、セッション復元の全経路で共通）
-  const restricted = await restrictedOnOpen(check.root);
+  const restricted = options.forceRestricted === true || await restrictedOnOpen(check.root);
   // 検疫属性等の非同期チェック中に同一プロジェクトが別経路で既に開かれた場合はそのウィンドウを前面化して終了
   if (focusOpen()) return true;
   const entry = createProjectWindow(check, restricted);
@@ -389,7 +390,7 @@ function createProjectWindow(check: Extract<FolderCheck, { kind: "project" }>, r
   const firstOpen = !existsSync(join(paths.cacheFor(check.root), "vite"));
   const entry: ProjectEntry = { root: check.root, title: check.title, screen: check.screen, win, server: null, url: null, player: null, allowClose: false, closing: null, closed: false, firstOpen, restarting: false, restricted, theme, stopped, markStopped };
   entries.push(entry);
-  guardNavigation(win.webContents, () => [entry.url, entry.gameUrl ?? null], (query) => void restartProject(entry, query), (action, query) => (action === "play" ? openPlayer(entry, query) : void exportProject(entry, query.get("mode") === "video" ? "video" : "export")));
+  guardNavigation(win.webContents, () => [entry.url, entry.gameUrl ?? null], (query) => void restartProject(entry, query), (action, query) => (action === "play" ? void playAfterSaving(entry, query) : void exportProject(entry, query.get("mode") === "video" ? "video" : "export")));
   win.webContents.on("did-create-window", (child, details) => {
     if (details.frameName !== STUDIO_STAGE_WINDOW) return;
     entry.stagePopup = child;
@@ -611,7 +612,7 @@ export async function chooseAndOpenRestricted(): Promise<boolean> {
     await ask({ type: "warning", title: problem.title, detail: problemDetail(problem), buttons: [tr("閉じる", "Close")] });
     return false;
   }
-  rememberRestrictedRoot(root);
+  const recorded = rememberRestrictedRoot(root);
   const open = entries.find((e) => samePath(e.root, root));
   if (open && !open.restricted) {
     if (open.win.isMinimized()) open.win.restore();
@@ -620,9 +621,16 @@ export async function chooseAndOpenRestricted(): Promise<boolean> {
     open.restricted = true;
     log("アプリ", `制限付きで開き直します: ${open.root}`);
     await restartProject(open);
-    return true;
+  } else if (!await openProject(root, { forceRestricted: true })) return false;
+  if (!recorded) {
+    await ask({
+      type: "warning", title: tr("制限付きの設定を保存できませんでした", "Could not save the restricted mode setting"),
+      detail: tr("今回は制限付きで開きました。アプリを起動し直した後は、もう一度「制限付きで開く」を選んでください。",
+        "This project is restricted for now. After restarting the app, choose Open Restricted again."),
+      buttons: [tr("閉じる", "Close")],
+    });
   }
-  return openProject(root);
+  return true;
 }
 
 /** 開発サーバー再起動前に Studio の未保存データを flush する。保存失敗時は未保存のまま再起動してよいか確認ダイアログを出し、続行可なら true を返す。 */
@@ -699,48 +707,11 @@ async function serverStopped(entry: ProjectEntry, code: number | null): Promise<
   if (!entry.win.isDestroyed()) entry.win.close();
   if (r === 0) {
     // 既存ウィンドウのクローズ処理が完了してからプロジェクトを開き直す
-    setTimeout(() => void openProject(entry.root), 300);
+    setTimeout(() => void openProject(entry.root, { forceRestricted: entry.restricted }), 300);
   }
 }
 
 // ---- クローズ前の未保存データ保存（flush） ----
-
-/** クローズ時に Studio の未保存データ書き込み完了を待機するタイムアウト時間（ミリ秒。超過時は強制クローズ確認ダイアログを表示）。 */
-export const FLUSH_TIMEOUT_MS = 5000;
-
-export type FlushResult = { kind: "ok" } | { kind: "timeout" } | { kind: "failed"; message: string };
-
-/**
- * Studio 画面の `window.__liminaliaStudio.flush()` を呼び出して未保存データの保存完了を待機する。
- * ローディング画面や準備中画面など flush API が未定義のページでは即座に `{ kind: "ok" }` を返す。
- */
-export async function flushStudio(contents: WebContents, timeoutMs = FLUSH_TIMEOUT_MS): Promise<FlushResult> {
-  if (contents.isDestroyed() || contents.isCrashed()) return { kind: "ok" };
-  // Studio 側の flush() は失敗時に理由メッセージ文字列で reject するため、ページ内でキャッチして文字列として受け取る
-  const script = `(async () => {
-    const studio = window.__liminaliaStudio;
-    if (!studio || typeof studio.flush !== "function") return null;
-    try {
-      await studio.flush();
-      return null;
-    } catch (e) {
-      return String(e && e.message ? e.message : e);
-    }
-  })()`;
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<FlushResult>((resolve) => {
-    timer = setTimeout(() => resolve({ kind: "timeout" }), timeoutMs);
-  });
-  const run = contents.executeJavaScript(script, true).then(
-    (reason: string | null): FlushResult => (reason === null ? { kind: "ok" } : { kind: "failed", message: reason }),
-    (e: unknown): FlushResult => ({ kind: "failed", message: e instanceof Error ? e.message : String(e) }),
-  );
-  try {
-    return await Promise.race([run, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /** 未保存データの保存確認を行ったうえでプロジェクトウィンドウを閉じる（クローズ完了時は true、ユーザーがキャンセルした場合は false）。 */
 export function requestClose(entry: ProjectEntry): Promise<boolean> {
@@ -829,14 +800,19 @@ export function openPlayer(entry: ProjectEntry, query: URLSearchParams = new URL
   void player.loadURL(url);
 }
 
-/**
- * メニュー「テストプレイ」（⌘R）のハンドラ。Studio の未保存データを flush してからテストプレイを開く
- * （保存に失敗した場合もテストプレイ自体は開き、エラー理由は Studio 上の保存ステータスに表示される）。
- */
-export async function playAfterSaving(entry: ProjectEntry): Promise<void> {
-  const r = await flushStudio(entry.win.webContents);
-  if (r.kind !== "ok") log("アプリ", `テストプレイの前の保存が済みません（${r.kind}${r.kind === "failed" ? `: ${r.message}` : ""}）: ${entry.title}`);
-  openPlayer(entry);
+/** メニュー・Studio からのテストプレイは、保存を確認できた原稿だけを開く。 */
+export async function playAfterSaving(entry: ProjectEntry, query?: URLSearchParams): Promise<void> {
+  const r = await flushForRun(entry);
+  if (r.kind !== "ok") {
+    log("アプリ", `テストプレイの前の保存が済みません（${r.kind}${r.kind === "failed" ? `: ${r.message}` : ""}）: ${entry.title}`);
+    if (!entry.win.isDestroyed()) await ask({
+      type: "warning", title: tr("テストプレイを開始しませんでした", "Test play did not start"),
+      detail: tr("変更の保存を確認できませんでした。保存状態を確認して、もう一度お試しください。", "Check that changes have been saved, then try again."),
+      buttons: [tr("閉じる", "Close")], parent: entry.win,
+    });
+    return;
+  }
+  openPlayer(entry, query);
 }
 
 /** liminalia.json からプロジェクト ID を読み取る（セーブデータの localStorage キープレフィックス `liminalia:<id>:` の特定用）。 */

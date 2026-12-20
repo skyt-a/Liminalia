@@ -187,7 +187,7 @@ export class ScriptSession {
         await prevSync.flush();
       } catch {
         // 現在ファイルの未保存変更が書き込めなかった場合は切り替えを中止して元のファイルに留まる
-        if (prevSync.dirty) return;
+        if (prevSync.unsaved) return;
       }
       if (seq !== this.openSeq) return;
     }
@@ -196,12 +196,12 @@ export class ScriptSession {
     if (this.sync) {
       const prevSync = this.sync;
       if (prevSync.blocked) return;
-      if (prevSync.dirty) {
+      if (prevSync.unsaved) {
         try {
           await prevSync.flush();
         } catch {
           // 非同期取得待機中に追加編集が発生しフラッシュに失敗した場合も切り替えを中止する
-          if (prevSync.dirty) return;
+          if (prevSync.unsaved) return;
         }
         if (seq !== this.openSeq) return;
       }
@@ -283,6 +283,7 @@ export class ScriptSession {
       },
       resolve: (result) => (this.sync === sync ? this.store.overlays.merge.resolve(`${sync.file}.lim`, result) : Promise.resolve([])),
       busy: () => this.sync === sync && editor.busy,
+      backupBeforeWrite: !!this.tools.env.mobile?.draftScope,
       backup: (text, baseHash) => this.backup(sync.file, text, baseHash),
       failure: (e) => {
         if (this.sync === sync) this.saveFailed(e);
@@ -378,9 +379,11 @@ export class ScriptSession {
       return;
     }
     const editor = this.editorNow;
-    // 離脱確認ダイアログで「保存せず離れる」を選んだ後のバックアップは自動復元せず、通知バーから 1 回だけ手動復元できるようにしてバックアップを消去する
+    // フォルダ版は再度の保存失敗や画面終了に備え、保存が確定するまで入口にも控えを残す。
+    const keep = !!this.tools.env.mobile?.draftScope;
+    // 離脱確認ダイアログの後のバックアップは自動復元しない。
     if (kept.left) {
-      this.unsaved.clear(file);
+      if (!keep) this.unsaved.clear(file);
       this.tools.notify(S.saveTrouble.restoreLeft(file), {
         label: S.saveTrouble.restoreRun,
         run: () => {
@@ -393,7 +396,7 @@ export class ScriptSession {
       if (this.file !== file || editor.state.readOnly) return;
       editor.replaceLines(kept.text, editor.cursorLine());
       // 復元したテキストは未保存状態としてエディタに入るため既存のバックアップはクリアする（Undo された場合に次回再復元されないようにする）
-      this.unsaved.clear(file);
+      if (!keep) this.unsaved.clear(file);
     };
     if (kept.baseHash === disk.hash) {
       apply();
@@ -423,16 +426,26 @@ export class ScriptSession {
     await tools.views.flush();
     await tools.plugins.views.flush();
     await tools.plugins.panes.flush();
+    await tools.env.mobile?.flushFolder?.();
+    // 保存中にも入力できる。先に保存したペインへの追記があれば、旧稿で検証・配布しない。
+    if (this.sync?.unsaved || tools.split?.unsaved) {
+      tools.notify(S.save.error);
+      throw S.save.error;
+    }
   }
 
   /**
    * ⌘S・テストプレイ・全ルートテスト・参照検索・エクスポート前に未保存変更をフラッシュする。
-   * 失敗時はエラー理由を通知して処理を継続する（メインエディタの保存エラーは flushScript 側で通知済みのため重複表示しない）。
+   * 失敗時はエラー理由を通知し、呼び出し側で後続処理を中止する（メインエディタの保存エラーは flushScript 側で通知済みのため重複表示しない）。
    */
-  flushOrTell(): Promise<void> {
-    return this.flush().catch((why: unknown) => {
+  async flushOrTell(): Promise<boolean> {
+    try {
+      await this.flush();
+      return true;
+    } catch (why) {
       if (why !== S.save.error) this.tools.notify(errorText(why));
-    });
+      return false;
+    }
   }
 
   /** 保存を行わずに現在ファイルの同期セッションを閉じる（リネームや削除の前に保存完了したうえで呼ぶ）。 */
@@ -480,7 +493,7 @@ export class ScriptSession {
 
   /** 離脱確認後に実際にページがアンロードされた（pagehide）場合、ユーザーが破棄を選択したとみなしてバックアップも削除する。 */
   pageHidden(persisted: boolean, other: string | null | undefined): void {
-    // 別の作品を開かれて保存できなくなったタブの控えは、入口から手で回収できるように残す。
+    // フォルダ版の未保存分は、入口から手で回収できるように残す。
     if (persisted || !this.leaving || this.tools.env.mobile?.keepDraftOnLeave) return;
     for (const file of [this.sync?.file, other]) if (file) this.unsaved.clear(file);
   }

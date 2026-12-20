@@ -366,6 +366,10 @@ ipcMain.on("liminalia:storage-load", (event) => {
 });
 ipcMain.handle("liminalia:storage-set", (_event, key, value) => writes.run(async () => reportWrite(await saves.writeSafely(saves.fileOf(savesDir(), String(key), savesPrefix()), String(value)), String(key))));
 ipcMain.handle("liminalia:storage-remove", (_event, key) => writes.run(async () => reportWrite(await saves.removeSafely(saves.fileOf(savesDir(), String(key), savesPrefix())), String(key))));
+ipcMain.handle("liminalia:storage-replace", (_event, expected, changes) => writes.run(async () => {
+  const result = await saves.replaceSafely(savesDir(), savesPrefix(), expected, changes);
+  return !result.ok && result.code === "CONFLICT" ? result : reportWrite(result, "restore");
+}));
 
 // ---- クラッシュログとスクリーンショット ----
 

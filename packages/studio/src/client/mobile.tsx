@@ -13,12 +13,16 @@ export interface MobileHost {
   readonly startupScreen?: HTMLElement;
   /** フォルダを直接開くブラウザ版でだけ指定する。別の作業場の未保存原稿は自動復元しない。 */
   readonly draftScope?: string;
-  /** 別のタブで作品が切り替わり、この画面からはもう保存できない。 */
+  /** 仮想ファイルに反映できても、実フォルダに書けなければ reject する。 */
+  flushFolder?(): Promise<void>;
+  /** フォルダ版では未保存のまま画面を閉じても入口から控えを回収できるようにする。 */
   readonly keepDraftOnLeave?: boolean;
   /** Mac 側の開発サーバーからのイベント接続状態を UI に反映する（LAN 接続時）。 */
   setConnected?(connected: boolean): void;
   /** 上部ヘッダーに配置する同期先・フォルダ切替ボタン要素を生成する。 */
   syncButton(ctx: MobileContext): HTMLElement;
+  /** 編集中の内容を保存してからプロジェクト選択画面に戻る。 */
+  switchProject?(): Promise<void>;
   exportWeb?(flush: () => Promise<void>, notify: (text: string) => void): Promise<void>;
 }
 
@@ -533,6 +537,7 @@ export function MobileNav(props: {
 
 /** 「その他」タブから開くボトムシート（クイック操作と全サブ画面一覧）。 */
 export function MobileMoreSheet(props: {
+  switchProject?: (() => void) | undefined;
   open: boolean;
   title: string;
   screens(): readonly MobileScreenItem[];
@@ -565,6 +570,15 @@ export function MobileMoreSheet(props: {
               <Icon name="close" />
             </button>
           </div>
+          <Show when={props.switchProject}>
+            <button type="button" class="mb-sheet-action" onClick={() => {
+              props.close();
+              props.switchProject?.();
+            }}>
+              <Icon name="folder" />
+              <span>{S.top.switchProject}</span>
+            </button>
+          </Show>
           <div class="mb-sheet-quick">
             <For each={props.quickActions()}>
               {(a) => (

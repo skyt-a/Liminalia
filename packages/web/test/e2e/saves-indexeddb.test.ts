@@ -116,6 +116,65 @@ describe.skipIf(!e2e)("セーブの置き場所（IndexedDB。ブラウザ）", 
     }
   });
 
+  it("IndexedDB の書き込みが失敗した場合、再試行が成功するまで JOURNAL に残す", async () => {
+    for (const { name, browser } of list) {
+      const p = await openPlayer(browser, project.url, "a");
+      try {
+        await p.evaluate("window.__liminalia.flushSaves()");
+        const result = await p.evaluate(async (key) => {
+          const original = IDBObjectStore.prototype.put;
+          const journal = () => JSON.parse(localStorage.getItem("liminalia-journal") ?? "{}") as Record<string, string>;
+          localStorage.setItem("liminalia-journal", JSON.stringify({ "liminalia:other:system": "{}" }));
+          try {
+            IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); };
+            window.__liminalia!.saves!.set(key, '{"test":true}');
+            await window.__liminalia!.flushSaves!();
+            return journal();
+          } finally {
+            IDBObjectStore.prototype.put = original;
+          }
+        }, KEY);
+        expect(result[KEY], name).toBe('{"test":true}');
+        expect(await stored(p, KEY), name).toBeNull();
+        await p.evaluate("window.__liminalia.flushSaves()");
+        expect(await stored(p, KEY), name).toBe('{"test":true}');
+        expect(await p.evaluate(() => JSON.parse(localStorage.getItem("liminalia-journal") ?? "{}")), name).toEqual({ "liminalia:other:system": "{}" });
+      } finally {
+        await p.close();
+      }
+    }
+  });
+
+  it("上書き確認中に別タブで保護されたスロットは、タブ間の通知が届かなくても変更しない", async () => {
+    for (const { name, browser } of list) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+      try {
+        await context.addInitScript(() => Object.defineProperty(window, "BroadcastChannel", { value: undefined }));
+        const a = await context.newPage();
+        const b = await context.newPage();
+        const url = project.url + "?autostart=1&start=a";
+        await a.goto(url);
+        await a.waitForSelector(".message .text .ch");
+        await a.evaluate("window.__liminalia.system.saveTo(5)");
+        await a.evaluate("window.__liminalia.flushSaves()");
+        await b.goto(url);
+        await b.waitForSelector(".message .text .ch");
+        await a.evaluate('window.__liminalia.system.perform("save")');
+        await a.locator('.lm-save [data-role="pick"]').nth(5).click();
+        await a.waitForSelector(".lm-dialog");
+        const raw = await stored(b, KEY);
+        const locked = JSON.stringify({ ...JSON.parse(raw!), locked: true, memo: "別タブ" });
+        await b.evaluate(([k, v]) => window.__liminalia!.saves!.set(k, v), [KEY, locked] as const);
+        await b.evaluate("window.__liminalia.flushSaves()");
+        await a.click(".lm-dialog .lm-primary");
+        await a.waitForFunction((key) => JSON.parse(window.__liminalia!.saves!.entries()[key] ?? "{}").locked === true, KEY);
+        expect(await stored(b, KEY), name).toBe(locked);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
   it("裏へ回ったときのオートセーブは JOURNAL にも置き、書き終えたら JOURNAL から消す", async () => {
     for (const { name, browser } of list) {
       const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });

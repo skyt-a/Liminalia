@@ -426,7 +426,7 @@ export function macroPrefer(ops: Ops, name: string): string | undefined {
 /** 指定マクロの参照行一覧メニューを座標 (x, y) に表示する（GET /macro/uses。クリックで該当行へジャンプ）。 */
 export async function showMacroUses(ops: Ops, name: string, x: number, y: number): Promise<void> {
   const { tools } = ops;
-  await tools.script.flushOrTell();
+  if (!await tools.script.flushOrTell()) return;
   let rows: MacroUse[];
   try {
     rows = await tools.api.macroUses(name);
@@ -448,7 +448,7 @@ export async function showMacroUses(ops: Ops, name: string, x: number, y: number
 /** 指定シーンへの流入元（ジャンプ・選択肢）一覧メニューを座標 (x, y) に表示する（GET /map 由来。クリックで該当行へジャンプ）。 */
 export async function showIncoming(ops: Ops, file: string, label: string | null, x: number, y: number): Promise<void> {
   const { tools } = ops;
-  await tools.script.flushOrTell();
+  if (!await tools.script.flushOrTell()) return;
   let map: StoryMap;
   try {
     map = await tools.api.map();

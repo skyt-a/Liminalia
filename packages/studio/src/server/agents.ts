@@ -50,6 +50,8 @@ import { hashText, isFileName, StudioError, type StudioWorkspace } from "./works
  * lim を起動できない環境では渡さない（セッションの tools が false になる）。
  */
 export interface ConsultOpen {
+  /** 開始前に待ち行列で中止・タイムアウトした相談は送らない。 */
+  signal?: AbortSignal;
   instructions: string;
   options?: Record<string, string>;
   mcp?: { name: string; script: string; args: string[]; tools: readonly string[] };
@@ -519,7 +521,7 @@ export function agentsApi(project: Project, workspace: () => Promise<StudioWorks
       const options = chosen ? pickOptions((await this.options(id)).filter((x) => x.id !== APPROVAL_OPTION_ID), o.options).options : {};
       // 設定画面で「渡す」チェックが外されている参照資料は相談プロンプトに含めない
       const mcp = o.mcp && lim ? { name: o.mcp.name, command: lim.command, args: [o.mcp.script, ...o.mcp.args], env: { ...(lim.env ?? {}) }, tools: o.mcp.tools } : undefined;
-      const raw = await guard.run(def.id, () => startConsult(def, { instructions: o.instructions, options, env, ...(mcp ? { mcp } : {}) }));
+      const raw = await guard.run(def.id, () => startConsult(def, { instructions: o.instructions, options, env, ...(mcp ? { mcp } : {}) }), o.signal);
       return {
         ...(raw.images !== undefined ? { images: raw.images } : {}),
         ...(raw.tools !== undefined ? { tools: raw.tools } : {}),

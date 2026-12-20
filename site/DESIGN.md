@@ -87,7 +87,7 @@ The opening section follows the theme. The game keeps its own art and colors. Th
 
 ## Homepage
 
-Start with a centered heading, a short description and one download action. Keep the playable scene directly below them. The scene is the first demonstration of what an author can make.
+Start with a centered heading, a short description and two adjacent actions for downloading Studio and opening it in the browser. Let the actions wrap on narrow screens. Keep the playable scene directly below them. The scene is the first demonstration of what an author can make.
 
 - **Play** (`#play`). Keep the poster visible until the reader starts the game. Preserve the 16:9 viewport, separate play and sound controls, and the visible keyboard focus indicator. The frame has a 24px outer radius, 16px inner radius and `blur(20px) saturate(145%)` on the surrounding glass.
 - **Show the editor** (`#studio`). Use the existing segmented control to switch between script editing and syntax checks. Keep the highlighted segment, `aria-pressed`, hint and visible panel in sync.
@@ -105,7 +105,7 @@ The standard page wrapper is 1360px wide at most. On the homepage, the header, c
 | `.stage-wrap` | 1240px | Keep the game centered and use the available width |
 | `.stage-copy` | 960px | Limit the headline width independently of the game |
 
-Use `--px` for horizontal padding and account for device safe areas. The ordinary site header is sticky. At widths up to 1139px, the navigation menu replaces the desktop links. At 1040px and below, the homepage's split sections and lists stack. At 760px and below, the header shrinks from 68px to 60px and the language switch moves into the menu.
+Use `--px` for horizontal padding and account for device safe areas. The ordinary site header is sticky. Keep the browser Studio link separate from the scenario playground in both the header and the mobile menu. At widths up to 1199px, the navigation menu replaces the desktop links. At 1040px and below, the homepage's split sections and lists stack. At 760px and below, the header shrinks from 68px to 60px and the GitHub link and language switch move into the menu.
 
 - **Reading pages.** Use `--font` for prose and controls. The default body is 16px with a 1.85 line height. The shared scale is 14, 16, 24 and 36px. Use `--mono` for commands, paths and code. Allow long examples to scroll within their container.
 - **Homepage.** The hero heading uses a fluid size with separate rules for Japanese and English. Below it, use `--t-h2` for section titles, `--t-body` for paragraphs and subheadings, and `--t-sm` for labels. At the default font size these are 28–40px, 16px and 14px. Use weight to distinguish a subheading from its paragraph.

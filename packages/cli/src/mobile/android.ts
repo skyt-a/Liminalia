@@ -461,7 +461,6 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -528,15 +527,15 @@ ${mediaTypes()}
   private Object backCallback;
   /** 描画のプロセスが落ちた時刻（続けて落ちるなら読み直すのをやめる）。 */
   private final java.util.ArrayList<Long> crashes = new java.util.ArrayList<>();
-  /** セーブの置き場所（アプリのファイルの saves/）。 */
-  private SaveFiles saves;
+  /** Activity の作り直し中も、旧 WebView と新 WebView の書き込みを同じロックで直列化する。 */
+  private static SaveFiles saves;
 
   @Override
   protected void onCreate(Bundle state) {
     super.onCreate(state);
     // セーブは鍵ごとのファイルに置く。前の版が SharedPreferences に書いたものは、はじめて使うときに移す（SharedPreferences は消さない）
-    saves = new SaveFiles(getFilesDir());
-    if (!saves.exists()) saves.create(getSharedPreferences("liminalia-saves", MODE_PRIVATE).getAll());
+    if (saves == null) saves = new SaveFiles(getFilesDir());
+    boolean ready = saves.migrated() || saves.migrate(getSharedPreferences("liminalia-saves", MODE_PRIVATE).getAll());
     web = createWeb();
     root = new FrameLayout(this);
     root.setBackgroundColor(0xff000000);
@@ -554,6 +553,21 @@ ${mediaTypes()}
       });
     }
     setContentView(root);
+    // 旧データを移せていない状態で新規ゲームを開始し、同じスロットへ書き込まない。
+    if (!ready) {
+      boolean ja = "ja".equals(Locale.getDefault().getLanguage());
+      new AlertDialog.Builder(this)
+          .setMessage(ja
+              ? "セーブデータを準備できませんでした。端末の空き容量を確認して、もう一度起動してください。"
+              : "Could not prepare save data. Check the available storage on your device and restart the game.")
+          .setCancelable(false)
+          .setPositiveButton(ja ? "閉じる" : "Close", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) { finish(); }
+          })
+          .show();
+      return;
+    }
     hideSystemBars();
     if (Build.VERSION.SDK_INT >= 33) registerBack();
     web.loadUrl("https://" + HOST + "/index.html");
@@ -691,7 +705,7 @@ ${mediaTypes()}
         return true;
       }
     });
-    // セーブ（SharedPreferences）、ファイルを渡す口、<a download>、インポートのファイルを選ぶ画面
+    // セーブ（アプリ内のファイル）、ファイルを渡す口、<a download>、インポートのファイルを選ぶ画面
     web.addJavascriptInterface(new SavesBridge(), "LiminaliaSaves");
     web.addJavascriptInterface(new FilesBridge(), "LiminaliaFiles");
     // アプリへの頼み（外のブラウザで開く・画面を消さない・振動・アプリを閉じる）
@@ -790,7 +804,7 @@ ${
     super.onPause();
   }
 
-  /** 裏へ回ったあと、オートセーブを書き終わるまで待つ（ページの JS は別のスレッドで動き、書き込みは SharedPreferences へ同期で入る）。 */
+  /** 裏へ回ったあと、オートセーブを書き終わるまで待つ（ページの JS は別のスレッドで動き、ファイルへ同期で書き込む）。 */
   @Override
   protected void onStop() {
     CountDownLatch l = leaving;
@@ -974,8 +988,30 @@ ${
     }
 
     @JavascriptInterface
-    public void remove(String key) {
-      saves.remove(key);
+    public boolean remove(String key) {
+      return saves.remove(key);
+    }
+
+    @JavascriptInterface
+    public boolean replace(String expectedJson, String changesJson) {
+      if (expectedJson == null || changesJson == null) return false;
+      try {
+        return saves.replace(entries(expectedJson), entries(changesJson));
+      } catch (org.json.JSONException e) {
+        return false;
+      }
+    }
+
+    private Map<String, String> entries(String json) throws org.json.JSONException {
+      JSONObject object = new JSONObject(json);
+      Map<String, String> result = new HashMap<>();
+      for (java.util.Iterator<String> it = object.keys(); it.hasNext();) {
+        String k = it.next();
+        Object v = object.get(k);
+        if (v != JSONObject.NULL && !(v instanceof String)) throw new org.json.JSONException("Invalid save entry");
+        result.put(k, v == JSONObject.NULL ? null : (String) v);
+      }
+      return result;
     }
 
     /** 裏へ回ったときのオートセーブを書き終えた。 */
@@ -1124,7 +1160,8 @@ public final class AssetRanges {
  * セーブデータをキーごとに個別ファイルとして永続化する Java クラス（Android 版 `LiminaliaSaves` バックエンド）を生成する（android.jar 非依存）。
  * - 書き込み時は `saves-tmp/` に一時ファイルを作成してディスク同期（fsync）したのち、`saves/` へアトミックにリネームする（クラッシュ時も直前のデータを保持）
  * - ファイル名はキー文字列を URL エンコードしたものを使用する（`:` 等の記号も安全に扱える）
- * - 旧バージョンの保存領域からの移行時は一時ディレクトリへ全件書き出してから `saves/` にリネームし、途中中断時は次回起動時に再試行できるようにする
+ * - 旧バージョンからの移行は未移行の鍵だけを取り込み、全件書き終えてから完了印を作る
+ * - 一括復元は新しい世代を準備してから切り替える。途中で停止したときは旧世代を先に戻す
  */
 export function saveFilesJava(pkg: string): string {
   return `package ${pkg};
@@ -1138,41 +1175,65 @@ import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.util.HashMap;
 import java.util.Map;
 
 /** セーブを鍵ごとに一つのファイルで置く（Liminalia の書き出しが作る）。 */
 public final class SaveFiles {
+  // 「!」は鍵のファイル名では必ず %21 になる。管理用ファイルと鍵を混ぜない。
+  private static final String MIGRATED = "!preferences-v1";
   private final File dir;
   private final File tmp;
+  private final File previous;
+  interface Rename { boolean move(File from, File to); }
+  private final Rename rename;
 
   public SaveFiles(File root) {
+    this(root, new Rename() {
+      @Override public boolean move(File from, File to) { return from.renameTo(to); }
+    });
+  }
+
+  SaveFiles(File root, Rename rename) {
     dir = new File(root, "saves");
     tmp = new File(root, "saves-tmp");
+    previous = new File(tmp, "!previous");
+    this.rename = rename;
   }
 
-  /** 置き場所があるか（無ければ、前の版の置き場所から create で作る）。 */
-  public synchronized boolean exists() {
-    return dir.isDirectory();
+  /** 世代の切り替え中に停止した場合、空の保存先を作る前に旧世代を戻す。 */
+  private boolean recover() {
+    if (dir.exists()) return dir.isDirectory();
+    return !previous.exists() || (previous.isDirectory() && rename.move(previous, dir));
   }
 
-  /** 前の版の置き場所の中身（文字列の値だけ）で置き場所を作る。作れたか。 */
-  public synchronized boolean create(Map<String, ?> entries) {
-    File staging = new File(tmp, "staging");
-    clear(staging);
-    if (!staging.mkdirs()) return false;
+  public synchronized boolean migrated() {
+    return recover() && new File(dir, MIGRATED).isFile();
+  }
+
+  /** 移行が中断しても、先に書けた鍵やファイル版で既に更新された鍵は上書きしない。 */
+  public synchronized boolean migrate(Map<String, ?> entries) {
+    if (migrated()) return true;
+    if (!recover() || (!dir.isDirectory() && !dir.mkdirs())) return false;
     for (Map.Entry<String, ?> e : entries.entrySet()) {
-      if (e.getValue() instanceof String && !write(staging, e.getKey(), (String) e.getValue())) return false;
+      if (!(e.getValue() instanceof String)) continue;
+      String k = e.getKey();
+      if (!valid(k) || (!new File(dir, name(k)).isFile() && !set(k, (String) e.getValue()))) return false;
     }
-    return staging.renameTo(dir);
+    try {
+      return new File(dir, MIGRATED).createNewFile();
+    } catch (IOException e) {
+      return false;
+    }
   }
 
   /** 全部（鍵 → 値の JSON）。 */
   public synchronized String load() {
     StringBuilder out = new StringBuilder("{");
-    File[] files = dir.listFiles();
+    File[] files = (recover() ? dir : previous).listFiles();
     if (files != null) {
       for (File f : files) {
-        if (!f.isFile()) continue;
+        if (!f.isFile() || f.getName().equals(MIGRATED)) continue;
         String value;
         try {
           value = read(f);
@@ -1190,24 +1251,91 @@ public final class SaveFiles {
 
   /** 書く（書き切れたか）。 */
   public synchronized boolean set(String key, String value) {
+    if (!valid(key) || value == null || !recover()) return false;
     if (!dir.isDirectory() && !dir.mkdirs()) return false;
     if (!tmp.isDirectory() && !tmp.mkdirs()) return false;
     File target = new File(dir, name(key));
-    File part = new File(tmp, name(key));
-    if (!write(tmp, key, value)) return false;
-    if (part.renameTo(target)) return true;
-    // 名前を替えて上書きできない環境では、消してから替える
-    target.delete();
-    return part.renameTo(target);
+    File part = new File(tmp, "!part");
+    // 置き換えられない場合も原本を削除して再試行しない。
+    if (write(part, value) && rename.move(part, target)) return true;
+    part.delete();
+    return false;
   }
 
   public synchronized boolean remove(String key) {
+    if (!valid(key) || !recover()) return false;
     File f = new File(dir, name(key));
     return !f.exists() || f.delete();
   }
 
-  private static boolean write(File in, String key, String value) {
-    File f = new File(in, name(key));
+  /** null は未作成（期待値）または削除（変更）。対象外の作品や移行完了印も次の世代へ引き継ぐ。 */
+  public synchronized boolean replace(Map<String, String> expected, Map<String, String> changes) {
+    if (!recover() || !expected.keySet().containsAll(changes.keySet())) return false;
+    Map<String, String> byName = new HashMap<>();
+    for (String k : expected.keySet()) if (!valid(k)) return false;
+    // 1 件の比較付き保存なら、他のスロットを複製せず同じロックのまま置き換えられる。
+    if (changes.size() <= 1) {
+      if (!matches(expected)) return false;
+      if (changes.isEmpty()) return true;
+      Map.Entry<String, String> e = changes.entrySet().iterator().next();
+      return e.getValue() == null ? remove(e.getKey()) : set(e.getKey(), e.getValue());
+    }
+    for (Map.Entry<String, String> e : changes.entrySet()) byName.put(name(e.getKey()), e.getValue());
+    File[] files = dir.listFiles();
+    if (files == null) return false;
+    File staging = new File(tmp, "!staging");
+    clear(staging);
+    clear(previous); // 現行世代があるときだけ、前回の切り替え後に残った旧世代を片付ける。
+    if (previous.exists() || !staging.mkdirs()) return false;
+    try {
+      for (File f : files) {
+        if (!f.isFile()) return false;
+        if (!byName.containsKey(f.getName())) copy(f, new File(staging, f.getName()));
+      }
+      for (Map.Entry<String, String> e : byName.entrySet()) {
+        if (e.getValue() != null && !write(new File(staging, e.getKey()), e.getValue())) return false;
+      }
+      // 切り替えの直前に、読んだときと内容が同じかを検査する。
+      if (!matches(expected) || !rename.move(dir, previous)) return false;
+      if (!rename.move(staging, dir)) {
+        recover(); // 戻せなければ previous を残して、次の起動・操作の前に再試行する。
+        return false;
+      }
+      clear(previous);
+      return true;
+    } catch (IOException e) {
+      return false;
+    } finally {
+      clear(staging);
+    }
+  }
+
+  private boolean matches(Map<String, String> expected) {
+    try {
+      for (Map.Entry<String, String> e : expected.entrySet()) {
+        File f = new File(dir, name(e.getKey()));
+        if (e.getValue() == null ? f.exists() : !e.getValue().equals(read(f))) return false;
+      }
+      return true;
+    } catch (IOException e) {
+      return false;
+    }
+  }
+
+  private static boolean valid(String k) {
+    return k != null && !k.isEmpty() && !k.equals(".") && !k.equals("..");
+  }
+
+  private static void copy(File src, File dest) throws IOException {
+    try (InputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(dest)) {
+      byte[] buf = new byte[65536];
+      int n;
+      while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+      out.getFD().sync();
+    }
+  }
+
+  private static boolean write(File f, String value) {
     try (FileOutputStream out = new FileOutputStream(f)) {
       out.write(value.getBytes("UTF-8"));
       out.getFD().sync();

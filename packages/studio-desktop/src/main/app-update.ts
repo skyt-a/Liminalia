@@ -47,7 +47,7 @@ export interface Distribution {
   /** 更新マニフェスト（update.json）の署名検証用公開鍵（Ed25519 base64、ゲームと同一形式。null の場合は署名検証を行わない）。 */
   updatePublicKey: string | null;
   /**
-   * 問題報告の受付先 URL テンプレート（https、{title} と {body} を置換して開く。shared/report.ts）。
+   * 問題報告の受付先 URL テンプレート（https、件名・本文は URL に含めない。shared/report.ts）。
    * null の場合は外部送信ボタンを表示せず、クリップボードへのコピーまたはファイル保存のみ提供する。
    */
   reportUrl: string | null;

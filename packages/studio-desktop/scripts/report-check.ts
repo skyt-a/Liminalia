@@ -11,8 +11,8 @@ import { appEnv } from "./app-env.ts";
 /**
  * デスクトップ版 Studio におけるプラグイン付きプロジェクトの起動と問題報告機能（src/main/report.ts）を実機検証するスクリプト。
  *   npx tsx packages/studio-desktop/scripts/report-check.ts [--shots フォルダ]
- * - プラグインを含むプロジェクトを確認ダイアログなしで開き、プラグインが読み込まれることを確認する
- * - 「ヘルプ → 問題を報告…」から直前のプロジェクト情報抜粋とログをプレビュー表示し、選択項目のみを報告先 URL へ渡せることを確認する
+ * - プラグインを含むプロジェクトを制限付きで開き、読み込みの許可後に実行されることを確認する
+ * - 「ヘルプ → 問題を報告…」から直前のプロジェクト情報抜粋とログをプレビュー表示し、選択項目のみをコピーして報告先 URL に含めないことを確認する
  */
 
 const shotsAt = process.argv.indexOf("--shots");
@@ -83,18 +83,25 @@ const ran = () => {
 
 await buildDesktop({ dev: true });
 const electron = createRequire(import.meta.url)("electron") as string;
-const env = appEnv({ LIMINALIA_STUDIO_USER_DATA: userData, LIMINALIA_STUDIO_REPORT_URL: "", LIMINALIA_RESTRICTED: "" });
+const env = appEnv({ LIMINALIA_STUDIO_USER_DATA: userData, LIMINALIA_STUDIO_BACKGROUND_CHECK: "1", LIMINALIA_STUDIO_MUTE: "1", LIMINALIA_STUDIO_REPORT_URL: "", LIMINALIA_RESTRICTED: "" });
 const launch = (args: string[]) => _electron.launch({ executablePath: electron, args: [PACKAGE_DIR, ...args, "--mute-audio"], env, timeout: 60_000 });
 
 const app = await launch([]);
 try {
   await poll("はじめの画面が開きません", async () => app.windows().find((p) => p.url().includes("welcome.html")));
-  // プラグインを含むプロジェクトも確認ダイアログなしで開き、プラグインが実行されることを確認
+  // プラグインの読み込みを許可するまで実行されないことを確認
   await stubDialogs(app, 1);
   await hook(app, "openProject", project);
+  const editor = await poll("制作画面が出ません", async () => studioWindow(app));
+  const load = editor.locator(".app-banner").getByRole("button", { name: "プラグインを読み込む", exact: true });
+  await load.waitFor({ state: "visible", timeout: 60_000 });
+  ok("読み込みを許可する前はプラグインを実行しない", ran() === null && (await dialogs(app)).length === 0);
+  await editor.addLocatorHandler(editor.locator(".tour"), () => editor.keyboard.press("Escape"), { times: 1 });
+  await load.click();
   await poll("プラグインが動きません", async () => ran(), 120_000);
-  await poll("制作画面が出ません", async () => studioWindow(app));
-  ok("プラグインのある作品を、信頼するかを尋ねずに開き、プラグインを動かす", (await dialogs(app)).length === 0 && ran() !== null, JSON.stringify(await dialogs(app)));
+  await poll("制作画面が再表示されません", async () => studioWindow(app));
+  const asks = await dialogs(app);
+  ok("読み込みの確認後にプラグインが動く", asks.length === 1 && asks[0]?.buttons[1] === "読み込む" && ran() !== null, JSON.stringify(asks));
   ok("メニューに「このプロジェクトを信頼する…」が無い", !(await menuItem(app, "プロジェクト", "このプロジェクトを信頼する…")));
 
   // 問題を報告: 直前のプロジェクト情報の抜粋とログを表示し、チェックした項目のみをレポート本文に含める
@@ -115,12 +122,11 @@ try {
   ok("報告先の設定が無くても GitHub の報告先と公開の案内を出す",
     (await welcome.locator("#report-destination").innerText()).includes("Liminalia 公式の不具合報告ページ（GitHub）")
     && (await welcome.locator("#report-public").isVisible())
-    && (await welcome.locator("#report-send").innerText()) === "GitHub で下書きを開く");
+    && (await welcome.locator("#report-send").innerText()) === "コピーして GitHub を開く");
   await welcome.click("#report-send");
   const url = new URL(await poll("報告ページを開きません", async () => (await opened(app))[0]));
-  ok("既定の GitHub Issue に件名と選んだ本文を入れて開く", `${url.origin}${url.pathname}` === "https://github.com/skyt-a/Liminalia/issues/new"
-    && url.searchParams.get("title") === "書き出しの途中で止まる"
-    && url.searchParams.get("body") === fewer);
+  ok("件名も本文も URL に載せず選んだ項目のみコピーして開く", url.href === "https://github.com/skyt-a/Liminalia/issues/new"
+    && (await app.evaluate(() => (globalThis as unknown as { copied: string }).copied)) === fewer);
   await welcome.locator("#report-status").waitFor({ state: "visible" });
   await welcome.screenshot({ path: join(shots, "report-sent-ja.png") });
 
@@ -128,8 +134,7 @@ try {
   const longReport = await welcome.locator("#report-preview").textContent();
   await welcome.click("#report-send");
   const longUrl = new URL(await poll("長い報告のページを開きません", async () => (await opened(app))[1]));
-  ok("URL に入らない本文はコピーして貼り付けを案内する", longUrl.searchParams.get("title") === "長い報告"
-    && longUrl.searchParams.get("body")?.includes("クリップボード") === true
+  ok("長い本文もコピーして同じ URL を開く", longUrl.href === url.href
     && (await app.evaluate(() => (globalThis as unknown as { copied: string }).copied)) === longReport);
 
   await app.evaluate(() => { process.env.LIMINALIA_STUDIO_REPORT_URL = "https://example.com/issues/new?title={title}&body={body}"; });
@@ -139,7 +144,7 @@ try {
   await welcome.fill("#report-what", "指定の報告先");
   await welcome.click("#report-send");
   const override = new URL(await poll("指定した報告先を開きません", async () => (await opened(app))[2]));
-  ok("指定した報告先を表示して開く", override.host === "example.com" && override.searchParams.get("title") === "指定の報告先"
+  ok("指定した報告先を表示して開く", override.host === "example.com" && override.searchParams.get("title") === "" && override.searchParams.get("body") === ""
     && !(await welcome.locator("#report-public").isVisible()));
 } catch (e) {
   results.push(`NG  例外: ${e instanceof Error ? e.stack : String(e)}`);

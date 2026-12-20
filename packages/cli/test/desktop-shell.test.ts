@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -14,6 +14,7 @@ const saves = desktop("saves.cjs") as {
   isValidSaveValue(raw: unknown, key?: string): boolean;
   writeSafely(file: string, value: string, o?: { delays?: number[]; retry?: string[]; fs?: FileOps }): Promise<WriteResult>;
   removeSafely(file: string, o?: { delays?: number[]; retry?: string[]; fs?: FileOps }): Promise<WriteResult>;
+  replaceSafely(dir: string, prefix: string | null, expected: Record<string, string | null>, changes: Record<string, string | null>, o?: { rename(from: string, to: string): void }): Promise<WriteResult>;
   createQueue(): { run<T>(task: () => Promise<T>): Promise<T>; idle(): Promise<void> };
   fileOf(dir: string, key: string, prefix: string | null): string;
   readSaves(dir: string, prefix: string | null, o?: { onRecover?: (key: string) => void }): Record<string, string>;
@@ -187,6 +188,72 @@ describe("デスクトップ版の殻の部品", () => {
     const ja = menus.menuTemplate("星を待つ丘", { fullscreen: false }, "ja");
     expect(ja.map((m) => m.label)).toEqual(["星を待つ丘", "編集", "ウインドウ"]);
     expect(ja[1]!.submenu!.map((i) => i.label).filter(Boolean)).toEqual(["元に戻す", "やり直す", "切り取り", "コピー", "貼り付け", "すべて選択"]);
+  });
+
+  it("一括復元がどの切り替えで失敗しても原本と .bak を保ち、成功時だけ削除と書き込みを反映する", async () => {
+    const prefix = "liminalia:g:";
+    const one = prefix + "slot:1", two = prefix + "slot:2", three = prefix + "slot:3";
+    const file = saves.fileOf(dir, one, prefix);
+    const removed = saves.fileOf(dir, two, prefix);
+    const created = saves.fileOf(dir, three, prefix);
+    const expected = { [one]: '{"id":1}', [two]: '{"id":2}', [three]: null };
+    const changes = { [one]: '{"id":4}', [two]: null, [three]: '{"id":3}' };
+    writeFileSync(file, expected[one]!);
+    writeFileSync(file + ".bak", '{"old":1}');
+    writeFileSync(removed, expected[two]!);
+    writeFileSync(removed + ".bak", '{"old":2}');
+    const device = saves.ensureDeviceId(dir);
+    mkdirSync(join(dir, "system"));
+    writeFileSync(join(dir, "system", "state"), "keep");
+    const before = () => {
+      expect(saves.readSaves(dir, prefix)).toEqual({ [one]: expected[one], [two]: expected[two] });
+      expect(readFileSync(file + ".bak", "utf8")).toBe('{"old":1}');
+      expect(readFileSync(removed + ".bak", "utf8")).toBe('{"old":2}');
+      expect(existsSync(created)).toBe(false);
+    };
+    expect(await saves.replaceSafely(dir, prefix, { ...expected, [two]: null }, changes)).toMatchObject({ ok: false, code: "CONFLICT" });
+    before();
+    // 準備完了、4 個の原本退避、3 個の本体・控えの公開、確定の各段階。
+    for (let failAt = 1; failAt <= 9; failAt++) {
+      let attempts = 0;
+      const result = await saves.replaceSafely(dir, prefix, expected, changes, {
+        rename(from, to) {
+          if (++attempts === failAt) throw Object.assign(new Error("locked"), { code: "EBUSY" });
+          renameSync(from, to);
+        },
+      });
+      expect(result).toMatchObject({ ok: false, code: "EBUSY" });
+      before();
+    }
+    expect(await saves.replaceSafely(dir, prefix, expected, changes)).toEqual({ ok: true });
+    expect(saves.readSaves(dir, prefix)).toEqual({ [one]: changes[one], [three]: changes[three] });
+    expect(readFileSync(file + ".bak", "utf8")).toBe(expected[one]);
+    expect(existsSync(removed + ".bak")).toBe(false);
+    expect(saves.ensureDeviceId(dir)).toBe(device);
+    expect(readFileSync(join(dir, "system", "state"), "utf8")).toBe("keep");
+    expect(readdirSync(dir).filter((n) => n.startsWith(".liminalia-"))).toEqual([]);
+  });
+
+  it("切り替え中に別の編集があればそれを壊さず、競合が解消するまで復元前の原本を残す", async () => {
+    const key = "liminalia:g:slot:1", other = "liminalia:g:slot:2";
+    const file = saves.fileOf(dir, key, null), second = saves.fileOf(dir, other, null);
+    writeFileSync(file, "1");
+    const result = await saves.replaceSafely(dir, null, { [key]: "1", [other]: null }, { [key]: "2", [other]: "3" }, {
+      rename(from, to) {
+        if (to === second) {
+          writeFileSync(file, "4");
+          throw new Error("interrupted");
+        }
+        renameSync(from, to);
+      },
+    });
+    expect(result.ok).toBe(false);
+    expect(await saves.writeSafely(file, "5")).toMatchObject({ ok: false });
+    expect(readFileSync(file, "utf8")).toBe("4");
+    // 競合が解消された次の起動で未確定の復元だけを取り消す。
+    writeFileSync(file, "2");
+    expect(saves.readSaves(dir, null)).toEqual({ [key]: "1" });
+    expect(existsSync(file + ".bak")).toBe(false);
   });
 
   it("セーブの .bak 世代保護: JSON 破損・空ファイル・本体欠損時に直前世代から自動復旧し、削除時は .bak も消す", async () => {

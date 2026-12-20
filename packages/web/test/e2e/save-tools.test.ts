@@ -35,7 +35,8 @@ describe.skipIf(!e2e)("セーブのメモ・保護・コピー・移動（ブラ
       await slot(p, 0).locator(".lm-slot-tool", { hasText: "メモ" }).click();
       await p.keyboard.type("森の手前");
       await p.keyboard.press("Enter");
-      expect(await memoOf(p, 0), name).toBe("森の手前");
+      // 一覧は IndexedDB の確定後に切り替わる。前の描画と次の描画をまたいで比較しない。
+      await expect.poll(() => memoOf(p, 0), { message: name }).toBe("森の手前");
       // スロット保護: 有効化すると削除ボタンが無効化され、上書き保存もブロックされる
       await slot(p, 0).locator(".lm-slot-tool", { hasText: "保護" }).click();
       expect(await slot(p, 0).locator(".lm-slot-lock").textContent()).toBe("保護中");
@@ -47,12 +48,17 @@ describe.skipIf(!e2e)("セーブのメモ・保護・コピー・移動（ブラ
       await slot(p, 0).locator(".lm-slot-tool", { hasText: "コピー" }).click();
       expect(await p.locator(".lm-slot-banner").textContent()).toContain("No.01 のコピー先を選んでください");
       await slot(p, 2).locator(".lm-slot").click();
-      expect([await textOf(p, 2), await memoOf(p, 2), await slot(p, 2).locator(".lm-slot-lock").count()], name).toEqual(["いちページめ。", "森の手前", 0]);
+      await expect.poll(() => textOf(p, 2), { message: name }).toBe("いちページめ。");
+      expect([await memoOf(p, 2), await slot(p, 2).locator(".lm-slot-lock").count()], name).toEqual(["森の手前", 0]);
       // スロット移動: 保護中スロットは移動先に選択できず、空きスロットへ移動すると元のスロットは空になる
       await slot(p, 1).locator(".lm-slot-tool", { hasText: "移動" }).click();
       expect(await slot(p, 0).locator(".lm-slot").isDisabled(), name).toBe(true);
       await slot(p, 3).locator(".lm-slot").click();
-      expect([await textOf(p, 1), await textOf(p, 3)], name).toEqual(["空き", "にページめ。"]);
+      await expect.poll(() => textOf(p, 1), { message: name }).toBe("空き");
+      expect(await textOf(p, 3), name).toBe("にページめ。");
+      await p.reload();
+      await p.waitForFunction("window.__liminalia?.system?.slot(3)?.empty === false");
+      expect(await p.evaluate("window.__liminalia.system.slot(1).empty"), name).toBe(true);
       await p.close();
     }
   });

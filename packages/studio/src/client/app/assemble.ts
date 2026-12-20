@@ -131,7 +131,7 @@ export async function assemble(root: HTMLElement, api: Api, options: StudioOptio
   const look = new Look((folder, path) => `/assets/${encodeURIComponent(folder)}/${path.split("/").map(encodeURIComponent).join("/")}`, env.touch);
   /** プレビューの再生制御状態（一時停止、ミュート、拡大表示、カーソル追従）。 */
   const phoneLan = env.touch && new URLSearchParams(location.search).get("lan") === "1";
-  const stageControls = new StageControls(storage());
+  const stageControls = new StageControls(storage(), !!env.mobile && !phoneLan);
   /** Studio ルートの Solid Owner（初回マウント後に確定し、各ペインのブリッジやタブ画面はこの配下で生成する）。 */
   let owner: Owner | null = null;
   /** paint による同期 flush の実行中フラグ（再帰的な flush の重複を防ぐ）。 */
@@ -519,6 +519,7 @@ function build(app: StudioApp, shell: Shell, late: Late, root: HTMLElement): voi
         fold: () => shellNow().fold,
         resolve: (f, result) => store.overlays.merge.resolve(`${f}.lim`, result),
         saved: (f, _diagnostics, check) => void dispatch({ type: "split/saved", file: f, ...(check ? { check } : {}) }),
+        backupBeforeWrite: !!env.mobile?.draftScope,
         backup: (f, text, baseHash) => tools.script.backup(f, text, baseHash),
         failure: (e) => tools.script.saveFailed(e),
         swap: () => void dispatch({ type: "split/swap" }),

@@ -22,8 +22,8 @@ export class StageControls {
   follow: boolean;
 
   /** store が null またはアクセス不可の環境（localStorage 無効時など）でもメモリ上で動作する。 */
-  constructor(private readonly store: KeyValueStore | null) {
-    this.muted = this.read(KEYS.muted);
+  constructor(private readonly store: KeyValueStore | null, defaultMuted = false) {
+    this.muted = this.read(KEYS.muted, defaultMuted);
     this.large = this.read(KEYS.large);
     this.follow = this.read(KEYS.follow);
   }
@@ -36,11 +36,12 @@ export class StageControls {
     return next;
   }
 
-  private read(key: string): boolean {
+  private read(key: string, fallback = false): boolean {
     try {
-      return this.store?.getItem(key) === "1";
+      const value = this.store?.getItem(key);
+      return value === "1" || (value !== "0" && fallback);
     } catch {
-      return false;
+      return fallback;
     }
   }
 

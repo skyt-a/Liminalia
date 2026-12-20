@@ -24,18 +24,21 @@ import Base from "../../layouts/Base.astro";
             <li>Information you send is handled under each service's own policies.</li>
           </ul>
         </li>
-        <li>When Studio communicates with an AI agent you choose.
-          <ul>
-            <li><strong class="li-key">Questions and tasks: </strong>The selected agent receives your instructions and context such as script text, speaker and asset names, references, and attachments. For tasks, the agent can also read files in the working copy.</li>
-            <li><strong class="li-key">Scheduled runs: </strong>Sends questions under the conditions you set.</li>
-            <li><strong class="li-key">AI test play: </strong>Sends page text, choices, and any replay knowledge you provide, plus game screenshots when Show the screen is on and the agent supports images.</li>
-            <li><strong class="li-key">Agents using external services: </strong>That service's terms and privacy policy govern how it stores and uses what it receives.</li>
-          </ul>
-        </li>
-        <li>When the browser version of Liminalia Studio connects in the cases described under "The browser version of Liminalia Studio" below.</li>
+        <li>When Studio communicates with <a href="#ai">an AI agent you choose</a>.</li>
+        <li>When <a href="#browser-studio">the browser version of Liminalia Studio</a> connects to its host or other services.</li>
       </ul>
 
-      <h2>The browser version of Liminalia Studio</h2>
+      <h2 id="ai">AI and privacy</h2>
+      <p>Liminalia Studio collects no telemetry on AI agent use. Studio does not automatically send your prompts, AI responses, script text or usage counts to Liminalia’s developer.</p>
+      <p>What the agent receives depends on the feature you use.</p>
+      <ul>
+        <li><strong class="li-key">Questions and tasks: </strong>The selected agent receives your instructions and context such as script text, speaker and asset names, references, and attachments. For tasks, the agent can also read files in the working copy.</li>
+        <li><strong class="li-key">Scheduled runs: </strong>Studio sends questions when the conditions you set are met.</li>
+        <li><strong class="li-key">AI test play: </strong>Studio sends page text, choices, and any replay knowledge you provide. It also sends game screenshots when Show the screen is on and the agent supports images.</li>
+      </ul>
+      <p>If the agent uses an external service, that service’s terms and privacy policy govern how it collects, stores and uses data.</p>
+
+      <h2 id="browser-studio">The browser version of Liminalia Studio</h2>
       <p>The browser version of Liminalia Studio (<a href="https://liminalia-studio.skyta.dev">liminalia-studio.skyta.dev</a>) handles information as follows.</p>
       <ul>
         <li>It is served by Cloudflare. Serving it leaves access records (IP address, browser type and so on) with Cloudflare. It doesn't use analytics.</li>

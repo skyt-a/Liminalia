@@ -76,7 +76,7 @@ describe.skipIf(!e2e)("標準の画面の今の動き: セーブとロード、�
       // 空きスロットで Enter を押すと確認ダイアログなしで即座に保存され、本文冒頭・日時・完了トーストが表示される
       await p.keyboard.press("Enter");
       await p.waitForFunction(() => window.__liminalia!.system.slot!(0).empty === false);
-      expect(await slotText(p, "No.01"), name).toBe("一ページ目。");
+      await expect.poll(() => slotText(p, "No.01"), { message: name }).toBe("一ページ目。");
       expect((await slot(p, "No.01").locator(".lm-slot-date").textContent())!.length, name).toBeGreaterThan(0);
       expect(await toasts(p), name).toContain("セーブしました");
       // 保存済みスロットにはメモ・保護・コピー・移動・削除のツールボタンが表示される
@@ -112,8 +112,8 @@ describe.skipIf(!e2e)("標準の画面の今の動き: セーブとロード、�
       await p.waitForFunction(() => !!document.querySelector(".lm-slot .lm-slot-text")?.textContent?.includes("二ページ目の台詞"));
       // 保護ロック中のスロットを選択した場合は確認ダイアログを出さず即座にトーストで拒否する
       await p.locator(".lm-slot-tool", { hasText: "保護" }).click();
+      await expect.poll(() => slot(p, "No.01").evaluate((b) => b.classList.contains("is-locked")), { message: name }).toBe(true);
       expect(await slot(p, "No.01").locator(".lm-slot-lock").textContent(), name).toBe("保護中");
-      expect(await slot(p, "No.01").evaluate((b) => b.classList.contains("is-locked")), name).toBe(true);
       await slot(p, "No.01").click();
       await p.waitForFunction(() => [...document.querySelectorAll(".lm-toast")].some((t) => t.textContent === "保護されているスロットです"));
       expect((await screenNow(p)).screen, name).toBe("save");

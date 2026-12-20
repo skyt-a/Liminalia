@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyticsAskable, analyticsConsent, PlayAnalytics, setAnalyticsConsent, type AnalyticsBatch } from "../src/analytics.ts";
-import { CrashTrail, crashRecord, TRAIL_SIZE } from "../src/crash.ts";
+import { CrashTrail, crashRecord, sendCrashRecord, TRAIL_SIZE } from "../src/crash.ts";
 
 /** プレイ統計送信（オプトイン、デフォルト無効）およびクラッシュログ記録のテスト。 */
 
@@ -14,6 +14,8 @@ beforeEach(() => {
   Object.defineProperty(globalThis, "localStorage", { value: memoryStorage(), configurable: true });
 });
 afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   Object.defineProperty(globalThis, "localStorage", { value: saved, configurable: true });
 });
 
@@ -32,6 +34,46 @@ describe("遊ばれ方の統計", () => {
     a.leave({ file: "start", line: 9 });
     expect(sent).toEqual([]);
     expect(analyticsConsent("g")).toBe(false);
+  });
+
+  it("オフの間は選択も離脱も記録せず、オンにしてからのイベントだけを送る", () => {
+    const sent: AnalyticsBatch[] = [];
+    let consent = false;
+    const a = new PlayAnalytics({ url: "/a", projectId: "g", version: "1", platform: "browser", language: () => "", consent: () => consent, send: (_, body) => sent.push(JSON.parse(body)) });
+    a.choice({ file: "private", line: 2 }, 0, 2, null);
+    consent = true;
+    a.flush();
+    expect(sent).toEqual([]);
+    a.choice({ file: "revoked", line: 3 }, 0, 2, null);
+    consent = false;
+    a.flush();
+    a.leave({ file: "end", line: 4 });
+    consent = true;
+    a.leave({ file: "end", line: 4 });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.events.map((e) => e.at)).toEqual(["end:4"]);
+  });
+
+  it("操作の合間にオフ→オンと切り替えても撤回前のキューを送らず、別作品の同意には影響されない", () => {
+    const sent: AnalyticsBatch[] = [];
+    setAnalyticsConsent("g", true);
+    const a = new PlayAnalytics({ url: "/a", projectId: "g", version: "1", platform: "browser", language: () => "", consent: () => analyticsConsent("g") === true, send: (_, body) => sent.push(JSON.parse(body)) });
+    a.choice({ file: "start", line: 1 }, 0, 2, null);
+    setAnalyticsConsent("g", false);
+    setAnalyticsConsent("g", true);
+    a.choice({ file: "start", line: 2 }, 0, 2, null);
+    setAnalyticsConsent("other", false);
+    a.flush();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.events.map((e) => e.at)).toEqual(["start:2"]);
+  });
+
+  it("同意の撤回が書き込めなくても古いオンを使わない", () => {
+    setAnalyticsConsent("denied", true);
+    localStorage.setItem = () => { throw new Error("quota"); };
+    setAnalyticsConsent("denied", false);
+    expect(analyticsConsent("denied")).toBe(false);
+    expect(localStorage.getItem("liminalia-analytics:denied")).toBeNull();
   });
 
   it("送ると答えたら、選んだ選択肢とやめた場面をまとめて送る（名前の入る本文は送らない）", () => {
@@ -62,6 +104,23 @@ describe("遊ばれ方の統計", () => {
 });
 
 describe("止まったときの記録", () => {
+  it("報告が応答しなければ5秒で中断し、成功時もタイマーを残さない", async () => {
+    vi.useFakeTimers();
+    const record = crashRecord({ version: "1", where: () => "" }, { message: "test", stack: "", kind: "error" });
+    const fetchMock = vi.fn((_url: string, { signal }: RequestInit) => new Promise<Response>((_, reject) => {
+      signal!.addEventListener("abort", () => reject(signal!.reason));
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const posted = sendCrashRecord("/crash", "g", record);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await posted).toBe(false);
+    expect(fetchMock.mock.calls[0]![1].signal!.aborted).toBe(true);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await sendCrashRecord("/crash", "g", record)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("何が起きたか（例外とプログラムの位置）と、どの行か（ページ、実行中の命令、直前のページと診断）を残す", () => {
     const trail = new CrashTrail();
     for (let i = 1; i <= TRAIL_SIZE + 2; i++) trail.page({ file: "start", line: i });

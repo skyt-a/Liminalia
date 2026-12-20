@@ -1506,7 +1506,7 @@ export class TaskManager {
     try {
       if (setup) await setup(() => ctl.signal.aborted);
       let session = existingSession ?? this.warmSessions.get(t.id)?.get(pKey);
-      if (!session) {
+      if (!session || session.closed) {
         session = await this.guard.run(t.agent.id, async () => {
           if (!def) throw new Error("エージェントがもう動いていません");
           connectedFresh = true;
@@ -1605,6 +1605,7 @@ export class TaskManager {
       const plan = this.parentOf(t)?.plan;
       const prompt = plan ? [text, plan.context, plan.shared].filter(Boolean).join("\n\n") : text;
       const result = await session.prompt(prompt, attachments);
+      if (session.closed && this.sessions.get(t.id) === session) await this.dropProviderSession(t.id, providerKeyOf(t.agent));
       if (result.reason === "failed" && (dispatchId === undefined || this.activeDispatch.get(t.id) === dispatchId)) {
         t.error = this.guard.recordError(t.agent.id, result.error) ?? result.error ?? "エージェントが失敗しました";
       }

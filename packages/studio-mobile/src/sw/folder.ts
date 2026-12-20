@@ -1,9 +1,10 @@
 import { vfsDrop, vfsEntries, vfsGet, vfsOnWrite, vfsPut, vfsReset, type VfsFile } from "../shims/vfs.ts";
 import { EAGER_LIMIT, eagerDirs, isEagerPath, TEXT_FILE } from "./eager.ts";
-import { FOLDER_KEY } from "../folder-key.ts";
+import { CURRENT_KEY, FOLDER_KEY } from "../folder-key.ts";
 import { isFontsourceFile } from "../fontsource.ts";
 import { pluginInputPath } from "../plugin-inputs.ts";
 import { kvDelete, kvGet, kvSet } from "./db.ts";
+import { sampleDirectory, type SampleId } from "./sample.ts";
 import { ROOT } from "./root.ts";
 
 /**
@@ -74,7 +75,6 @@ async function readMany<T>(items: readonly T[], read: (item: T, index: number) =
 }
 
 export class FolderWorkspace {
-  readonly id = LOCAL_ID;
   onRemoteChange: ((event: RemoteEvent, path: string) => void) | null = null;
   private readonly pending = new Map<string, VfsFile | null>();
   private readonly seen = new Map<string, Seen>();
@@ -85,7 +85,7 @@ export class FolderWorkspace {
   /** 書き込みと再スキャンを直列化するキュー（書き込み途中のファイルを外部変更と誤認しないため）。 */
   private queue: Promise<void> = Promise.resolve();
 
-  private constructor(private readonly root: FileSystemDirectoryHandle, readonly session: string, readonly draftScope: string) {}
+  private constructor(private readonly root: FileSystemDirectoryHandle, readonly session: string, readonly draftScope: string, readonly id: typeof LOCAL_ID | SampleId) {}
 
   isMounted(): boolean {
     return FolderWorkspace.mounted === this;
@@ -101,23 +101,23 @@ export class FolderWorkspace {
   }
 
   /** 指定ディレクトリをプロジェクトとして開く（liminalia.json が存在しない場合はエラーにする）。 */
-  static async open(root: FileSystemDirectoryHandle, restore = false): Promise<FolderWorkspace> {
+  static async open(root: FileSystemDirectoryHandle, restore = false, id: typeof LOCAL_ID | SampleId = LOCAL_ID): Promise<FolderWorkspace> {
     const previous = await previousBinding(root);
     const session = (restore ? previous?.session : null) ?? crypto.randomUUID();
     // 新しく開いたタブと以前のタブは別の回。同じ実体と確認できた場合のみ、未保存の控えは引き継ぐ。
     // 別フォルダを経由した控えは自動で割り当てず、入口の読取専用画面に残す。
     const draftScope = typeof previous?.draftScope === "string" && previous.draftScope ? previous.draftScope : crypto.randomUUID();
-    const ws = new FolderWorkspace(root, session, draftScope);
+    const ws = new FolderWorkspace(root, session, draftScope, id);
     const files = await ws.prepare();
-    await kvSet(FOLDER_KEY, root);
+    if (id === LOCAL_ID) await kvSet(FOLDER_KEY, root);
     await kvSet(FOLDER_SESSION_KEY, { handle: root, session, draftScope } satisfies FolderBinding);
-    await kvSet("current", LOCAL_ID);
+    await kvSet(CURRENT_KEY, id);
     ws.mount(files);
     return ws;
   }
 
   static async forget(): Promise<void> {
-    await kvDelete("current");
+    await kvDelete(CURRENT_KEY);
   }
 
   /** フォルダの読み込みが失敗しても、現在の作品や監視を置き換えない。 */
@@ -431,16 +431,17 @@ export class FolderWorkspace {
 export async function restoreSavedFolder(
   mount: (folder: FolderWorkspace) => Promise<void>,
 ): Promise<{ folder: FolderWorkspace | null; waitingFolder: string | null }> {
-  if ((await kvGet<string>("current")) !== LOCAL_ID) return { folder: null, waitingFolder: null };
-  const saved = await savedFolder();
-  if (saved?.permission !== "granted") return { folder: null, waitingFolder: saved?.handle.name ?? null };
+  const id = await kvGet<string>(CURRENT_KEY);
+  if (id !== LOCAL_ID && id !== "sample-ja" && id !== "sample-en") return { folder: null, waitingFolder: null };
+  const saved = id === LOCAL_ID ? await savedFolder() : null;
+  if (id === LOCAL_ID && saved?.permission !== "granted") return { folder: null, waitingFolder: saved?.handle.name ?? null };
   let folder: FolderWorkspace;
   try {
-    folder = await FolderWorkspace.open(saved.handle, true);
+    folder = await FolderWorkspace.open(id === LOCAL_ID ? saved!.handle : await sampleDirectory(id), true, id);
   } catch (error) {
     console.warn("Could not restore the saved Studio folder", error);
     await FolderWorkspace.forget();
-    return { folder: null, waitingFolder: saved.handle.name };
+    return { folder: null, waitingFolder: saved?.handle.name ?? null };
   }
   await mount(folder);
   return { folder, waitingFolder: null };

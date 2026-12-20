@@ -129,7 +129,8 @@ export function checkTools(store: StudioStore, tools: Tools, dispatch: Dispatch)
     const cov = store.coverage;
     cov.setRun({ progress: null, running: true });
     try {
-      await tools.script.flushOrTell();
+      await tools.script.flush();
+      if (abort.signal.aborted) return;
       for await (const e of tools.api.coverageStream(abort.signal)) {
         if (e.kind === "progress") cov.setRun({ progress: e });
         else cov.set(e.result);
@@ -143,8 +144,8 @@ export function checkTools(store: StudioStore, tools: Tools, dispatch: Dispatch)
       }
     } finally {
       coverageAbort = null;
+      cov.setRun({ progress: null, running: false });
     }
-    cov.setRun({ progress: null, running: false });
   }
 
   /** 旧バージョンのエンジンや変更前の設定で実行されたカバレッジ結果には、開発サーバー側で outdated フラグが付与される。 */
@@ -289,6 +290,8 @@ export function checkTools(store: StudioStore, tools: Tools, dispatch: Dispatch)
     let st: ProfileState = { kind: "running", page: 0, pages: req.pages ?? DEFAULT_PAGES, at: "" };
     p.set(st);
     try {
+      await tools.script.flush();
+      abort.signal.throwIfAborted();
       for await (const e of tools.api.profile(req, abort.signal)) {
         st = e.type === "progress" ? { kind: "running", page: e.page, pages: e.pages, at: e.at } : { kind: "done", report: e.report, folder: e.folder, ...(e.file ? { file: e.file } : {}) };
         p.set(st);
@@ -309,6 +312,8 @@ export function checkTools(store: StudioStore, tools: Tools, dispatch: Dispatch)
     let st: RegressState = { kind: "running", done: 0, total: 0, scene: "" };
     r.set(st);
     try {
+      await tools.script.flush();
+      abort.signal.throwIfAborted();
       for await (const e of tools.api.regress({ update }, abort.signal)) {
         st = e.type === "progress" ? { kind: "running", done: e.done, total: e.total, scene: e.scene } : { kind: "done", result: e.result };
         r.set(st);

@@ -364,7 +364,7 @@ export function registerWelcomeIpc(): void {
   handle("reportDraft", () => reportDraft());
   handle("reportCopy", (text: unknown) => copyReport(String(text)));
   handle("reportSave", (text: unknown) => saveReport(String(text)));
-  handle("reportSend", (text: unknown, title: unknown) => sendReport(String(text), String(title)));
+  handle("reportSend", (text: unknown) => sendReport(String(text)));
   onRecentChange(() => welcomeWindow()?.webContents.send(WELCOME_EVENT, { refresh: true }));
   // 「プロジェクトを開く」で他エンジンプロジェクトのインポート作成が選ばれた際、インポート元情報をセットして新規作成パネルを開く
   onImportChosen((pick) => {

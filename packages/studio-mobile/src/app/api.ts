@@ -28,6 +28,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export const mobileApi = {
   editor: () => call<{ folderSession: string; draftScope: string }>("GET", "/editor"),
   session: () => call<SessionInfo>("GET", "/session"),
+  openSample: () => call<{ ok: true }>("POST", "/open-sample", {}),
   openFolder: () => call<{ ok: true }>("POST", "/open-folder", {}),
   rescan: (all: boolean) => call<{ changed: number }>("POST", `/rescan${all ? "?all=1" : ""}`, {}),
   plugins: () => call<PluginsInfo>("GET", "/plugins"),

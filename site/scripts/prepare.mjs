@@ -19,6 +19,9 @@ const site = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const lim = resolve(site, "../packages/cli/bin/lim.mjs");
 const run = (args) => execFileSync(process.execPath, [lim, ...args], { stdio: "inherit", cwd: resolve(site, "..") });
 
+// このプロセスからビルドする試遊用プレイヤーだけを初期状態で消音する。
+process.env.VITE_LIMINALIA_DEFAULT_MUTED = "1";
+
 console.log("● コマンドのリファレンス");
 prepareReference();
 // 設定ファイル用の JSON Schema をコピーする（liminalia.json 等の "$schema" の配信先）

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseDistribution } from "../src/main/app-update.ts";
-import { DEFAULT_REPORT_URL, fillReportUrl, lastLines, maskHome, projectExcerpt, reportText, reportTitle, reportUrlAllowed, type ReportDraft } from "../src/shared/report.ts";
+import { DEFAULT_REPORT_PAGE, lastLines, maskHome, projectExcerpt, redactReportLog, reportPageUrl, reportText, reportUrlAllowed, type ReportDraft } from "../src/shared/report.ts";
 import { distributionFields, studioRelease } from "../scripts/signing.ts";
 
 /** 問題報告テキスト生成・ホームディレクトリマスク・送信先 URL 構築（src/shared/report.ts）の単体テスト。 */
@@ -11,7 +11,7 @@ const draft: ReportDraft = {
   projectTitle: "Game",
   log: "2026-11-07 10:00:00 [アプリ] 開きました",
   logLines: 1,
-  reportUrl: DEFAULT_REPORT_URL,
+  reportUrl: DEFAULT_REPORT_PAGE,
 };
 
 describe("報告の中身", () => {
@@ -26,10 +26,24 @@ describe("報告の中身", () => {
     expect(reportText({ ...draft, logLines: 2 }, { what: "x", app: false, project: false, log: true }, true)).toContain("## Log (last 2 lines)");
   });
 
-  it("題は一行目（長ければ切る）", () => {
-    expect(reportTitle("書き出しで止まる\n詳しく", false)).toBe("書き出しで止まる");
-    expect(reportTitle("", true)).toBe("Problem report");
-    expect(reportTitle("a".repeat(100), true)).toHaveLength(80);
+  it("認証情報や URL による漏洩を避け、通常のログと行数は保つ", () => {
+    const sensitive = [
+      "Authorization: Bearer test value",
+      "cookie: session=example; other=secret",
+      'request: {"accessToken": "sample value"}',
+      "example --api-key arg",
+      "OPENAI_API_KEY=example",
+      "github_pat_0123456789abcdef",
+      "token: sk-proj-0123456789abcdef",
+      "https://example.com/some?sig=123",
+      "https://someone:pass@example.com/path",
+      "-----BEGIN RSA PRIVATE KEY-----",
+      "base64",
+      "-----END RSA PRIVATE KEY-----",
+    ];
+    expect(redactReportLog("base64\n-----END PRIVATE KEY-----\nnormal")).toBe("[redacted]\n[redacted]\nnormal");
+    const ordinary = ["token count 42", "https://example.com/path", "起動しました"];
+    expect(redactReportLog([...sensitive, ...ordinary].join("\n")).split("\n")).toEqual([...sensitive.map(() => "[redacted]"), ...ordinary]);
   });
 
   it("ホームのフォルダを ~ にし、ログは最後の行だけ", () => {
@@ -46,26 +60,11 @@ describe("報告の中身", () => {
 });
 
 describe("受け付けの場", () => {
-  it("{title} と {body} に入れる。長すぎるか {body} が無ければ貼り付けてもらう一文にし、写すよう知らせる", () => {
-    const issue = "https://github.com/example/liminalia/issues/new?title={title}&body={body}";
-    const short = fillReportUrl(issue, "止まる", "中身", false);
-    expect(short).toEqual({ url: `https://github.com/example/liminalia/issues/new?title=${encodeURIComponent("止まる")}&body=${encodeURIComponent("中身")}`, copy: false });
-    const long = fillReportUrl(issue, "t", "x".repeat(10_000), true);
-    expect(long.copy).toBe(true);
-    expect(decodeURIComponent(long.url)).toContain("(The report is on the clipboard. Paste it here.)");
-    expect(fillReportUrl("https://example.com/form", "t", "b", false)).toEqual({ url: "https://example.com/form", copy: true });
-  });
-
-  it("Windows の URL 上限には報告先と符号化した件名も含める", () => {
-    const title = "Windows で書き出し中に止まる";
-    const baseLength = fillReportUrl(DEFAULT_REPORT_URL, title, "", false).url.length;
-    const body = "x".repeat(2081 - baseLength);
-    const fits = fillReportUrl(DEFAULT_REPORT_URL, title, body, false, 2081);
-    expect(fits.url).toHaveLength(2081);
-    expect(fits.copy).toBe(false);
-    const over = fillReportUrl(DEFAULT_REPORT_URL, title, body + "x", false, 2081);
-    expect(over.url.length).toBeLessThanOrEqual(2081);
-    expect(over.copy).toBe(true);
+  it("報告先は入力と無関係な固定 URL にし、旧設定の件名・本文は空にする", () => {
+    expect(reportPageUrl(DEFAULT_REPORT_PAGE)).toBe("https://github.com/skyt-a/Liminalia/issues/new");
+    expect(reportPageUrl("https://example.com/form?type=bug&title={title}&body={body}#old={body}")).toBe("https://example.com/form?type=bug&title=&body=#old=");
+    expect(reportUrlAllowed("https://{title}.example.com/report")).toBe(false);
+    expect(reportUrlAllowed("https://user:pass@example.com/report")).toBe(false);
   });
 
   it("https だけを使い、配布のときに package.json へ埋める（無ければ null）", () => {

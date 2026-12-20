@@ -18,12 +18,12 @@ export function precacheFiles(files: readonly string[]): string[] {
 /**
  * Service Worker 内に SHA-256 ハッシュを埋め込んでキャッシュ整合性を検証する対象パスかどうかを判定する（src/sw/integrity.ts）。
  * 対象は実行コードやスタイル（.js、.css、esbuild.wasm）およびエクスポート ZIP に同梱する全ファイル（export-player/ 配下）。
- * フォントと画像は除外し、HTML や Service Worker 内に本文を固定保持するファイル（pinned）も固定データを正とするため除外する
+ * サンプルの全ファイルも照合する。通常のフォントと画像は除外し、HTML や Service Worker 内に本文を固定保持するファイル（pinned）も固定データを正とするため除外する
  * （HTML は Cloudflare 等の配信基盤で書き換えられる場合があり、バイト一致検証を行うとインストール失敗の原因になるため）。
  */
 export function hashedFile(path: string, pinned: ReadonlySet<string> = new Set()): boolean {
   if (path === "/sw.js" || path.endsWith(".html") || pinned.has(path) || NOT_SERVED.includes(path)) return false;
-  if (path.startsWith(`/${EXPORT_PLAYER}/`)) return true;
+  if (path.startsWith(`/${EXPORT_PLAYER}/`) || path.startsWith("/template/")) return true;
   return /\.(?:m?js|css|wasm)$/.test(path);
 }
 

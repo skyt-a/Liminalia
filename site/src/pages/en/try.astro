@@ -7,6 +7,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
+import BrowserStudioLink from "../../components/BrowserStudioLink.astro";
 import Base from "../../layouts/Base.astro";
 import "../../styles/try.css";
 
@@ -43,6 +44,7 @@ const sampleJson = JSON.stringify(sample).replaceAll("<", "\\u003c");
     <div class="try-head">
       <div class="try-head-title">
         <h1 class="page-title">Try it</h1>
+        <BrowserStudioLink lang="en" primary newTab />
       </div>
       <p class="try-intro">The syntax check runs as you type, and the result shows up on the right at once. What you write isn't stored on a server. A share link contains the compressed scenario itself.</p>
     </div>
@@ -129,7 +131,7 @@ const sampleJson = JSON.stringify(sample).replaceAll("<", "\\u003c");
         <p>Without installing anything, open a project folder in Chrome or Edge on a PC, edit it and export it for browsers. What you write here opens too: unzip the zip from "Save as a project" and open the folder.</p>
       </div>
       <p class="try-studio-actions">
-        <a class="btn primary" href="https://liminalia-studio.skyta.dev/app/">Open the browser version of Studio</a>
+        <BrowserStudioLink lang="en" primary newTab />
         <a class="btn bare" href="/en/docs/studio/#browser-mobile">How to use it</a>
       </p>
     </section>

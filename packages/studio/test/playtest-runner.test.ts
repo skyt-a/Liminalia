@@ -1574,7 +1574,7 @@ describe("AI でテストプレイの記録", () => {
     mkdirSync(join(root, ".liminalia"), { recursive: true });
     writeFileSync(join(root, PLAYTESTS_FILE), JSON.stringify({ runs: [{ id: "x" }, { id: "../bad", at: "2026-12-01T00:00:00Z", start: "start", status: "done", agent: { id: "claude" } }, null], ignored: ["ok", 3, "../no"] }));
     const r = new PlaytestRunner(root, fake(reader).host);
-    expect(r.state()).toEqual({ runs: [], ignored: ["ok"], running: null });
+    expect(r.state()).toEqual({ runs: [], ignored: ["ok"], running: null, storageWarning: "unreadable" });
     writeFileSync(join(root, PLAYTESTS_FILE), "{");
     expect(new PlaytestRunner(root, fake(reader).host).state().runs).toEqual([]);
   });

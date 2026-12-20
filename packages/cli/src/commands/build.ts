@@ -346,6 +346,8 @@ async function build(dir: string, o: BuildOptions): Promise<void> {
         __LIMINALIA_EXPORT__: "true",
         __LIMINALIA_EXTERNAL_COMMANDS__: JSON.stringify(project.plugins.some((d) => resolve(d) !== resolve(STD_PLUGIN))),
         __LIMINALIA_SAVE_MIGRATIONS__: JSON.stringify(project.config.saves?.migrations !== undefined),
+        // デスクトップ用パッチも browser を指定してビルドする。混在時と同じくアプリ用の処理を残す。
+        __LIMINALIA_BROWSER_ONLY__: JSON.stringify(o.forPatch !== "desktop" && o.targets.every((target) => target === "browser")),
       },
     });
     const engine = engineBundle(webDir, stdWebFeatures(project));
