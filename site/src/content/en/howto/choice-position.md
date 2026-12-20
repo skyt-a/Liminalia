@@ -33,7 +33,10 @@ It's saved in `liminalia.json` like this (with "Center" chosen).
 
 - When a choice has its position written with `x=` or `y=` (such as image buttons and click areas; see [Make choices with image buttons](/en/howto/choice-image/)), that set of choices doesn't move.
 - Choices shown on the chat screen keep the chat screen's layout ([Show dialogue as chat bubbles](/en/howto/chat-dialogue/)).
-- When `ui.choice.y` (the top of the first button) is written in `liminalia.json`, `y` is used instead of "Top" and "Just above the message window." "Avoid characters' faces" moves the choices from the `y` position. With only `y` written and no position chosen, the choices stay at `y`.
+- When `ui.choice.y` (the top of the first button) is written in `liminalia.json`:
+  - `y` is used instead of "Top" and "Just above the message window."
+  - "Avoid characters' faces" moves the choices from the `y` position.
+  - With only `y` written and no position chosen, the choices stay at `y`.
 
 It works the same way in portrait games.
 

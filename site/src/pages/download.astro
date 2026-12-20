@@ -30,7 +30,12 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
               <p>PC 版の Chrome または Edge でローカルのプロジェクトフォルダを直接開いて編集し、ブラウザ向けに書き出せます。プロジェクトのファイルが外部へ送信されることはありません。</p>
               <ul class="limits">
                 <li>ローカルフォルダの読み込みは PC 版の Chrome と Edge に対応しています（スマートフォン、Safari、Firefox は非対応）。</li>
-                <li>書き出し形式はブラウザ向けの ZIP のみです。Mac 版、Windows 版、スマートフォン向けの書き出しや、暗号化、素材の圧縮、追加パック、カスタム画面の JavaScript を含むプロジェクトは、デスクトップ版または <code>lim</code> コマンドで書き出してください。</li>
+                <li>書き出し形式はブラウザ向けの ZIP のみです。次の用途ではデスクトップ版または <code>lim</code> コマンドで書き出してください。
+                  <ul>
+                    <li>Mac 版、Windows 版、スマートフォン向けの書き出し</li>
+                    <li>暗号化、素材の圧縮、追加パック、カスタム画面の JavaScript を含むプロジェクト</li>
+                  </ul>
+                </li>
                 <li>AI 連携、AI でテストプレイ、公式プラグインの追加、スマートフォン接続、LAN でのテストプレイはデスクトップ版限定です。</li>
                 <li>プロジェクト内のプラグインは、実行を許可した場合のみ動作します。</li>
               </ul>
@@ -271,6 +276,14 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
   }
   .limits li + li {
     margin-top: 6px;
+  }
+  .limits li > ul {
+    margin-top: 5px;
+    padding-left: 1.3em;
+    list-style-type: circle;
+  }
+  .limits li > ul li + li {
+    margin-top: 4px;
   }
   .web-more {
     margin-top: 10px;

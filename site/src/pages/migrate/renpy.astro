@@ -12,7 +12,13 @@ import MigratePage from "../../components/MigratePage.astro";
   <ul>
     <li><code>define e = Character("名前")</code> の名前は、話者として <code>cast.json</code> に追加します。</li>
     <li><code>show</code> で出す人物は、キャラクターとして <code>cast.json</code> に追加します。</li>
-    <li>シナリオで使う画像と音を、<code>game/images</code> や <code>game/audio</code> からプロジェクトの <code>assets</code> にコピーします（背景は <code>backgrounds</code>、立ち絵は <code>characters</code>、音楽は <code>bgm</code>、効果音は <code>se</code>）。Ren'Py の名前とコピー先の対応表はレポートに出力されます。コピーしないときは <code>--no-assets</code> を付けます。</li>
+    <li>シナリオで使う画像と音を、<code>game/images</code> や <code>game/audio</code> からプロジェクトの <code>assets</code> にコピーします。
+      <ul>
+        <li>コピー先：背景は <code>backgrounds</code>、立ち絵は <code>characters</code>、音楽は <code>bgm</code>、効果音は <code>se</code></li>
+        <li>Ren'Py の名前とコピー先の対応表はレポートに出力されます。</li>
+        <li>コピーしないときは <code>--no-assets</code> を付けます。</li>
+      </ul>
+    </li>
     <li><code>game/tl/</code> の <code>translate</code> の訳は、<code>lang/en.json</code> のような翻訳ファイルになり、<code>liminalia.json</code> の <code>languages</code> に言語が追加されます。</li>
     <li>変換結果は <code>renpy-import-report.md</code> に出力されます。</li>
   </ul>

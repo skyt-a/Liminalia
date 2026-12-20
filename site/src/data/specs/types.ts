@@ -21,6 +21,7 @@ export interface ParagraphBlock {
 export interface ListItem {
   key?: BiText;
   text: BiText;
+  items?: ListItem[];
 }
 
 export interface ListBlock {
@@ -186,18 +187,26 @@ function inlineMd(raw: string, lang: Lang, monoWrap = false): string {
   return raw.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, href: string) => `[${label}](${localizeHref(href, lang)})`);
 }
 
+function listItemsToMd(items: ListItem[], lang: Lang, ordered = false, indent = ""): string {
+  const lines: string[] = [];
+  for (let idx = 0; idx < items.length; idx++) {
+    const it = items[idx]!;
+    const bullet = ordered ? `${idx + 1}. ` : "- ";
+    const head = it.key ? `**${inlineMd(it.key[lang], lang)}**: ` : "";
+    lines.push(`${indent}${bullet}${head}${inlineMd(it.text[lang], lang)}`);
+    if (it.items?.length) {
+      lines.push(listItemsToMd(it.items, lang, false, `${indent}${ordered ? "   " : "  "}`));
+    }
+  }
+  return lines.join("\n");
+}
+
 function blockToMd(block: SpecBlock, lang: Lang): string {
   switch (block.kind) {
     case "p":
       return inlineMd(block.text[lang], lang);
     case "list":
-      return block.items
-        .map((it, idx) => {
-          const bullet = block.ordered ? `${idx + 1}. ` : "- ";
-          const head = it.key ? `**${inlineMd(it.key[lang], lang)}**: ` : "";
-          return `${bullet}${head}${inlineMd(it.text[lang], lang)}`;
-        })
-        .join("\n");
+      return listItemsToMd(block.items, lang, block.ordered);
     case "table": {
       const mono = new Set(block.monoCols ?? []);
       const esc = (s: string) => s.replaceAll("|", "\\|").replace(/\n+/g, " ");

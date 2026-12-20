@@ -67,9 +67,19 @@ lim shot start --video recording --split file --avoid-ending
 
 You get mp4 files with a number and a name, such as `recording/001_start.mp4` and `recording/002_chapter1.mp4`. With `--split chapter`, it's one per chapter in `chapters` in `liminalia.json`. With `--split`, it records to the end unless you write `--pages`. With `--until chapter3`, it stops when it gets to that file.
 
-- Before starting, it shows how long and how large the recording is likely to be, and the free space. If there isn't enough space, it doesn't start. If space runs low while recording, it writes what it has and stops. At 1280×720 it takes about 0.5 to 1GB an hour.
-- Even when it stops halfway (Ctrl+C, a screen that doesn't advance, low on space), the mp4 files recorded so far stay. Run the same command with `--resume` to record the unfinished part again from its start and go on. The scene change at the start of the part is recorded as in an uninterrupted recording (how far it got is in `recording/liminalia-video.json`).
-- To record one finished part again, add the part's number (the 3 digits at the start of the mp4's name) like `--redo 2` instead of `--resume`. It records from the start of that part and stops when it enters the next one. The other parts stay as they are.
-- When it stops at `--until` or `--pages`, you can also go on with `--resume`. It goes on from the page after where it stopped and doesn't record finished parts again. Move `--until` further or remove it, and raise `--pages` or remove it. This is handy for recording a long game a day at a time.
+- Disk space checks and size:
+  - Before starting, it shows how long and how large the recording is likely to be, and the free space.
+  - If there isn't enough space, it doesn't start. If space runs low while recording, it writes what it has and stops.
+  - At 1280×720 it takes about 0.5 to 1GB an hour.
+- Resuming after an interruption (`--resume`):
+  - Even when it stops halfway (Ctrl+C, a screen that doesn't advance, low on space), the mp4 files recorded so far stay.
+  - Run the same command with `--resume` to record the unfinished part again from its start and go on (how far it got is in `recording/liminalia-video.json`).
+  - The scene change at the start of the part is recorded as in an uninterrupted recording.
+- Redoing a single finished part (`--redo`):
+  - Add the part's number (the 3 digits at the start of the mp4's name) like `--redo 2` instead of `--resume`.
+  - It records from the start of that part and stops when it enters the next one. The other parts stay as they are.
+- Continuing after stopping at `--until` or `--pages`:
+  - You can also go on with `--resume`. It goes on from the page after where it stopped and doesn't record finished parts again.
+  - Move `--until` further or remove it, and raise `--pages` or remove it. This is handy for recording a long game a day at a time.
 
 To play the exported game to the end automatically and keep a screenshot each time the look changes, see [Play an exported game to the end automatically](/en/howto/playtest/).

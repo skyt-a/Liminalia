@@ -66,10 +66,16 @@ lim playtest --avoid-ending --runs 3
 lim playtest --avoid-ending bad,lost --avoid-choice "Fall asleep,Run away"
 ```
 
-- The kind of ending is the kind written in `ending=` of `@title-screen` (`@title-screen ending=bad`). If you leave out the value of `--avoid-ending`, the kind `bad` and endings whose name contains `DEAD END`, `GAME OVER`, `デッドエンド` or `ゲームオーバー` are avoided. With text that isn't a kind, endings whose name (`title=`) contains that text are avoided.
+- How `--avoid-ending` matches endings:
+  - The kind of ending is the value written in `ending=` of `@title-screen` (`@title-screen ending=bad`).
+  - If you leave out the value of `--avoid-ending`, the kind `bad` and endings whose name contains `DEAD END`, `GAME OVER`, `デッドエンド` or `ゲームオーバー` are avoided.
+  - With text that isn't a kind, endings whose name (`title=`) contains that text are avoided.
 - At the start, it shows the endings it avoids and their scenes. If nothing matches, it says so.
 - `--avoid-choice` doesn't pick a choice containing the text you write when there's another choice to pick.
-- Whether to avoid a choice is decided from how the scripts connect (the flowchart). A choice leading to a scene where a condition can also lead to another ending isn't avoided. Avoid bad endings decided by the values of variables with `--avoid-choice`.
+- How avoidance is decided:
+  - Decided from how the scripts connect (the flowchart).
+  - A choice leading to a scene where a condition can also lead to another ending isn't avoided.
+  - Avoid bad endings decided by the values of variables with `--avoid-choice`.
 - Choices decided with `--choose` don't change.
 - The results show how many choices were avoided.
 

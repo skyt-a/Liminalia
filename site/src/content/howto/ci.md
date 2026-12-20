@@ -9,7 +9,10 @@ summary: GitHub Actions で push や PR のたびに lim check、lim test、lim 
 
 ## ワークフローのテンプレートを配置する
 
-1. 新規作成する場合は、`lim new <フォルダ> --ci` を実行すると `.github/workflows/liminalia-check.yml` とシナリオテストのテンプレートをまとめて配置できます。既存のプロジェクトに手動で追加する場合は、[公開テンプレート](https://github.com/skyt-a/Liminalia/tree/main/templates/ci)の [`liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-check.yml) をリポジトリの `.github/workflows/` にコピーします（英語の作品は [`en/liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/en/liminalia-check.yml)）。書き出し用の [`liminalia-export.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-export.yml) や公開用の [`liminalia-publish.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-publish.yml) も同じ公開テンプレートにあります。
+1. ワークフローのテンプレートを配置します。
+   - **新規作成**：`lim new <フォルダ> --ci` を実行すると、`.github/workflows/liminalia-check.yml` とシナリオテストのテンプレートをまとめて配置できます。
+   - **既存プロジェクトへの手動追加**：[公開テンプレート](https://github.com/skyt-a/Liminalia/tree/main/templates/ci)の [`liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-check.yml) をリポジトリの `.github/workflows/` にコピーします（英語の作品は [`en/liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/en/liminalia-check.yml)）。
+   - 書き出し用の [`liminalia-export.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-export.yml) や公開用の [`liminalia-publish.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-publish.yml) も同じ公開テンプレートにあります。
 2. エンジンは公開 npm パッケージ `@liminalia/cli` からインストールされます（`LIMINALIA_ENGINE_VERSION` でバージョンを固定しています）。特別な認証やトークンは不要です。
 3. コミットして push します。
 
@@ -17,8 +20,12 @@ summary: GitHub Actions で push や PR のたびに lim check、lim test、lim 
 
 1. プロジェクト（Git LFS の素材を含む）を取得し、公開 npm から指定バージョン（`LIMINALIA_ENGINE_VERSION`）の `@liminalia/cli` をインストールする
 2. `lim check . --github --strict`、`lim fmt . --check`、`lim coverage .` を実行する
-3. `lim test . --github` で[シナリオのテスト](/howto/script-test/)（`tests/*.limtest`）を実行する（`tests/saves/` に記録済みのセーブデータがあれば、更新後のシナリオでロードできるかも合わせて検証する）。期待値と異なる場合、テストファイルの該当行に注釈が付く。テストファイルが無ければスキップする
-4. Chromium をインストールし、`lim playtest . --rebuild --runs 2` でブラウザ版を書き出して最後まで自動プレイする（停止した場合はスクリーンショットを成果物として保存する。多言語プロジェクトでは `lim overflow . --github` を追加すると各言語の枠あふれとルビ重なりも検査できる）
+3. `lim test . --github` で[シナリオのテスト](/howto/script-test/)（`tests/*.limtest`）を実行する
+   - `tests/saves/` に記録済みのセーブデータがあれば、更新後のシナリオでロードできるかも合わせて検証する
+   - 期待値と異なる場合、テストファイルの該当行に注釈が付く（テストファイルが無ければスキップする）
+4. Chromium をインストールし、`lim playtest . --rebuild --runs 2` でブラウザ版を書き出して最後まで自動プレイする
+   - 停止した場合は、その時点のスクリーンショットを成果物として保存する
+   - 多言語プロジェクトでは `lim overflow . --github` を追加すると、各言語の枠あふれとルビ重なりも検査できる
 
 ## CI 向けのチェックの出し方
 

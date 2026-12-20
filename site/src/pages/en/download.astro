@@ -31,7 +31,12 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
               <p>Open a local project folder directly in Chrome or Edge on desktop, edit scripts, and export for browsers. Project files never leave your computer.</p>
               <ul class="limits">
                 <li>Opening local folders requires desktop Chrome or Edge (smartphones, Safari, and Firefox are not supported).</li>
-                <li>Exports browser ZIPs only. Use the desktop app or <code>lim</code> for Mac, Windows, and mobile builds, encryption, asset compression, add-on packs, or custom screen JavaScript.</li>
+                <li>Exports browser ZIPs only. Use the desktop app or <code>lim</code> for the following:
+                  <ul>
+                    <li>Mac, Windows, and mobile builds</li>
+                    <li>Projects using encryption, asset compression, add-on packs, or custom screen JavaScript</li>
+                  </ul>
+                </li>
                 <li>Working with AI, AI test play, adding official plugins, phone connection, and LAN test play are desktop-only features.</li>
                 <li>Project plugins run only after you grant permission.</li>
               </ul>
@@ -272,6 +277,14 @@ const prompt = setupPrompt((Astro.site?.href ?? "https://liminalia.skyta.dev/").
   }
   .limits li + li {
     margin-top: 6px;
+  }
+  .limits li > ul {
+    margin-top: 5px;
+    padding-left: 1.3em;
+    list-style-type: circle;
+  }
+  .limits li > ul li + li {
+    margin-top: 4px;
   }
   .web-more {
     margin-top: 10px;

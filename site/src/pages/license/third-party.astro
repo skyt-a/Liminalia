@@ -33,7 +33,13 @@ import Base from "../../layouts/Base.astro";
       </div>
       <ul>
         <li>どの書き出し先でも、Liminalia の実行部分と Vite の著作権表示と許諾文を <code>THIRD_PARTY_LICENSES.txt</code> に記載して同梱します。ブラウザ版はフォルダ（および zip）の直下にあります。削除せずゲームと一緒に配布してください。</li>
-        <li>デスクトップ版を書き出すと、出力フォルダに Electron の <code>LICENSE</code>、Chromium のコンポーネントのライセンスをまとめた <code>LICENSES.chromium.html</code>、および <code>THIRD_PARTY_LICENSES.txt</code> が生成されます。この 3 つをゲームと一緒に配布してください。Mac 版の zip と dmg、Windows 版と Linux 版の zip と tar.gz にも、この 3 つが入っています。</li>
+        <li>デスクトップ版を書き出すと、出力フォルダに次の 3 つのファイルが生成されます。これらをゲームと一緒に配布してください（Mac 版の zip と dmg、Windows 版と Linux 版の zip と tar.gz にも入っています）。
+          <ul>
+            <li>Electron の <code>LICENSE</code></li>
+            <li>Chromium のコンポーネントのライセンスをまとめた <code>LICENSES.chromium.html</code></li>
+            <li><code>THIRD_PARTY_LICENSES.txt</code></li>
+          </ul>
+        </li>
         <li>Android 版と iOS 版には、Vite の読み込み処理（アプリ内に <code>THIRD_PARTY_LICENSES.txt</code> も同梱されます）と OS のコンポーネントのほかに、外部ライブラリは入りません。Google Play の課金や Google Play Games の実績のために自分で用意したライブラリ（AAR）を入れたときは、そのライブラリの規約に従います。</li>
         <li>書き出したゲームに、Liminalia がフォントを入れることはありません。プロジェクトに入れたフォントは、そのフォントのライセンスに従ってください。</li>
       </ul>

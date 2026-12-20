@@ -9,7 +9,10 @@ In this tutorial, you make a short game called "Shiori of the Library." After sc
 ## What you need
 
 - **Liminalia Studio**: the app for making games. You can get the beta from the [Download](/en/download/) page.
-- **The tutorial assets**: 2 backgrounds, 5 sprites of Shiori, a BGM track and a sound effect. [Download the assets](/downloads/tutorial-assets.zip) and unzip them. The assets are released under CC0 1.0, so you can use them freely in your own games too. The images were made with AI image generation ([templates and sample assets](/en/license/#samples)).
+- **The tutorial assets**: 2 backgrounds, 5 sprites of Shiori, a BGM track and a sound effect.
+  - [Download the assets](/downloads/tutorial-assets.zip) and unzip them.
+  - The assets are released under CC0 1.0, so you can use them freely in your own games too.
+  - The images were made with AI image generation ([templates and sample assets](/en/license/#samples)).
 
 ## Create a new project
 

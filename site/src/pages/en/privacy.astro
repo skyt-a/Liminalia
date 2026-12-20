@@ -18,8 +18,20 @@ import Base from "../../layouts/Base.astro";
         <li>When Liminalia Studio checks for updates. It asks the distribution server whether a new version is available. The request includes information that comes with any network connection, such as your IP address.</li>
         <li>When you browse or install official plugins, Studio retrieves the catalog or the chosen plugin's files from GitHub.</li>
         <li>When you press "Open the report page" in Report a Problem in Liminalia Studio. It shows you the contents first, and only what you choose is passed to the report page in your browser.</li>
-        <li>When it connects to destinations you set up yourself: connections from a phone to Studio, uploads to Steam, store submissions, and connections to AI assistants over MCP. Information you send is handled under each service's own policies.</li>
-        <li>When you send a question or task in Studio, the selected agent receives your instructions and context such as script text, speaker and asset names, references, and attachments. For tasks, the agent can also read files in the working copy. Scheduled runs send questions under the conditions you set. AI test play sends page text, choices, and any replay knowledge you provide, plus game screenshots when Show the screen is on and the agent supports images. If the agent uses an external service, that service's terms and privacy policy govern how it stores and uses what it receives.</li>
+        <li>When it connects to destinations you set up yourself.
+          <ul>
+            <li>Examples: connections from a phone to Studio, uploads to Steam, store submissions, and connections to AI assistants over MCP.</li>
+            <li>Information you send is handled under each service's own policies.</li>
+          </ul>
+        </li>
+        <li>When Studio communicates with an AI agent you choose.
+          <ul>
+            <li><strong class="li-key">Questions and tasks: </strong>The selected agent receives your instructions and context such as script text, speaker and asset names, references, and attachments. For tasks, the agent can also read files in the working copy.</li>
+            <li><strong class="li-key">Scheduled runs: </strong>Sends questions under the conditions you set.</li>
+            <li><strong class="li-key">AI test play: </strong>Sends page text, choices, and any replay knowledge you provide, plus game screenshots when Show the screen is on and the agent supports images.</li>
+            <li><strong class="li-key">Agents using external services: </strong>That service's terms and privacy policy govern how it stores and uses what it receives.</li>
+          </ul>
+        </li>
         <li>When the browser version of Liminalia Studio connects in the cases described under "The browser version of Liminalia Studio" below.</li>
       </ul>
 
@@ -37,7 +49,14 @@ import Base from "../../layouts/Base.astro";
       <ul>
         <li>Saves and settings are stored on the player's device (in the browser's storage for the browser version).</li>
         <li>Only if the game's author has set a destination for crash reports does the game, after it stops, ask the player, and send a report to the author's destination if the player agrees. The destination belongs to the author, and nothing reaches the provider.</li>
-        <li>Only if the game's author has set a destination for play statistics does the game ask the player at its first launch, and if the player agrees, send the choices they pick and where they stop playing to the author's destination. It doesn't send names, text, saves or anything that identifies the device. The player can turn it off at any time in Settings. The destination belongs to the author, and nothing reaches the provider.</li>
+        <li>Play statistics (only if the game's author has set a destination).
+          <ul>
+            <li>The game asks the player at its first launch, and if the player agrees, sends the choices they pick and where they stop playing to the author's destination.</li>
+            <li>It doesn't send names, text, saves or anything that identifies the device.</li>
+            <li>The player can turn it off at any time in Settings.</li>
+            <li>The destination belongs to the author, and nothing reaches the provider.</li>
+          </ul>
+        </li>
         <li>Games that use store features such as Steam achievements and cloud saves exchange information under that store's rules.</li>
       </ul>
       <p>If a game's author collects information on their own, the author should tell their players.</p>
@@ -46,10 +65,28 @@ import Base from "../../layouts/Base.astro";
       <ul>
         <li>This site is served by Cloudflare. Serving it leaves access records (IP address, browser type and so on) with Cloudflare.</li>
         <li>The heading font is loaded from Google Fonts, so your browser connects to Google.</li>
-        <li>Your color theme choice and your draft in <a href="/en/try/">Try it</a> are stored in your browser's storage (localStorage) and aren't sent to the server. A Try it share link contains the scenario in the address.</li>
+        <li>Browser storage and Try it share links.
+          <ul>
+            <li>Your color theme choice and your draft in <a href="/en/try/">Try it</a> are stored in your browser's storage (localStorage) and aren't sent to the server.</li>
+            <li>A Try it share link contains the scenario in the address.</li>
+          </ul>
+        </li>
         <li>Pressing Open in Claude opens claude.ai with the address of the page's Markdown version filled in. Nothing is sent unless you press it.</li>
-        <li>This site uses Cloudflare Web Analytics. When you open a page, its address, the referrer, your browser, operating system and their versions, your device type, your country and page-load performance measurements are sent to Cloudflare. It doesn't use cookies or any other browser storage. According to Cloudflare, your IP address is discarded where it is received and isn't stored. The provider sees only aggregated counts. It isn't used on the playable game pages or in the browser version of Liminalia Studio.</li>
-        <li>On the download page, we count page views and clicks on the Studio installer links by minute, page language and release version. For clicks, we also count which installer was selected. These counts contain no IP addresses or device identifiers and use no cookies. We do not track whether the download or installation finishes.</li>
+        <li>This site uses Cloudflare Web Analytics.
+          <ul>
+            <li>When you open a page, its address, the referrer, your browser, operating system and their versions, your device type, your country and page-load performance measurements are sent to Cloudflare.</li>
+            <li>It doesn't use cookies or any other browser storage.</li>
+            <li>According to Cloudflare, your IP address is discarded where it is received and isn't stored. The provider sees only aggregated counts.</li>
+            <li>It isn't used on the playable game pages or in the browser version of Liminalia Studio.</li>
+          </ul>
+        </li>
+        <li>Download page counts.
+          <ul>
+            <li>We count page views and clicks on the Studio installer links by minute, page language and release version (for clicks, we also count which installer was selected).</li>
+            <li>These counts contain no IP addresses or device identifiers and use no cookies.</li>
+            <li>We do not track whether the download or installation finishes.</li>
+          </ul>
+        </li>
       </ul>
 
       <h2>Changes and contact</h2>

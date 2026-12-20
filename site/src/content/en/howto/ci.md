@@ -9,7 +9,10 @@ If you manage your project on GitHub, you can automatically run the scenario che
 
 ## Add the template
 
-1. For a new project, `lim new <folder> --ci` puts `.github/workflows/liminalia-check.yml` and starter script tests in place. To add it by hand to an existing project, copy [`en/liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/en/liminalia-check.yml) (or [`liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-check.yml) for Japanese output) from the [public templates](https://github.com/skyt-a/Liminalia/tree/main/templates/ci) into `.github/workflows/liminalia-check.yml`. Templates for browser export ([`liminalia-export.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-export.yml)) and publishing ([`liminalia-publish.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-publish.yml)) are in the same folder.
+1. Add the workflow template.
+   - **New project**: `lim new <folder> --ci` puts `.github/workflows/liminalia-check.yml` and starter script tests in place.
+   - **Existing project**: copy [`en/liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/en/liminalia-check.yml) (or [`liminalia-check.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-check.yml) for Japanese output) from the [public templates](https://github.com/skyt-a/Liminalia/tree/main/templates/ci) into `.github/workflows/liminalia-check.yml`.
+   - Templates for browser export ([`liminalia-export.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-export.yml)) and publishing ([`liminalia-publish.yml`](https://github.com/skyt-a/Liminalia/blob/main/templates/ci/liminalia-publish.yml)) are in the same folder.
 2. The workflow installs `@liminalia/cli` from npm, pinned by `LIMINALIA_ENGINE_VERSION`. No private repository access or token is needed.
 3. Commit and push.
 
@@ -17,8 +20,12 @@ The template does the following, in order.
 
 1. Checks out the project (with its Git LFS assets) and installs `@liminalia/cli` at `LIMINALIA_ENGINE_VERSION` from npm
 2. `lim check . --github --strict`, `lim fmt . --check`, `lim coverage .`
-3. Runs the [script tests](/en/howto/script-test/) (`tests/*.limtest`) with `lim test . --github` (and verifies any recorded save fixtures in `tests/saves/` still load). When something isn't as expected, that line of the test file is marked. If there are no tests, it does nothing
-4. Installs Chromium, then exports the browser version and plays it to the end with `lim playtest . --rebuild --runs 2` (if it gets stuck, the screenshot of that moment is kept as an artifact; multilingual projects can also run `lim overflow . --github` to check for text overflow and ruby collisions across languages)
+3. Runs the [script tests](/en/howto/script-test/) (`tests/*.limtest`) with `lim test . --github`
+   - Verifies any recorded save fixtures in `tests/saves/` still load
+   - Marks the line in the test file when something isn't as expected (does nothing if there are no tests)
+4. Installs Chromium, then exports the browser version and plays it to the end with `lim playtest . --rebuild --runs 2`
+   - If it gets stuck, keeps a screenshot of that moment as an artifact
+   - Multilingual projects can also run `lim overflow . --github` to check for text overflow and ruby collisions across languages
 
 ## Run the check for CI
 

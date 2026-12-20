@@ -54,8 +54,14 @@ To distribute it widely, such as when you sell it, sign it with a developer cert
 
 ![The signing and notarization fields.](/shots/en/h-export-desktop-signing.webp)
 
-- **Mac**: enter the name of your Apple Developer ID certificate in "Mac signing certificate," and it signs the app and goes through Apple's notarization (a procedure in which Apple checks the app). For notarization, enter the name of the keychain profile you made with `xcrun notarytool store-credentials` in "Notarization keychain profile." Signing and notarization can only be done on a Mac, and notarization takes a few minutes.
-- **Windows**: put your code signing certificate (PFX) file in "Windows signing certificate," and pass the password in an environment variable (write only the variable's name in the field). To sign the Windows version on a Mac, you need osslsigncode (`brew install osslsigncode`). If the certificate is on a token or in the cloud and can't be given as a PFX, write your signing tool's command in "External Windows signing command."
+- **Mac**
+  - Enter the name of your Apple Developer ID certificate in "Mac signing certificate," and it signs the app and goes through Apple's notarization (a procedure in which Apple checks the app).
+  - For notarization, enter the name of the keychain profile you made with `xcrun notarytool store-credentials` in "Notarization keychain profile."
+  - Signing and notarization can only be done on a Mac, and notarization takes a few minutes.
+- **Windows**
+  - Put your code signing certificate (PFX) file in "Windows signing certificate," and pass the password in an environment variable (write only the variable's name in the field).
+  - To sign the Windows version on a Mac, you need osslsigncode (`brew install osslsigncode`).
+  - If the certificate is on a token or in the cloud and can't be given as a PFX, write your signing tool's command in "External Windows signing command."
 
 Don't write passwords or private keys in the project settings.
 

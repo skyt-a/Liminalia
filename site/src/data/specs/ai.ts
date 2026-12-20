@@ -100,7 +100,15 @@ export const AI_CHAPTERS: SpecChapter[] = [
               },
               {
                 key: bi("参照資料と指示", "References and project instructions"),
-                text: bi("「参照資料と指示」の内容は `.liminalia/shared.json` に保存されます。相談では有効な資料と指示を参照します。依頼に共通の指示を添えるには、手元の Studio で「依頼のプロンプト前文にも含める」をオンにします。", "Studio stores shared references and instructions in `.liminalia/shared.json`. Consultations use enabled references and instructions. Enable the local option to include shared instructions in the task prompt."),
+                text: bi("「参照資料と指示」の内容は `.liminalia/shared.json` に保存されます。", "Studio stores shared references and instructions in `.liminalia/shared.json`."),
+                items: [
+                  {
+                    text: bi("相談では有効な資料と指示を参照します。", "Consultations use enabled references and instructions."),
+                  },
+                  {
+                    text: bi("依頼に共通の指示を添えるには、手元の Studio で「依頼のプロンプト前文にも含める」をオンにします。", "Enable the local option to include shared instructions in the task prompt."),
+                  },
+                ],
               },
             ],
           },

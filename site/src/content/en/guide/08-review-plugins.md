@@ -12,10 +12,15 @@ Add comments to lines of the script, and reply to or resolve them. Use this when
 
 ![The Comments screen. Comments listed by file and line, with "Open," "Resolved," "All" and "Name" at the top.](/shots/en/s-comments.webp)
 
-- Click the speech-bubble button above the script or press ⌘⌥M, and a comment field for the cursor line appears in the right panel. Press ⌘Enter to save. You can also write one with "Add comment" in the right-click menu of a line number or selection.
-- If two or more lines are selected, the comment applies to that range.
+- Adding a comment:
+  - Click the speech-bubble button above the script or press ⌘⌥M to open a comment field for the cursor line in the right panel (press ⌘Enter to save).
+  - You can also write one with "Add comment" in the right-click menu of a line number or selection.
+  - If two or more lines are selected, the comment applies to that range.
 - You can rewrite your own comments with "Edit." An edited comment shows "(edited)" next to its time.
-- On the Comments screen, filter by "Open," "Resolved" or "All." Click a comment to go to its line. "Name" at the top right sets the name attached to your comments.
+- Managing comments on the Comments screen:
+  - Filter by "Open," "Resolved" or "All."
+  - Click a comment to go to its line.
+  - "Name" at the top right sets the name attached to your comments.
 - Comments are saved in the project's `reviews/` folder. You can share them through Git, and they aren't included in the exported game.
 
 ## Voices

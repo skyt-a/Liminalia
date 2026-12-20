@@ -473,7 +473,10 @@ a.side-title:active { color: var(--acc); }
 .prose ul > li { margin: 9px 0; padding-left: 2px; }
 .prose ul > li::marker { color: var(--acc); }
 .prose li > p:first-child { margin-top: 0; }
-.prose li > ul, .prose li > ol { margin-top: 8px; }
+.prose li > ul, .prose li > ol { margin-top: 8px; margin-bottom: 4px; }
+.prose li > ul { list-style-type: circle; }
+.prose li > ul > li { margin: 5px 0; }
+.prose li > ul > li::marker { color: var(--sub); }
 .prose .li-key { font-weight: 700; color: var(--ink); }
 /* 番号付きリスト: 番号を丸バッジに入れて本文の左に配置する */
 .doc-body ol { list-style: none; padding-left: 0; }

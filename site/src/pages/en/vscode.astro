@@ -62,8 +62,19 @@ Akari "Good morning. You're up early today."
       <h2 id="notes">Things to keep in mind</h2>
       <ul>
         <li>Commands added by the project's plugins are covered by the syntax check and completion too. In untrusted folders and in projects outside the workspace folders, plugin code doesn't run, and only the built-in and standard commands are checked.</li>
-        <li>Play from Here uses the Studio that has the project open (the Studio app or <code>lim studio</code>). If none is open, choose to open it in the Studio app or click “Start lim studio” to start it in a terminal and wait for it. For lines it can't start from, such as lines inside a macro, it starts at the top of the scene with variables at their initial values and skips ahead to the cursor line.</li>
-        <li>Settings, <code>cast.json</code> and plugins are reloaded automatically when you change them. If they don't reload properly, use “Liminalia: Restart Language Server” in the Command Palette. The reason appears under “Liminalia” in the Output panel.</li>
+        <li>How Play from Here connects.
+          <ul>
+            <li>Uses the Studio that has the project open (the Studio app or <code>lim studio</code>).</li>
+            <li>If none is open, choose to open it in the Studio app or click “Start lim studio” to start it in a terminal and wait for it.</li>
+            <li>For lines it can't start from, such as lines inside a macro, it starts at the top of the scene with variables at their initial values and skips ahead to the cursor line.</li>
+          </ul>
+        </li>
+        <li>Settings, <code>cast.json</code> and plugins are reloaded automatically when you change them.
+          <ul>
+            <li>If they don't reload properly, use “Liminalia: Restart Language Server” in the Command Palette.</li>
+            <li>The reason appears under “Liminalia” in the Output panel.</li>
+          </ul>
+        </li>
         <li>Scene renaming also updates translation keys, locked voice numbers and review comments, the same way renaming a scene in Studio does.</li>
       </ul>
       <p>How the extension works and how to build it are covered in <a href="/en/docs/vscode/">VS Code extension</a> in the technical docs.</p>

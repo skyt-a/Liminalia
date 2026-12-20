@@ -79,11 +79,35 @@ export const RELEASE_CHAPTERS: SpecChapter[] = [
             items: [
               {
                 key: bi("Steam（SteamPipe）と itch.io", "Steam (SteamPipe) and itch.io"),
-                text: bi("`lim publish steam` で SteamPipe を通じたデポへのアップロード（`--dry-run` 対応）、`lim publish itch` で butler を通じたチャンネル公開を行える。Steam 版は実績、既読と解放記録を複数端末間でマージするクラウドセーブ、Rich Presence、Steam Input、DLC に対応する。", "`lim publish steam` uploads builds via SteamPipe and `lim publish itch` pushes to itch.io channels. Steam builds support achievements, smart cloud-save merging of read history and unlocks, Rich Presence, Steam Input, and DLC."),
+                text: bi("CLI からストア向けの公開と Steam 機能連携を行える。", "Publish builds to desktop stores from the CLI and integrate Steam features."),
+                items: [
+                  {
+                    key: bi("公開コマンド", "Publishing commands"),
+                    text: bi("`lim publish steam` で SteamPipe を通じたデポへのアップロード（`--dry-run` 対応）、`lim publish itch` で butler を通じたチャンネル公開を行える。", "`lim publish steam` uploads builds via SteamPipe (with `--dry-run`) and `lim publish itch` pushes to itch.io channels via butler."),
+                  },
+                  {
+                    key: bi("Steam 版の対応機能", "Steam features"),
+                    text: bi("実績、既読と解放記録を複数端末間でマージするクラウドセーブ、Rich Presence、Steam Input、DLC に対応する。", "Supports achievements, smart cloud-save merging of read history and unlocks, Rich Presence, Steam Input, and DLC."),
+                  },
+                ],
               },
               {
                 key: bi("App Store と Google Play", "App Store and Google Play"),
-                text: bi("`lim build ios --archive --upload` で App Store Connect へ提出でき、`lim build android --aab` で署名済み Android App Bundle を出力する。モバイル版の実績は Game Center と Google Play Games へ送信される。", "`lim build ios --archive --upload` submits to App Store Connect and `lim build android --aab` produces signed App Bundles, forwarding achievements to Game Center and Google Play Games."),
+                text: bi("モバイル向けのストア提出と実績送信に対応する。", "Supports mobile store submission and platform achievements."),
+                items: [
+                  {
+                    key: bi("iOS", "iOS"),
+                    text: bi("`lim build ios --archive --upload` で App Store Connect へ提出できる。", "`lim build ios --archive --upload` submits to App Store Connect."),
+                  },
+                  {
+                    key: bi("Android", "Android"),
+                    text: bi("`lim build android --aab` で署名済み Android App Bundle を出力する。", "`lim build android --aab` produces signed Android App Bundles."),
+                  },
+                  {
+                    key: bi("実績", "Achievements"),
+                    text: bi("モバイル版の実績は Game Center と Google Play Games へ送信される。", "Achievements are forwarded to Game Center and Google Play Games."),
+                  },
+                ],
               },
               {
                 key: bi("買い切り課金（アプリ内課金）", "One-time in-app purchases"),
@@ -148,7 +172,17 @@ export const RELEASE_CHAPTERS: SpecChapter[] = [
               },
               {
                 key: bi("セーブデータの再開互換", "Resuming saves across updates"),
-                text: bi("シナリオ途中の台詞修正や行の追加があっても行アンカーとラベル位置から再開位置を追従する。ファイル分割、ラベル名変更、変数名変更を行ったリリースでは、`liminalia.json` の `saves.migrations` に対応を書くことで旧バージョンのセーブデータを新しい位置へ安全に引き継げる。", "Line anchors keep existing saves working across line edits, while `saves.migrations` remaps split files, renamed labels, and renamed variables from earlier releases."),
+                text: bi("作品の更新後も既存のセーブデータから安全に再開できる。", "Existing player saves remain resumable after game updates."),
+                items: [
+                  {
+                    key: bi("台詞修正と行の追加", "Text edits and inserted lines"),
+                    text: bi("シナリオ途中の台詞修正や行の追加があっても、行アンカーとラベル位置から再開位置を追従する。", "Line anchors and label positions keep existing saves resuming at the right line across script edits."),
+                  },
+                  {
+                    key: bi("ファイル分割や名前の変更", "Split files and renames"),
+                    text: bi("ファイル分割、ラベル名変更、変数名変更を行ったリリースでは、`liminalia.json` の `saves.migrations` に対応を書くことで旧バージョンのセーブデータを新しい位置へ安全に引き継げる。", "`saves.migrations` in `liminalia.json` remaps split files, renamed labels, and renamed variables from earlier releases."),
+                  },
+                ],
               },
             ],
           },

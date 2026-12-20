@@ -38,7 +38,13 @@ const LICENSES = T.LICENSES;
       </div>
       <ul>
         <li>Every export includes <code>THIRD_PARTY_LICENSES.txt</code> with the copyright and license notices for the Liminalia runtime and the Vite component. In the browser version it's at the top of the folder (and the zip). Keep it and distribute it with your game.</li>
-        <li>Exporting a desktop version creates Electron's <code>LICENSE</code>, <code>LICENSES.chromium.html</code>, which collects the licenses of Chromium's components, and <code>THIRD_PARTY_LICENSES.txt</code> in the export folder. Distribute all three with your game. They're also included in the zip and dmg for Mac and in the zip and tar.gz for Windows and Linux.</li>
+        <li>Exporting a desktop version creates the following three files in the export folder. Distribute all three with your game (they're also included in the zip and dmg for Mac and in the zip and tar.gz for Windows and Linux).
+          <ul>
+            <li>Electron's <code>LICENSE</code></li>
+            <li><code>LICENSES.chromium.html</code>, which collects the licenses of Chromium's components</li>
+            <li><code>THIRD_PARTY_LICENSES.txt</code></li>
+          </ul>
+        </li>
         <li>The Android and iOS versions contain no external libraries besides the Vite loading code (<code>THIRD_PARTY_LICENSES.txt</code> is inside the app too) and OS components. If you add your own libraries (AAR) for Google Play billing or Google Play Games achievements, follow those libraries' terms.</li>
         <li>Liminalia never adds fonts to exported games. Fonts you put in your project are subject to their own licenses.</li>
       </ul>

@@ -26,7 +26,9 @@ Once you choose it, the current project is exported and compared with the previo
 
 A patch can contain the game's content, such as the scenario, characters, translations and assets. In cases like the following, a patch can't fix things.
 
-- When the game itself differs from the previous export, such as after you change the game settings or the project settings, or update Liminalia. Making the patch stops and shows the reason. Distribute the whole game again, or click "Make a patch…" again to make a patch with only the content, leaving out the differences in the game itself.
+- When the game itself differs from the previous export, such as after you change the game settings or the project settings, or update Liminalia.
+  - Making the patch stops and shows the reason.
+  - Distribute the whole game again, or click "Make a patch…" again to make a patch with only the content, leaving out the differences in the game itself.
 - When you delete files. A patch can't delete files, so the files that were in the previous export stay.
 
 If the previous export was encrypted, the patch is encrypted the same way. You can make a patch even if you raised the version in the project settings.

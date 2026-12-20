@@ -12,7 +12,13 @@ import MigratePage from "../../../components/MigratePage.astro";
   <ul>
     <li>The name in <code>define e = Character("Name")</code> is added to <code>cast.json</code> as a speaker.</li>
     <li>People shown with <code>show</code> are added to <code>cast.json</code> as characters.</li>
-    <li>The images and sounds the script uses are copied from <code>game/images</code>, <code>game/audio</code> and so on to the project's <code>assets</code> (backgrounds to <code>backgrounds</code>, sprites to <code>characters</code>, music to <code>bgm</code> and sound effects to <code>se</code>). The report lists each Ren'Py name and where it was copied. To skip copying, add <code>--no-assets</code>.</li>
+    <li>The images and sounds the script uses are copied from <code>game/images</code>, <code>game/audio</code> and so on to the project's <code>assets</code>.
+      <ul>
+        <li>Destination folders: backgrounds to <code>backgrounds</code>, sprites to <code>characters</code>, music to <code>bgm</code>, sound effects to <code>se</code></li>
+        <li>The report lists each Ren'Py name and where it was copied.</li>
+        <li>To skip copying, add <code>--no-assets</code>.</li>
+      </ul>
+    </li>
     <li>Translations in <code>translate</code> blocks under <code>game/tl/</code> become translation files such as <code>lang/en.json</code>, and the language is added to <code>languages</code> in <code>liminalia.json</code>.</li>
     <li>The results are written to <code>renpy-import-report.md</code> (in Japanese).</li>
   </ul>

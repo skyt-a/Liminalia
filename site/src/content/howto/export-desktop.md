@@ -54,8 +54,14 @@ Windows 版は Mac からも書き出せます。Mac 版は Mac でのみ書き�
 
 ![署名と公証の設定項目](/shots/h-export-desktop-signing.webp)
 
-- **Mac**: Apple の Developer ID 証明書名を「Mac の署名に使う証明書」に入力すると、署名と Apple の公証まで実行します。公証には、`xcrun notarytool store-credentials` で作成したキーチェーンプロファイル名を「公証のキーチェーンプロファイル」に入力します。署名と公証は Mac でのみ実行でき、公証には数分かかります。
-- **Windows**: コード署名証明書（PFX）のファイルを「Windows の署名に使う証明書」に指定し、パスワードは環境変数で渡します（フィールドには環境変数名だけを書きます）。Mac から Windows 版に署名するには `osslsigncode`（`brew install osslsigncode`）が必要です。証明書がハードウェアトークンやクラウド上にあり PFX で渡せない場合は、「Windows の外部の署名コマンド」に署名ツールのコマンドを指定します。
+- **Mac**
+  - Apple の Developer ID 証明書名を「Mac の署名に使う証明書」に入力すると、署名と Apple の公証まで実行します。
+  - 公証には、`xcrun notarytool store-credentials` で作成したキーチェーンプロファイル名を「公証のキーチェーンプロファイル」に入力します。
+  - 署名と公証は Mac でのみ実行でき、公証には数分かかります。
+- **Windows**
+  - コード署名証明書（PFX）のファイルを「Windows の署名に使う証明書」に指定し、パスワードは環境変数で渡します（フィールドには環境変数名だけを書きます）。
+  - Mac から Windows 版に署名するには `osslsigncode`（`brew install osslsigncode`）が必要です。
+  - 証明書がハードウェアトークンやクラウド上にあり PFX で渡せない場合は、「Windows の外部の署名コマンド」に署名ツールのコマンドを指定します。
 
 パスワードや秘密鍵は、プロジェクト設定に直接書かないでください。
 

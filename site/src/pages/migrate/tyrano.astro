@@ -15,8 +15,20 @@ import MigratePage from "../../components/MigratePage.astro";
   <pre><code>{`lim new my-game --from-tyrano ../my_tyrano_project`}</code></pre>
   <ul>
     <li>タイトルと画面サイズは、TyranoScript プロジェクトの <code>data/system/Config.tjs</code> から読み込みます。</li>
-    <li><code>first.ks</code> と <code>title_screen.ks</code> はインポートしません。起動とタイトル画面は Liminalia のものを使い、「はじめから」はタイトル画面の <code>*start</code> のジャンプ先（無ければ <code>first.ks</code> のジャンプ先）になります。<code>title_screen.ks</code> への <code>[jump]</code> は <code>@title-screen</code> になります。</li>
-    <li>素材は <code>data</code> の各フォルダからプロジェクトの <code>assets</code> 内の対応フォルダへコピーします（<code>bgimage</code> → <code>backgrounds</code>、<code>fgimage</code> → <code>characters</code>、<code>image</code> → <code>images</code>、<code>sound</code> → <code>se</code>、および <code>bgm</code>・<code>voice</code>・<code>video</code>・<code>others</code>。TyranoScript プラグインの <code>others/plugin</code> はコピーしません）。</li>
+    <li><code>first.ks</code> と <code>title_screen.ks</code> はインポートしません。
+      <ul>
+        <li>起動とタイトル画面は Liminalia のものを使います。</li>
+        <li>「はじめから」はタイトル画面の <code>*start</code> のジャンプ先（無ければ <code>first.ks</code> のジャンプ先）になります。</li>
+        <li><code>title_screen.ks</code> への <code>[jump]</code> は <code>@title-screen</code> になります。</li>
+      </ul>
+    </li>
+    <li>素材は <code>data</code> の各フォルダからプロジェクトの <code>assets</code> 内の対応フォルダへコピーします。
+      <ul>
+        <li>対応フォルダ：<code>bgimage</code> → <code>backgrounds</code>、<code>fgimage</code> → <code>characters</code>、<code>image</code> → <code>images</code>、<code>sound</code> → <code>se</code></li>
+        <li>同名のフォルダ：<code>bgm</code>、<code>voice</code>、<code>video</code>、<code>others</code></li>
+        <li>TyranoScript プラグインの <code>others/plugin</code> はコピーしません。</li>
+      </ul>
+    </li>
     <li>これは一度限りのインポートです。以降は生成された <code>.lim</code> を直接編集します。</li>
   </ul>
 
@@ -27,7 +39,12 @@ import MigratePage from "../../components/MigratePage.astro";
     <li>インポート元のフォルダを指定します。Studio では左上のプロジェクト名をクリックし、「詳細設定」→「インポート元（TyranoScript のプロジェクト）」で指定します。<code>liminalia.json</code> を直接編集する場合は、次のように記述します。
       <pre><code>{`"import": { "tyrano": { "source": "../my_tyrano_project" } }`}</code></pre>
     </li>
-    <li>Studio ではシナリオ上部にある「再インポート」をクリックします（素材はコピーしません）。コマンドラインではプロジェクトフォルダで <code>lim import</code> を実行します。<code>--assets</code> を付けると素材もコピーしますが、<code>assets</code> にある既存の素材は上書きしません。</li>
+    <li>再インポートを実行します。
+      <ul>
+        <li><strong class="li-key">Studio：</strong>シナリオ上部にある「再インポート」をクリックします（素材はコピーしません）。</li>
+        <li><strong class="li-key">コマンドライン：</strong>プロジェクトフォルダで <code>lim import</code> を実行します。<code>--assets</code> を付けると素材もコピーしますが、<code>assets</code> にある既存の素材は上書きしません。</li>
+      </ul>
+    </li>
   </ol>
   <p>変換結果はプロジェクト直下の <code>import-report.md</code> に出力されます。冒頭の「本文の一致」が、元の <code>.ks</code> と同じ本文になったファイルの数です。</p>
   <pre><code>{`# 取り込みの報告（3 ファイル）

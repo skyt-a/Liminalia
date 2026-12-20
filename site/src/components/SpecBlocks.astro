@@ -23,6 +23,16 @@ const calloutTitle = (tone: "note" | "tip" | "warning") =>
           <li>
             {it.key && <strong class="li-key" set:html={`${renderInlineHtml(it.key[lang], lang)}${en ? ": " : "："}`} />}
             <Fragment set:html={renderInlineHtml(it.text[lang], lang)} />
+            {it.items && it.items.length > 0 && (
+              <ul>
+                {it.items.map((sub) => (
+                  <li>
+                    {sub.key && <strong class="li-key" set:html={`${renderInlineHtml(sub.key[lang], lang)}${en ? ": " : "："}`} />}
+                    <Fragment set:html={renderInlineHtml(sub.text[lang], lang)} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </Tag>

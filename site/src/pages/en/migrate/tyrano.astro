@@ -16,8 +16,20 @@ import MigratePage from "../../../components/MigratePage.astro";
   <pre><code>{`lim new my-game --from-tyrano ../my_tyrano_project`}</code></pre>
   <ul>
     <li>The title and screen size are read from <code>data/system/Config.tjs</code> in the TyranoScript project.</li>
-    <li><code>first.ks</code> and <code>title_screen.ks</code> aren't imported. Liminalia's own startup and title screen are used, and New Game starts where <code>*start</code> on the title screen jumps to (or where <code>first.ks</code> jumps to). A <code>[jump]</code> to <code>title_screen.ks</code> becomes <code>@title-screen</code>.</li>
-    <li>Assets are copied from <code>data</code> into the corresponding folders in the project's <code>assets</code> (<code>bgimage</code> → <code>backgrounds</code>, <code>fgimage</code> → <code>characters</code>, <code>image</code> → <code>images</code>, <code>sound</code> → <code>se</code>, along with <code>bgm</code>, <code>voice</code>, <code>video</code> and <code>others</code>; TyranoScript plugins in <code>others/plugin</code> aren't copied).</li>
+    <li><code>first.ks</code> and <code>title_screen.ks</code> aren't imported.
+      <ul>
+        <li>Liminalia's own startup and title screen are used.</li>
+        <li>New Game starts where <code>*start</code> on the title screen jumps to (or where <code>first.ks</code> jumps to).</li>
+        <li>A <code>[jump]</code> to <code>title_screen.ks</code> becomes <code>@title-screen</code>.</li>
+      </ul>
+    </li>
+    <li>Assets are copied from <code>data</code> into the corresponding folders in the project's <code>assets</code>.
+      <ul>
+        <li>Renamed folders: <code>bgimage</code> → <code>backgrounds</code>, <code>fgimage</code> → <code>characters</code>, <code>image</code> → <code>images</code>, <code>sound</code> → <code>se</code></li>
+        <li>Same-name folders: <code>bgm</code>, <code>voice</code>, <code>video</code>, <code>others</code></li>
+        <li>TyranoScript plugins in <code>others/plugin</code> aren't copied.</li>
+      </ul>
+    </li>
     <li>It's a one-time import. After importing, you keep editing the <code>.lim</code> files.</li>
   </ul>
 
@@ -28,7 +40,12 @@ import MigratePage from "../../../components/MigratePage.astro";
     <li>In the project's <code>liminalia.json</code>, write the folder of the TyranoScript project to import from. In Studio, this is the Import source (TyranoScript project) field under Advanced settings on the Project screen, which opens when you click the project name at the top left.
       <pre><code>{`"import": { "tyrano": { "source": "../my_tyrano_project" } }`}</code></pre>
     </li>
-    <li>In Studio, press Import again above the scenario to reimport without copying assets. Or run <code>lim import</code> in the project folder. Add <code>--assets</code> to copy assets into matching folders under <code>assets</code> without overwriting existing files.</li>
+    <li>Run the reimport.
+      <ul>
+        <li><strong class="li-key">Studio: </strong>Press Import again above the scenario to reimport without copying assets.</li>
+        <li><strong class="li-key">Command line: </strong>Run <code>lim import</code> in the project folder. Add <code>--assets</code> to copy assets into matching folders under <code>assets</code> without overwriting existing files.</li>
+      </ul>
+    </li>
   </ol>
   <p>The results are written to <code>import-report.md</code> in the project (in Japanese). The “本文の一致” (text match) line at the top is the number of files whose text came out the same as the original <code>.ks</code>.</p>
   <pre lang="ja"><code>{`# 取り込みの報告（3 ファイル）

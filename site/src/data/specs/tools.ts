@@ -240,7 +240,17 @@ export const TOOLS_CHAPTERS: SpecChapter[] = [
               },
               {
                 key: bi("同じ Wi-Fi のスマートフォンから接続", "Connect from a phone on the same Wi-Fi"),
-                text: bi("デスクトップ版 Studio の上部メニューから QR コードを表示し、同じ LAN 上のスマートフォンやタブレットから接続して、実機画面でのプレビュー確認、シナリオの閲覧と編集、AI の承認やテストプレイ操作を行える。外出先からの接続には公式プラグイン `remote-connect`（Cloudflare Access 経由）を利用できる。AI の承認と反映には LAN 接続と同じ制限が適用される。", "Scan the QR code in desktop Studio to connect a phone or tablet on the same Wi-Fi for on-device previewing, script editing, and AI review or test play. Remote access is available via the official `remote-connect` plugin over Cloudflare Access, with the same AI approval and adoption limits as LAN sessions."),
+                text: bi("デスクトップ版 Studio の上部メニューから QR コードを表示し、同じ LAN 上のスマートフォンやタブレットから接続できます。", "Scan the QR code in desktop Studio to connect a phone or tablet on the same Wi-Fi."),
+                items: [
+                  {
+                    key: bi("できること", "What you can do"),
+                    text: bi("実機画面でのプレビュー確認、シナリオの閲覧と編集、AI の承認やテストプレイ操作を行える。", "On-device previewing, script viewing and editing, AI approvals, and test play."),
+                  },
+                  {
+                    key: bi("外出先からの接続", "Remote access"),
+                    text: bi("公式プラグイン `remote-connect`（Cloudflare Access 経由）を利用できる。AI の承認と反映には LAN 接続と同じ制限が適用される。", "Available via the official `remote-connect` plugin over Cloudflare Access, with the same AI approval and adoption limits as LAN sessions."),
+                  },
+                ],
               },
             ],
           },
