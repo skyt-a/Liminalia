@@ -242,6 +242,60 @@ describe("ゲーム中の見た目の項目を CSS 変数に写す", () => {
     expect(classes.has("lm-choice-brackets")).toBe(true);
     expect(classes.has("lm-choice-hide-message")).toBe(true);
   });
+
+  it("メッセージ枠に座標・サイズを指定しても、下地（backdrop）用のステージ端距離を px で設定し、解除時に消す", () => {
+    vi.stubGlobal("document", { getElementById: () => null });
+    const stage = fakeElement();
+    const message = fakeElement();
+    const name = fakeElement();
+    const asset = (kind: string, path: string) => `/assets/${kind}/${path}`;
+    const apply = (ui: UiConfig | undefined, screen?: { width: number; height: number }) =>
+      applyUiStyle(
+        {
+          stage: stage as unknown as HTMLElement,
+          message: message as unknown as HTMLElement,
+          name: name as unknown as HTMLElement,
+          asset,
+          ...(screen ? { screen } : {}),
+        },
+        ui,
+      );
+
+    apply({ message: { x: 0, y: 450, width: 1280, height: 270, backdrop: "linear-gradient(transparent, #000)", backdropHeight: 300 } });
+    expect(Object.fromEntries(message.vars)).toMatchObject({
+      "--message-right": "auto",
+      "--message-bottom": "auto",
+      "--message-backdrop-left": "0px",
+      "--message-backdrop-right": "0px",
+      "--message-backdrop-bottom": "0px",
+    });
+
+    apply({ message: { x: 80, y: 500, width: 1120, height: 180, backdrop: "linear-gradient(transparent, #000)" } });
+    expect(Object.fromEntries(message.vars)).toMatchObject({
+      "--message-right": "auto",
+      "--message-bottom": "auto",
+      "--message-backdrop-left": "80px",
+      "--message-backdrop-right": "80px",
+      "--message-backdrop-bottom": "40px",
+    });
+
+    apply(
+      { message: { x: 24, y: 960, width: 672, height: 256, backdrop: "linear-gradient(transparent, #000)" } },
+      { width: 720, height: 1280 },
+    );
+    expect(Object.fromEntries(message.vars)).toMatchObject({
+      "--message-right": "auto",
+      "--message-bottom": "auto",
+      "--message-backdrop-left": "24px",
+      "--message-backdrop-right": "24px",
+      "--message-backdrop-bottom": "64px",
+    });
+
+    apply({ message: { backdrop: "linear-gradient(transparent, #000)" } });
+    expect(message.vars.has("--message-backdrop-left")).toBe(false);
+    expect(message.vars.has("--message-backdrop-right")).toBe(false);
+    expect(message.vars.has("--message-backdrop-bottom")).toBe(false);
+  });
 });
 
 describe("結末の画面（ui.ending）と、本文の上の枠と知らせを CSS 変数に写す", () => {

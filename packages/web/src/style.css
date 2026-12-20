@@ -268,10 +268,10 @@ html.lm-cast-overlay .stage > .layer:first-child { visibility: hidden; }
 .message.has-backdrop:not(.nvl, .balloon)::before {
   content: "";
   position: absolute;
-  left: calc(-1 * var(--message-left, 60px));
-  right: calc(-1 * var(--message-right, 60px));
-  bottom: calc(-1 * var(--message-bottom, 38px));
-  height: var(--message-backdrop-height, calc(100% + var(--message-bottom, 38px) + 56px));
+  left: calc(-1 * var(--message-backdrop-left, var(--message-left, 60px)));
+  right: calc(-1 * var(--message-backdrop-right, var(--message-right, 60px)));
+  bottom: calc(-1 * var(--message-backdrop-bottom, var(--message-bottom, 38px)));
+  height: var(--message-backdrop-height, calc(100% + var(--message-backdrop-bottom, var(--message-bottom, 38px)) + 56px));
   z-index: -1;
   background: var(--message-backdrop);
   opacity: var(--window-opacity, 1);

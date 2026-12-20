@@ -53,10 +53,10 @@
 }
 
 .stage.lm-portrait .message.has-backdrop:not(.nvl, .balloon, .vertical)::before {
-  left: calc(-1 * var(--message-left, 24px));
-  right: calc(-1 * var(--message-right, 24px));
-  bottom: calc(-1 * var(--message-bottom, 64px));
-  height: var(--message-backdrop-height, calc(100% + var(--message-bottom, 64px) + 72px));
+  left: calc(-1 * var(--message-backdrop-left, var(--message-left, 24px)));
+  right: calc(-1 * var(--message-backdrop-right, var(--message-right, 24px)));
+  bottom: calc(-1 * var(--message-backdrop-bottom, var(--message-bottom, 64px)));
+  height: var(--message-backdrop-height, calc(100% + var(--message-backdrop-bottom, var(--message-bottom, 64px)) + 72px));
 }
 
 .stage.lm-portrait .message.vertical:not(.balloon):not(.nvl) {

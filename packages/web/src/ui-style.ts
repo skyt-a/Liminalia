@@ -259,7 +259,7 @@ const absolute = (u: string) => (typeof document === "undefined" || !document.ba
 export const cssUrl = (u: string) => `url("${absolute(u).replace(/"/g, '\\"')}")`;
 
 /** メッセージ枠の座標・サイズ用 CSS 変数（ui.message の x / y / width / height / scroll に対応）。 */
-const MESSAGE_BOX_VARS = ["--message-left", "--message-top", "--message-right", "--message-bottom", "--message-width", "--message-height", "--message-min-height"];
+const MESSAGE_BOX_VARS = ["--message-left", "--message-top", "--message-right", "--message-bottom", "--message-backdrop-left", "--message-backdrop-right", "--message-backdrop-bottom", "--message-width", "--message-height", "--message-min-height"];
 
 /** 縦書きメッセージ枠のデフォルト幅（style.css の .message.vertical と同値）。 */
 const VERTICAL_WIDTH = 420;
@@ -367,10 +367,15 @@ export function applyUiStyle(t: UiTargets, ui: UiConfig | undefined): void {
     // 既定配置: 横書きは画面下部に横長、縦書きは画面右側に縦長（style.css の .message / .message.vertical と同じ）
     const width = m.width ?? (m.vertical ? VERTICAL_WIDTH : stageW - side * 2);
     const height = m.height ?? (m.vertical ? stageH - below - 28 : tall ? PORTRAIT_MESSAGE_HEIGHT : 150);
-    box.setProperty("--message-left", `${m.x ?? (m.vertical ? stageW - side - width : Math.round((stageW - width) / 2))}px`);
-    box.setProperty("--message-top", `${m.y ?? (m.vertical ? 28 : stageH - below - height)}px`);
+    const left = m.x ?? (m.vertical ? stageW - side - width : Math.round((stageW - width) / 2));
+    const top = m.y ?? (m.vertical ? 28 : stageH - below - height);
+    box.setProperty("--message-left", `${left}px`);
+    box.setProperty("--message-top", `${top}px`);
     box.setProperty("--message-right", "auto");
     box.setProperty("--message-bottom", "auto");
+    box.setProperty("--message-backdrop-left", `${left}px`);
+    box.setProperty("--message-backdrop-right", `${stageW - left - width}px`);
+    box.setProperty("--message-backdrop-bottom", `${stageH - top - height}px`);
     box.setProperty("--message-width", `${width}px`);
     box.setProperty("--message-height", `${height}px`);
     box.setProperty("--message-min-height", "0px");

@@ -136,4 +136,45 @@ describe.skipIf(!e2e)("テーマ（ブラウザ）", { timeout: 180_000 }, () =>
       await b.close();
     }
   });
+
+  it("座標・サイズ指定のあるメッセージ枠でも下地グラデーション（backdrop）をステージ全幅に描く", async () => {
+    const gradient = "linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.9))";
+    const full = await start({
+      message: { x: 0, y: 450, width: 1280, height: 270, background: "transparent", borderColor: "none", backdrop: gradient, backdropHeight: 300 },
+    });
+    const inset = await start({
+      message: { x: 80, y: 500, width: 1120, height: 180, background: "transparent", borderColor: "none", backdrop: gradient },
+    });
+    const readBackdrop = (page: Page) =>
+      page.evaluate(() => {
+        const before = getComputedStyle(document.querySelector(".message")!, "::before");
+        return {
+          width: before.width,
+          height: before.height,
+          left: before.left,
+          right: before.right,
+          bottom: before.bottom,
+        };
+      });
+    for (const { name, browser } of list) {
+      const a = await openPlayer(browser, full.url, "a");
+      expect(await readBackdrop(a), `${name} full`).toEqual({
+        width: "1280px",
+        height: "300px",
+        left: "0px",
+        right: "0px",
+        bottom: "0px",
+      });
+      await a.close();
+      const b = await openPlayer(browser, inset.url, "a");
+      expect(await readBackdrop(b), `${name} inset`).toEqual({
+        width: "1280px",
+        height: "276px",
+        left: "-80px",
+        right: "-80px",
+        bottom: "-40px",
+      });
+      await b.close();
+    }
+  });
 });
