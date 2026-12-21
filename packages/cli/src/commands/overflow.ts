@@ -569,6 +569,8 @@ export const PROBE_LAYOUT_SOURCE = `(() => {
 })()`;
 
 export interface OverflowReport {
+  scope: { start: "scene-defaults"; followsChoices: false; pageLimit: number | null; filter: string | null };
+  stoppedAtChoices: { language: string; scene: string; at: PageLayoutSnapshot["at"] }[];
   ok: boolean;
   languages: string[];
   scenes: number;
@@ -617,6 +619,7 @@ export async function runOverflow(dirArg: string, o: OverflowOptions = {}): Prom
   const issues: OverflowIssue[] = [];
   const issueKeys = new Set<string>();
   const failed: { language: string; scene: string; error: string }[] = [];
+  const stoppedAtChoices: OverflowReport["stoppedAtChoices"] = [];
   let checkedPages = 0;
 
   try {
@@ -691,6 +694,7 @@ export async function runOverflow(dirArg: string, o: OverflowOptions = {}): Prom
                 issues.push(issue);
               }
             }
+            if (snap.choosing) stoppedAtChoices.push({ language, scene: scene.id, at: snap.at });
             if (snap.choosing || snap.ended || snap.mode === "title") break;
           }
         } catch (e) {
@@ -707,6 +711,8 @@ export async function runOverflow(dirArg: string, o: OverflowOptions = {}): Prom
   const ok = issues.length === 0 && failed.length === 0;
   if (o.json) {
     const report: OverflowReport = {
+      scope: { start: "scene-defaults", followsChoices: false, pageLimit: o.pages ?? null, filter: o.only ?? null },
+      stoppedAtChoices,
       ok,
       languages,
       scenes: scenes.length,
@@ -718,6 +724,13 @@ export async function runOverflow(dirArg: string, o: OverflowOptions = {}): Prom
     return ok;
   }
 
+  console.log(en
+    ? "Each scene starts with default variables. Other branches and pages after a choice may be unchecked."
+    : "各シーンを初期値で検査しました。別の条件分岐や選択肢の先には未検査のページがあり得ます。");
+  for (const { language, scene, at } of stoppedAtChoices) {
+    const where = at ? `${at.file}.lim:${at.line}` : scene;
+    console.log(en ? `[${language}] ${where} Stopped at choice` : `[${language}] ${where} 選択肢で検査終了`);
+  }
   if (o.github) {
     for (const issue of issues) {
       const file = issue.file ? relative(process.cwd(), join(project.paths.scenario, `${issue.file}.lim`)) : "liminalia.json";
@@ -753,8 +766,8 @@ export async function runOverflow(dirArg: string, o: OverflowOptions = {}): Prom
   } else if (failed.length === 0) {
     console.log(
       en
-        ? `No text overflow or ruby overlap found (${countEn(languages.length, "language")}, ${countEn(scenes.length, "scene")}, ${countEn(checkedPages, "page")})`
-        : `はみ出しやルビの重なりはありません（${languages.length} 言語、${scenes.length} シーン、${checkedPages} ページ）`,
+        ? `No text overflow or ruby overlap found on checked pages (${countEn(languages.length, "language")}, ${countEn(scenes.length, "scene")}, ${countEn(checkedPages, "page")})`
+        : `検査したページには、はみ出しやルビの重なりはありません（${languages.length} 言語、${scenes.length} シーン、${checkedPages} ページ）`,
     );
   }
   return ok;

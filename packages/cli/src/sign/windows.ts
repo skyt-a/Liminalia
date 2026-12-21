@@ -95,11 +95,68 @@ export function findSignTool(name: "signtool" | "osslsigncode", env: Env = proce
   return candidates.find((p) => existsSync(p)) ?? null;
 }
 
-/**
- * 署名実行用のコマンドと引数配列を組み立てる。`passwordFile` は `osslsigncode -readpass` 用、`password` は `signtool /p` 用。
- * `name` と `url` は署名に埋め込むアプリ説明情報（エクスプローラーの「デジタル署名」タブや UAC ダイアログに表示される）。
- */
-export function signCommand(s: WindowsSigner, file: string, o: { name: string; url?: string; passwordFile?: string; password?: string; out?: string }): { cmd: string; args: string[] } {
+// パスワードは標準入力のみ。引数やパスを PowerShell のソースに展開しない。
+// SignTool は別プロセスなので EphemeralKeySet のハンドルを共有できない。
+// PFX 内の証明書だけを専用ストアに入れ、鍵の削除は証明書プロバイダーに委ねる。
+const SIGN_PFX = String.raw`
+$ErrorActionPreference = 'Stop'
+$request = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())) | ConvertFrom-Json
+# Use the current-user flag for this process's temporary store.
+Add-Type -Namespace Liminalia -Name Stores -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("crypt32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling=true)]
+public static extern bool CertUnregisterSystemStore(string name, uint flags);
+'@
+$name = 'Liminalia-' + [Guid]::NewGuid().ToString('N')
+$store = [Security.Cryptography.X509Certificates.X509Store]::new($name, 'CurrentUser')
+$certs = [Security.Cryptography.X509Certificates.X509Certificate2Collection]::new()
+$opened = $false
+try {
+  $store.Open('ReadWrite')
+  $opened = $true
+  $bytes = [IO.File]::ReadAllBytes([string]$request.pfx)
+  if ([Security.Cryptography.X509Certificates.X509Certificate2]::GetCertContentType($bytes) -ne 'Pfx') { throw 'Expected PFX' }
+  $certs.Import($bytes, [string]$request.password, [Security.Cryptography.X509Certificates.X509KeyStorageFlags]::UserKeySet)
+  $keys = @($certs | Where-Object { $_.HasPrivateKey })
+  if ($keys.Count -ne 1) { throw 'Expected one private key' }
+  $leaf = $keys[0]
+  foreach ($ext in $leaf.Extensions) {
+    if ($ext.Oid.Value -eq '2.5.29.19' -and $ext.CertificateAuthority) { throw 'Expected a leaf certificate' }
+  }
+  $store.AddRange($certs)
+  $options = [string[]]$request.args
+  & $request.tool sign /s $name /sha1 $leaf.Thumbprint @options
+  if ($LASTEXITCODE -ne 0) { throw 'SignTool failed' }
+} finally {
+  try {
+    if ($opened) {
+      try {
+        # Remove-Item -DeleteKey handles CNG and CAPI. Only address this invocation's store.
+        $cleanupFailed = $false
+        foreach ($cert in $certs) {
+          if (!$cert.HasPrivateKey) { continue }
+          try {
+            $path = 'Cert:\CurrentUser\' + $name + '\' + $cert.Thumbprint
+            if (!(Test-Path -LiteralPath $path)) { $store.Add($cert) }
+            Remove-Item -LiteralPath $path -DeleteKey -Confirm:$false -ErrorAction Stop
+          } catch {
+            $cleanupFailed = $true
+          }
+        }
+        if ($cleanupFailed) { throw 'Private key cleanup failed' }
+      } finally {
+        $store.Close()
+        if (![Liminalia.Stores]::CertUnregisterSystemStore($name, 0x10000)) { throw 'Store cleanup failed' }
+      }
+    }
+  } finally {
+    foreach ($cert in $certs) { $cert.Dispose() }
+    $store.Dispose()
+  }
+}
+`;
+
+/** SignTool 用のオプションに証明書の選択は含めない。署名時に専用ストアと拇印で選択する。 */
+export function signCommand(s: WindowsSigner, file: string, o: { name: string; url?: string; passwordFile?: string; out?: string }): { cmd: string; args: string[] } {
   switch (s.kind) {
     case "command": {
       const [cmd, ...args] = s.command.map((a) => a.replaceAll("{file}", file));
@@ -108,7 +165,7 @@ export function signCommand(s: WindowsSigner, file: string, o: { name: string; u
     case "signtool":
       return {
         cmd: s.tool,
-        args: ["sign", "/f", s.pfx, ...(o.password !== undefined ? ["/p", o.password] : []), "/fd", "SHA256", "/tr", s.timestamp, "/td", "SHA256", "/d", o.name, ...(o.url ? ["/du", o.url] : []), file],
+        args: ["/fd", "SHA256", "/tr", s.timestamp, "/td", "SHA256", "/d", o.name, ...(o.url ? ["/du", o.url] : []), file],
       };
     case "osslsigncode":
       return {
@@ -127,10 +184,14 @@ export function signWindowsFile(s: WindowsSigner, file: string, o: { name: strin
     return;
   }
   const password = env[s.passwordEnv] ?? "";
+  const childEnv = Object.fromEntries(Object.entries(env).filter(([k]) => k.toUpperCase() !== s.passwordEnv.toUpperCase()));
   if (s.kind === "signtool") {
-    const c = signCommand(s, file, { ...o, password });
+    const c = signCommand(s, file, o);
+    const input = Buffer.from(JSON.stringify({ tool: c.cmd, args: c.args, pfx: s.pfx, password })).toString("base64");
+    const shell = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
     try {
-      execFileSync(c.cmd, c.args, { stdio: ["ignore", "pipe", "pipe"] });
+      execFileSync(shell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(SIGN_PFX, "utf16le").toString("base64")],
+        { input, env: childEnv, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     } catch (error) {
       const status = (error as { status?: number | null }).status;
       throw new Error(`SignTool failed${typeof status === "number" ? ` (exit ${status})` : ""}`);
@@ -147,7 +208,7 @@ export function signWindowsFile(s: WindowsSigner, file: string, o: { name: strin
     const out = `${file}.signed`;
     const c = signCommand(s, file, { ...o, passwordFile, out });
     try {
-      execFileSync(c.cmd, c.args, { stdio: ["ignore", "pipe", "pipe"] });
+      execFileSync(c.cmd, c.args, { env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
       renameSync(out, file);
     } finally {
       rmSync(out, { force: true });

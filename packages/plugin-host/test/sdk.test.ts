@@ -204,3 +204,9 @@ describe("プラグインの口の版", () => {
     expect(engineMismatches({ engines: { liminalia: "<2" } }, 1)).toEqual([]);
   });
 });
+
+it("本文中でもデータ参照とプラグイン独自の検査を同じ行で行う", () => {
+  const issues = checkAll("出発。{@go kitchen}\n次へ。{@go room who=ユイ spot=park after=1s}");
+  expect(issues).toContainEqual(expect.objectContaining({ code: "unknown-data-key", line: 1 }));
+  expect(issues).toContainEqual(expect.objectContaining({ code: "demo-both", line: 2 }));
+});

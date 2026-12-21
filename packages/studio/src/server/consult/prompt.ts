@@ -3,7 +3,6 @@ import { join, relative, resolve, sep } from "node:path";
 import type { ConsultActionId } from "@liminalia/editor/agent-types";
 import { visibleReference } from "../reference-info.ts";
 import { cleanReference } from "../../model/ai-references.ts";
-import { computeStageSnapshot, formatStageSnapshot } from "./stage-context.ts";
 
 /**
  * AI 相談用のプロンプト構築ロジック。相談エージェントは空ディレクトリで起動されプロジェクトファイルを直接読めないため（`@liminalia/agents` の startConsult）、
@@ -13,6 +12,7 @@ import { computeStageSnapshot, formatStageSnapshot } from "./stage-context.ts";
 
 /** コンテキスト構築への入力データ（シナリオ等の読み込みは呼び出し側で行い、参照資料ファイルのみここで読み取る）。 */
 export interface ContextInput {
+  stageBefore?: string;
   /** プロジェクトルートパス（参照資料の読み取りがプロジェクト外へ出ないよう境界検証にも使用）。 */
   root: string;
   /** シナリオディレクトリの絶対パス（対象ファイルの相対パス表示に使用）。 */
@@ -250,7 +250,7 @@ export function buildContext(input: ContextInput): Context {
     add("対象", [`シナリオ: ${scenarioPath}`, `選んだ行: ${from}-${to}`].join("\n"), 600);
     add("選んだ行（最優先）", selected, consistency ? 2000 : 5000);
     if (input.action === "expandMemo" || input.action === "direction" || input.action === "command") {
-      const stage = formatStageSnapshot(computeStageSnapshot(lines, from - 1));
+      const stage = input.stageBefore;
       if (stage) add("この行の直前のプレビュー状態", stage, 1600);
     }
   }

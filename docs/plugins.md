@@ -268,6 +268,7 @@ const stamp: CommandDefinition = {
 `CommandDefinition.interaction` は、選択肢で進む独自画面の定義。状態を `snapshot.plugins[id]` に保存し、ロードすると操作済みの箇所から再開する。プレビューと全ルートテストは、プレイヤーと同じ選択肢を使う。
 
 - `id` は作品内で一意にする。`version`、`schema`、`initialState`、`entry`、`screens` を指定する。状態スキーマには JSON Schema の `null`、`boolean`、`number`、`integer`、`string`（`enum` 可）、`array`、`object` を使える。`object` には `properties` と `additionalProperties: false` を指定する。
+- `version` を上げる場合は、例えば `migrations: [{ from: 1, state: "{ blue: state.blue, red: false }", screens: { old: "inspect" } }]` で旧版から現行版への変換を指定する。対応する旧版ごとに直接変換を定義する。式で参照できるのは旧保存値 `state` のみで、関数は使えない。画面名は指定したものだけ変更し、閉じた画面は閉じたままにする。未定義の版や変換後の画面・値が不正な場合はロードを拒否する。更新前に `lim test --record-saves` で保存し、更新後に `lim test --check-saves` で確認する。
 - 選択肢の `when`、`state`、`gamePatches` は式。今の状態は `state`、コマンドのパラメータは `args`、ゲーム変数は `game` から読む。関数呼び出しは使えない。`next: null` でシナリオへ戻る。
 - `interaction` を指定したコマンドには `apply`、`run`、`autoplay` を書かず、シナリオの独立したコマンド行で呼ぶ。例は [stamp-challenge](../examples/stamp-plugin/src/commands.ts) にある。
 

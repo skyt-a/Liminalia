@@ -325,6 +325,7 @@ export const stringsAgentSettingsEn: Widen<typeof stringsAgentSettings> = {
       clean: "No findings",
       running: "Running",
       error: (reason: string) => `Couldn't run (${reason})`,
+      omitted: (n: number) => `Ranges outside this AI review (${n})`,
       skipped: { approval: "Automatic AI review is not allowed on this computer", agent: "The AI check didn't run because no agent is chosen", failed: "The AI check failed, so it isn't in the results", unreadable: "The AI's answer couldn't be read, so the AI check isn't in the results" } as Record<string, string>,
       ignored: (n: number) => `${pl(n, "ignored finding")}`,
       restore: "Restore",

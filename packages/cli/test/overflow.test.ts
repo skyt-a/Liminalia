@@ -275,6 +275,8 @@ describe.skipIf(!process.env.LIMINALIA_E2E_BROWSER)("lim overflow (browser)", { 
     expect(r.status, r.stdout + r.stderr).toBe(1);
     const report = JSON.parse(r.stdout) as OverflowReport;
     expect(report.ok).toBe(false);
+    expect(report.scope).toMatchObject({ start: "scene-defaults", followsChoices: false });
+    expect(report.stoppedAtChoices.some((stop) => stop.language === "en")).toBe(true);
     expect(report.languages).toEqual(["ja", "en"]);
     expect(report.issues.some((x) => x.language === "ja" && x.kind === "ruby-overlap" && x.line === 3)).toBe(true);
     expect(report.issues.some((x) => x.language === "en" && x.kind === "message-overflow" && x.line === 3)).toBe(true);

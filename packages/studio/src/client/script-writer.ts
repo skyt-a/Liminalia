@@ -5,10 +5,17 @@ import { toFile, toLf } from "./model/eol.ts";
 import type { LineEdit } from "./model/line-edits.ts";
 import { planLineEdits } from "./model/line-edits.ts";
 
+interface SplitEditor {
+  readOnly: boolean;
+  text(): string;
+  replace(text: string): number;
+}
+
 /** シナリオエディタ以外のビュー（フローチャートやシーン一覧など）からシナリオ行を更新するためのホスト依存インターフェース。 */
 export interface ScriptWriterHost {
   api: Api;
   script: StudioScript;
+  splitEditor?(file: string): SplitEditor | null;
   /** 現在開いているファイルの未保存変更を書き込む（マージ解決中は reject する）。 */
   flush(): Promise<void>;
   /** 書き込み完了後にファイル一覧とプロジェクト全体の診断を再取得する。 */
@@ -52,7 +59,9 @@ export class ScriptWriter {
     const steps: UndoStep[] = [];
     for (const [file, list] of edits) {
       if (list.length === 0) continue;
-      const r = this.host.script.current()?.file === file ? await this.applyOpen(file, list) : await this.applyClosed(file, list);
+      const split = this.host.splitEditor?.(file);
+      const r = split ? await this.applySplit(file, list, split)
+        : this.host.script.current()?.file === file ? await this.applyOpen(file, list) : await this.applyClosed(file, list);
       if (typeof r === "string") failed.push({ file, reason: r });
       else {
         written.push(file);
@@ -62,6 +71,16 @@ export class ScriptWriter {
     if (steps.length > 0) this.host.recorded?.(steps);
     if (written.length > 0) await this.host.changed();
     return { written, failed };
+  }
+
+  private async applySplit(file: string, edits: readonly LineEdit[], editor: SplitEditor): Promise<ScriptWriteFailure["reason"] | UndoStep> {
+    if (editor.readOnly) return "readonly";
+    const before = editor.text();
+    const after = applyLineEdits(before, edits);
+    if (after === null) return "changed";
+    const depth = editor.replace(after);
+    await this.host.flush();
+    return { file, before, after, depth };
   }
 
   private async applyOpen(file: string, edits: readonly LineEdit[]): Promise<ScriptWriteFailure["reason"] | UndoStep> {

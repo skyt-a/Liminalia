@@ -65,8 +65,12 @@ export interface RoutineHost {
 }
 
 interface StoredAiCache {
+  context: string;
   digest: string;
-  findings: RoutineFinding[];
+  blocks: string[];
+  reviewed: string[];
+  omitted: string[];
+  byBlock: Record<string, RoutineFinding[]>;
 }
 
 interface Stored {
@@ -105,6 +109,10 @@ function cleanFinding(raw: unknown): RoutineFinding | null {
   return { id, kind, file, line, more, message, ...(detail ? { detail } : {}), ...(quote ? { quote } : {}) };
 }
 
+function strings(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((entry): entry is string => typeof entry === "string") : [];
+}
+
 /** 保存ファイルから読み取った実行結果レコードを検証・正規化する（不正なら null）。 */
 function cleanRun(raw: unknown): RoutineRun | null {
   if (!raw || typeof raw !== "object") return null;
@@ -125,7 +133,7 @@ function cleanRun(raw: unknown): RoutineRun | null {
   });
   const findings = (Array.isArray(r.findings) ? r.findings : []).map(cleanFinding).filter((f): f is RoutineFinding => f !== null);
   const error = str(r.error, 400);
-  return { id, routine, name, at, ms: typeof r.ms === "number" && r.ms >= 0 ? Math.floor(r.ms) : 0, trigger, status, ...(error ? { error } : {}), ran, skipped, findings };
+  return { id, routine, name, at, ms: typeof r.ms === "number" && r.ms >= 0 ? Math.floor(r.ms) : 0, trigger, status, ...(Array.isArray(r.omitted) ? { omitted: strings(r.omitted) } : {}), ...(error ? { error } : {}), ran, skipped, findings };
 }
 
 /** 履歴ファイルを読み込む（未存在・破損・サイズ上限超過時は空データで初期化する）。 */
@@ -148,11 +156,15 @@ function readStored(path: string): Stored {
     if (raw.aiCache && typeof raw.aiCache === "object" && !Array.isArray(raw.aiCache)) {
       for (const [id, v] of Object.entries(raw.aiCache)) {
         if (!/^[\w-]{1,64}$/.test(id) || !v || typeof v !== "object") continue;
-        const digest = (v as { digest?: unknown }).digest;
-        const findingsRaw = (v as { findings?: unknown }).findings;
-        if (typeof digest === "string" && digest.length <= 128 && Array.isArray(findingsRaw)) {
-          aiCache[id] = { digest, findings: findingsRaw.map(cleanFinding).filter((f): f is RoutineFinding => f !== null) };
+        const { context, digest, blocks, reviewed, omitted, byBlock } = v as Partial<StoredAiCache>;
+        // 旧形式には各範囲の結果が揃っていない。確認済みフラグだけを引き継がない。
+        if (typeof context !== "string" || typeof digest !== "string" || !byBlock || typeof byBlock !== "object") continue;
+        const valid: StoredAiCache["byBlock"] = {};
+        for (const [hash, entries] of Object.entries(byBlock)) {
+          if (!/^[a-f0-9]{32}$/.test(hash) || !Array.isArray(entries)) continue;
+          valid[hash] = entries.map(cleanFinding).filter((f): f is RoutineFinding => f !== null);
         }
+        aiCache[id] = { context, digest, blocks: strings(blocks), reviewed: strings(reviewed).filter((hash) => Object.hasOwn(valid, hash)), omitted: strings(omitted), byBlock: valid };
       }
     }
     return { runs, ignored, last, ...(Object.keys(aiCache).length > 0 ? { aiCache } : {}) };
@@ -174,22 +186,52 @@ export const REVIEW_INSTRUCTIONS = [
   "- message は 60 字まで、detail は 200 字まで。最大 20 件。",
 ].join("\n");
 
-/** AI シナリオ校閲のプロンプト本文を組み立てる（行番号付きシナリオを文字数予算まで格納し、超過ファイルは省略）。 */
-export function reviewPrompt(scripts: readonly { file: string; text: string }[], variants: readonly string[], budget: number): { prompt: string; files: string[] } {
-  const parts: string[] = [];
-  const files: string[] = [];
-  let used = 0;
-  for (const s of scripts) {
-    const body = s.text.split("\n").map((l, i) => `${i + 1}: ${l}`).join("\n");
-    const block = `### ${s.file}.lim\n${body}`;
-    if (used + block.length > budget && files.length > 0) break;
-    parts.push(block.slice(0, Math.max(0, budget - used)));
-    files.push(s.file);
-    used += block.length;
-    if (used >= budget) break;
+/** 行を途中で切らず、変更範囲と未確認範囲を優先する。 */
+export function reviewPrompt(scripts: readonly { file: string; text: string }[], variants: readonly string[], budget: number, cached?: Pick<StoredAiCache, "blocks" | "reviewed">) {
+  const previous = new Set(cached?.blocks);
+  const reviewed = new Set(cached?.reviewed);
+  const chunks = scripts.flatMap(({ file, text }) => {
+    const rows = text.split("\n");
+    const result = [];
+    for (let first = 0; first < rows.length;) {
+      const from = first + 1;
+      let body = `### ${file}.lim`;
+      do {
+        const row = `\n${first + 1}: ${rows[first]}`;
+        if (first >= from && body.length + row.length > Math.min(8000, budget)) break;
+        body += row;
+        first++;
+      } while (first < rows.length);
+      const hash = createHash("sha256").update(body).digest("hex").slice(0, 32);
+      result.push({ file, from, to: first, body, hash, priority: !previous.has(hash) ? 0 : !reviewed.has(hash) ? 1 : 2 });
+    }
+    return result;
+  });
+  const blocks = chunks.map((c) => c.hash);
+  const pending = chunks.some((c) => c.priority < 2 && c.body.length <= budget);
+  const partial = chunks.reduce((sum, c) => sum + c.body.length + 2, -2) > budget;
+  if (!pending || !partial) reviewed.clear();
+  const selected = new Set<string>();
+  let left = budget + 2;
+  for (const c of [...chunks].sort((a, b) => a.priority - b.priority)) {
+    if (reviewed.has(c.hash) || c.body.length + 2 > left) continue;
+    selected.add(c.hash);
+    left -= c.body.length + 2;
   }
+  const included = chunks.filter((c) => selected.has(c.hash));
+  const parts = included.map((c) => c.body);
+  const files = [...new Set(included.map((c) => c.file))];
+  const gaps: { file: string; from: number; to: number }[] = [];
+  for (const c of chunks) {
+    if (selected.has(c.hash)) continue;
+    const last = gaps.at(-1);
+    if (last && last.file === c.file && last.to + 1 === c.from) last.to = c.to;
+    else gaps.push({ file: c.file, from: c.from, to: c.to });
+  }
+  const omitted = gaps.map((g) => `${g.file}.lim:${g.from}–${g.to}`);
+  const covered = blocks.filter((key) => reviewed.has(key) || selected.has(key));
   const hint = variants.length > 0 ? `\n\n## 機械で拾った表記ゆれの候補（参考。確かなものだけ指摘してください）\n${variants.slice(0, 30).join("\n")}` : "";
-  return { prompt: `次のシナリオを読み直して、矛盾の疑いと表記ゆれを JSON で答えてください。${hint}\n\n## シナリオ\n${parts.join("\n\n")}`, files };
+  return { prompt: `次のシナリオを読み直して、矛盾の疑いと表記ゆれを JSON で答えてください。${hint}\n\n## シナリオ\n${parts.join("\n\n")}`, files, blocks, reviewed: covered, omitted, included, pending };
 }
 
 /** AI の JSON 応答から有効なファイル名・行番号範囲を持つ指摘のみを抽出・正規化する。 */
@@ -368,9 +410,11 @@ export class RoutineRunner {
         for (const kind of ["routeTest", "unreached"] as const) if (routine.run.includes(kind)) skip(kind, "failed", e);
       }
     }
+    let omitted: string[] | undefined;
     if (routine.run.includes("aiReview")) {
       const review = await this.review(routine, trigger, scripts, lines, signal);
       if (review.ok) {
+        if (review.omitted.length) omitted = review.omitted;
         found.push(...review.findings);
         ran.push("aiReview");
       } else skip("aiReview", review.reason, review.error);
@@ -384,8 +428,8 @@ export class RoutineRunner {
       if (!prev || (!prev.detail && f.detail)) byKey.set(key, f);
     }
     const unique = [...byKey.values()].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || (a.file ?? "").localeCompare(b.file ?? "") || (a.line ?? 0) - (b.line ?? 0));
-    const status = ran.length === 0 ? "failed" : skipped.length > 0 ? "partial" : "ok";
-    return { id: randomUUID().slice(0, 12), routine: routine.id, name: routine.name, at: new Date(started).toISOString(), ms: Math.max(0, this.now() - started), trigger, status, ...(status === "failed" && firstError ? { error: firstError.slice(0, 400) } : {}), ran, skipped, findings: unique.slice(0, this.limits.findings) };
+    const status = ran.length === 0 ? "failed" : omitted || skipped.length > 0 ? "partial" : "ok";
+    return { id: randomUUID().slice(0, 12), routine: routine.id, name: routine.name, at: new Date(started).toISOString(), ms: Math.max(0, this.now() - started), trigger, status, ...(omitted ? { omitted } : {}), ...(status === "failed" && firstError ? { error: firstError.slice(0, 400) } : {}), ran, skipped, findings: unique.slice(0, this.limits.findings) };
   }
 
   /** AI シナリオ校閲を実行する。自動トリガー時に前回実行からシナリオ本文・設定が変化していなければ AI 呼び出しを省略して前回結果を再利用する。 */
@@ -395,23 +439,29 @@ export class RoutineRunner {
     scripts: readonly { file: string; text: string }[],
     lines: ReadonlyMap<string, readonly string[]>,
     signal: AbortSignal,
-  ): Promise<{ ok: true; findings: RoutineFinding[] } | { ok: false; reason: SkipReason; error?: unknown }> {
+  ): Promise<{ ok: true; omitted: string[]; findings: RoutineFinding[] } | { ok: false; reason: SkipReason; error?: unknown }> {
     if (!routine.agent) return { ok: false, reason: "agent" };
     const own = this.host.instructions().trim();
     const allowed = () => trigger === "manual" || this.host.canAutoReview(routine, own);
     if (!allowed()) return { ok: false, reason: "approval" };
     const instructions = own ? `${REVIEW_INSTRUCTIONS}\n\n## プロジェクトの指示（作者が決めたこのプロジェクトの決まり。最優先で守ってください）\n${own}` : REVIEW_INSTRUCTIONS;
-    // 機械抽出した表記ゆれ候補を補助情報として先に組み立て、入力ハッシュが前回と同一ならエージェントを起動しない
+    // 表記ゆれは原稿に従って変化する。担当や指示が変わったときは全範囲を再確認する。
     const variants = await this.host.variants().catch(() => [] as string[]);
     if (!allowed()) return { ok: false, reason: "approval" };
-    const { prompt } = reviewPrompt(scripts, variants, this.limits.prompt);
-    const digest = createHash("sha256")
-      .update(JSON.stringify([routine.agent.id, Object.entries(routine.agent.options ?? {}).sort(), instructions, prompt]))
-      .digest("hex")
-      .slice(0, 32);
-    const cached = this.stored.aiCache?.[routine.id];
-    if (trigger !== "manual" && cached && cached.digest === digest) {
-      return { ok: true, findings: cached.findings };
+    const context = createHash("sha256")
+      .update(JSON.stringify([routine.agent.id, Object.entries(routine.agent.options ?? {}).sort(), instructions, this.limits.prompt]))
+      .digest("hex");
+    const previous = this.stored.aiCache?.[routine.id];
+    const cached = previous?.context === context ? previous : undefined;
+    const batch = reviewPrompt(scripts, variants, this.limits.prompt, cached);
+    const { prompt, blocks, reviewed, omitted, included } = batch;
+    const digest = createHash("sha256").update(JSON.stringify([variants.slice(0, 30), blocks])).digest("hex");
+    if (trigger !== "manual" && cached?.digest === digest && (!batch.pending || trigger !== "schedule")) {
+      return { ok: true, findings: blocks.flatMap((hash) => cached.byBlock[hash] ?? []), omitted: cached.omitted };
+    }
+    if (!included.length) {
+      if (this.stored.aiCache) delete this.stored.aiCache[routine.id];
+      return { ok: true, findings: [], omitted };
     }
     let session: ConsultSession;
     try {
@@ -434,8 +484,18 @@ export class RoutineRunner {
         if (stop) return { ok: false, reason: "failed", error: new Error(stop.message) };
         return { ok: false, reason: "unreadable" };
       }
-      this.stored.aiCache = { ...(this.stored.aiCache ?? {}), [routine.id]: { digest, findings } };
-      return { ok: true, findings };
+      // ハッシュにはファイル名と元の行番号が含まれる。今回の回答が空でも、
+      // 再確認した範囲だけを置き換え、未変更の範囲の指摘を保持する。
+      const byBlock: StoredAiCache["byBlock"] = {};
+      for (const hash of blocks) {
+        const kept = cached?.byBlock[hash];
+        if (kept) byBlock[hash] = kept;
+      }
+      for (const { hash, file, from, to } of included) {
+        byBlock[hash] = findings.filter((f) => f.file === file && f.line !== null && from <= f.line && f.line <= to);
+      }
+      this.stored.aiCache = { ...this.stored.aiCache, [routine.id]: { context, digest, blocks, reviewed, omitted, byBlock } };
+      return { ok: true, findings: blocks.flatMap((hash) => byBlock[hash] ?? []), omitted };
     } catch (e) {
       return { ok: false, reason: "failed", error: e };
     } finally {

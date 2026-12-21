@@ -9,7 +9,7 @@
           "content_hash": "3607b58c43699814b9e86f5aec80379e60ac65900094b3c366df0e9ae98d5494"
         },
         "packages/studio/test/routines.test.ts": {
-          "content_hash": "f6cc8ba93fe0be5735426c2651571969dc47834b63369d82591142c7f70d51b2"
+          "content_hash": "a9247f10d3674ab7aee2394ed7efd67d3bccfd0a4e1d1635931a9ad0422a75af"
         }
       }
     },
@@ -34,7 +34,7 @@
         },
         "packages::studio::src::server::routines::runner::RoutineRunner::review": {
           "file": "packages/studio/src/server/routines/runner.ts",
-          "signature_hash": "eec5bc73acbc76da5be5c722d26974304477598f39157822061abb3ddbc41518"
+          "signature_hash": "472c30cec49086080a618818dc0071b8ddbd39a9c1f00ba6ea0e6a62ebcdb363"
         }
       }
     },

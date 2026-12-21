@@ -99,3 +99,29 @@ describe("宣言された独自画面", () => {
     expect(() => stepInteraction(contract, start(), { type: "plugin", pluginId: contract.id, event: "submit" })).toThrow(/Unavailable/);
   });
 });
+
+it("旧版の操作中・終了後の状態を明示的に移行し、入力セーブを変更しない", async () => {
+  const migrated = compileInteraction({ ...declaration, version: 2, migrations: [
+    { from: 1, state: "{ blue: state.old, red: false }", screens: { oldScreen: "inspect" } },
+  ] });
+  const old = new Runtime(new HeadlessHost({ loadSource, whenChoicesRunOut: "stop" }), { commands });
+  await old.start("main");
+  for (const screen of ["oldScreen", null]) {
+    const saved = old.save();
+    if (!screen) saved.interaction = null;
+    saved.plugins![contract.id] = { version: 1, state: { screen, value: { old: true } } };
+    const copy = structuredClone(saved);
+    const runtime = new Runtime(new HeadlessHost({ loadSource, whenChoicesRunOut: "stop" }), {
+      commands: commands.map((cmd) => cmd.interaction?.id === contract.id ? { ...cmd, interaction: migrated } : cmd),
+    });
+    if (!screen) saved.position = { unit: "main", index: 3 };
+    const before = structuredClone(saved);
+    expect((await runtime.load(saved)).reason).not.toBe("error");
+    expect(runtime.save().plugins![contract.id]).toMatchObject({ version: 2, state: { screen: screen ? "inspect" : null, value: { blue: true, red: false } } });
+    expect(saved).toEqual(before);
+    copy.plugins![contract.id]!.version = 3;
+    expect((await runtime.load(copy)).reason).toBe("error");
+    expect(runtime.save().plugins![contract.id]!.version).toBe(2);
+  }
+  expect(() => migrated.migrate!(1, { screen: "oldScreen", value: { old: 123 } })).toThrow(/schema/);
+});

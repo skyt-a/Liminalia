@@ -1,4 +1,4 @@
-import { CORE_COMMANDS, CORE_FUNCTIONS, dataFlagsSet, normalizeBooleanArgs, PLUGIN_API_VERSION, scriptLabels, setPluginFunctions, type Argument, type CommandSpec, type Diagnostic, type Statement } from "@liminalia/lang";
+import { CORE_COMMANDS, CORE_FUNCTIONS, dataFlagsSet, normalizeBooleanArgs, PLUGIN_API_VERSION, scriptLabels, setPluginFunctions, type Argument, type CommandSpec, type Diagnostic, type Inline, type Statement } from "@liminalia/lang";
 import { compileInteraction, setPluginFunctionImpls, type Value } from "@liminalia/runtime";
 import { toImplementation, toSpec, type CommandDefinition, type CommandDiagnostic } from "./command.ts";
 import { checkDeclaredData, declaredData } from "./data.ts";
@@ -58,11 +58,21 @@ function validFix(f: unknown): f is NonNullable<Diagnostic["fixes"]>[number] {
   }
 }
 
+function* embedded(nodes: readonly Inline[], line: number): Generator<{ name: string; args: readonly Argument[]; line: number }> {
+  for (const node of nodes) {
+    if (node.kind === "command") yield { name: node.name, args: node.args.filter((arg) => arg.key !== "after"), line };
+    else if ("children" in node) yield* embedded(node.children, line);
+  }
+}
+
 /** ステートメント配列内の全コマンド行を再帰的に列挙する（`@if`, `@define`, `@with` の内部を含む）。 */
 function* commandsIn(body: readonly Statement[]): Generator<{ name: string; args: readonly Argument[]; line: number }> {
   for (const s of body) {
     if (s.kind === "command") yield { name: s.name, args: s.args, line: s.line };
-    else if (s.kind === "if") {
+    else if (s.kind === "say" || s.kind === "prose") yield* embedded(s.content, s.line);
+    else if (s.kind === "choice") {
+      for (const option of s.options) yield* embedded(option.content, option.line);
+    } else if (s.kind === "if") {
       if (s.with) yield { name: s.with.name, args: s.with.args, line: s.line };
       for (const b of s.branches) yield* commandsIn(b.body);
     } else if (s.kind === "define") yield* commandsIn(s.body);

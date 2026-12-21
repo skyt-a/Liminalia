@@ -1504,6 +1504,10 @@ html.lm-cast-overlay .stage > .layer:first-child { visibility: hidden; }
 }
 
 /* 用語集リンク付きテキスト（クリック／タップで解説ポップアップを表示） */
+.ch.lm-term:focus-visible, .lm-nav .ch.lm-term:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 .ch.lm-term {
   color: var(--term-fg, inherit);
   text-decoration: underline dotted;

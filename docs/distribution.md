@@ -31,7 +31,7 @@
 "build": { "windows": { "sign": { "pfx": "certs/code-signing.pfx", "passwordEnv": "LIMINALIA_WIN_PFX_PASSWORD" } } }
 ```
 
-- PFX による署名は、Windows では `signtool`（Windows SDK）、macOS と Linux では `osslsigncode`（`brew install osslsigncode`、`apt install osslsigncode`）を使う。RFC 3161 タイムスタンプは `timestampUrl`（既定 `http://timestamp.digicert.com`）で指定する。パスワードはコマンド引数に出さず、本人のみ読み取り可能な一時ファイル経由で渡す
+- PFX による署名は、Windows では `signtool`（Windows SDK）、macOS と Linux では `osslsigncode`（`brew install osslsigncode`、`apt install osslsigncode`）を使う。RFC 3161 タイムスタンプは `timestampUrl`（既定 `http://timestamp.digicert.com`）で指定する。パスワードはコマンド引数に出さない。Windows では Windows PowerShell の標準入力で受け取り、PFX 内の中間証明書も含めて専用の一時ユーザー証明書ストアに読み込む。秘密鍵付きの証明書は署名用の 1 枚だけにする。SignTool にはその拇印を渡す。成功時も失敗時も秘密鍵を削除してストアを解除する。プロセスの強制終了時は後処理が実行されないことがある。macOS と Linux では本人のみ読み取り可能な一時ファイル経由で渡す
 - 環境変数 `LIMINALIA_WIN_PFX`（PFX のパス）と `LIMINALIA_WIN_SIGN_COMMAND` は `liminalia.json` より優先される。ツールのパスは `LIMINALIA_OSSLSIGNCODE` と `LIMINALIA_SIGNTOOL` で指定できる
 - 2023 年以降、OV や EV の証明書はハードウェア（トークンやクラウド HSM）に鍵を保管するため、PFX で渡せないことが多い。その場合は外部の署名コマンドを使い、`{file}` を署名対象ファイルのパスに置き換えて実行する。以下は Azure Trusted Signing を macOS や Linux から [jsign](https://ebourg.github.io/jsign/) で呼び出す例。
   ```json

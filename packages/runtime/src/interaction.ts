@@ -27,6 +27,8 @@ export interface InteractionOption {
 export interface InteractionDefinition {
   id: string;
   version: number;
+  /** 旧バージョンごとに、保存値 state から現行版へ直接変換する式と画面名の変更を宣言する。 */
+  migrations?: readonly { from: number; state: string; screens?: Readonly<Record<string, string>> }[];
   schema: StateSchema;
   initialState: Value;
   entry: string;
@@ -61,6 +63,7 @@ export interface PluginContract {
   readonly version: number;
   readonly schema: StateSchema;
   initial(args?: Readonly<Scope>, previous?: Readonly<InteractionState>): InteractionState;
+  migrate?(from: number, state: Value): InteractionState;
   validate(state: InteractionState): void;
   reduce(context: PluginContext, event: string): {
     nextState: InteractionState;
@@ -118,11 +121,37 @@ export function compileInteraction(raw: InteractionDefinition): PluginContract {
     const options = context.state.screen === null ? [] : table.get(context.state.screen)!;
     return options.filter(({ when }) => when === null || truthy(read(when, context)));
   };
+  const migrations = new Map<number, { expr: Expr; screens: Readonly<Record<string, string>> }>();
+  for (const rule of definition.migrations ?? []) {
+    if (!Number.isSafeInteger(rule.from) || rule.from < 1 || rule.from >= version || migrations.has(rule.from)
+      || Object.values(rule.screens ?? {}).some((name) => !table.has(name))) {
+      throw new EvalError(`Invalid migration for plugin ${id} from ${rule.from}`);
+    }
+    migrations.set(rule.from, { expr: expression(rule.state), screens: rule.screens ?? {} });
+  }
   const contract: PluginContract = {
     id, version,
     schema: deepFreeze(schema),
     initial: () => ({ screen: entry, value: structuredClone(initialState) }),
     validate,
+    migrate(from, saved) {
+      const rule = migrations.get(from);
+      if (!rule || !saved || typeof saved !== "object" || Array.isArray(saved) || !Object.hasOwn(saved, "value")
+        || (saved.screen !== null && typeof saved.screen !== "string")) {
+        throw new EvalError(`Invalid or incompatible plugin state: ${id} (v${from} → v${version})`);
+      }
+      const screen = saved.screen !== null && Object.hasOwn(rule.screens, saved.screen) ? rule.screens[saved.screen]! : saved.screen;
+      const value = evaluate(rule.expr, {
+        lookup: (name) => {
+          if (name !== "state") throw new EvalError(`Unknown migration variable: ${name}`);
+          return saved.value!;
+        },
+        random: () => { throw new EvalError("Randomness is unavailable during migration"); },
+      });
+      const result = { screen, value: structuredClone(value) };
+      validate(result);
+      return result;
+    },
     reduce: (context, event) => {
       const option = available(context).find(({ view }) => view.id === event);
       if (!option) throw new EvalError(`Unavailable event ${id}/${event}`);

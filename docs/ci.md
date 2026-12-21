@@ -75,14 +75,14 @@ lim test [プロジェクト] --github --json        # 失敗をテストファ�
 ## 多言語のはみ出しとルビ重なり検査（lim overflow）
 
 ```bash
-lim overflow [プロジェクト] [場所]                        # 原文と liminalia.json の languages 全言語を検査する
-lim overflow [プロジェクト] --lang en,zh-Hans --runs 3    # 検査する言語とルート数を指定
-lim overflow [プロジェクト] --text-scale 130 --github     # 文字サイズ 130% での枠あふれを GitHub Actions 注釈で出力
+lim overflow [プロジェクト]
+lim overflow [プロジェクト] --language en,zh-Hans --github
+lim overflow [プロジェクト] --only chapter1 --pages 10 --json
 ```
 
-- 開発サーバーと Chromium（Playwright）を起動し、指定した場所（省略時は `entry`）からページを進めながら、メッセージウィンドウ、名前欄、選択肢の枠からのはみ出し（縦横スクロール超過およびクリップ切れ）と、ルビ同士または前の行との矩形の重なりを実際のレイアウトで検査する
-- `--lang` を省略すると原文言語と `liminalia.json` の `languages` に登録された全言語を順に検査する。翻訳後に長くなりやすい英語やドイツ語、文字サイズ拡大時（`--text-scale`、50〜200%）の崩れをまとめて検出できる
-- `--runs`（既定 1）で選択肢の選び方を変えて複数ルートをたどり、`--max-pages`（既定 300）や `--choose` で範囲や選択順を指定できる。`--ruby-gap`（px、既定 -1）でルビ重なりの許容幅を調整できる
+- Chromium でシーンごとに変数を初期値から開始し、本文、名前欄、選択肢のはみ出しとルビの重なりを調べる。最初の選択肢は表示を検査して停止する。別の変数値が必要な分岐、選択後のページなどは検査できないことがある。成功は検査済みページに限る。
+- `--language` の省略時は原文と登録済みの全言語を検査する。`--lang en` は CLI の表示言語を英語にする。`--only` はシーン ID の部分一致、`--pages` は開始位置ごとのページ上限。
+- JSON の `scope` は開始条件と範囲、`stoppedAtChoices` は停止した選択肢の言語、シーン、取得できた場合はファイルと行を示す。
 - はみ出しや重なり、実行時エラーが 1 件でも見つかれば終了コード 1 で終了する。`--github` でシナリオの該当行（`scenario/…/<名前>.lim`）に `::error` 注釈を付け、`--json` で機械可読な一覧（言語、種類、場所、要素サイズ、超過 px）を出力する
 
 ## 書き出したゲームを最後まで流す（lim playtest）

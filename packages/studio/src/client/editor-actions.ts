@@ -23,6 +23,7 @@ export interface EditorActionsHost {
   file(): string | null;
   sync(): FileSync | null;
   editor(): ScriptEditor;
+  splitEditor?(file: string): ScriptEditor | null;
   /** 編集ロックされた読み取り専用ファイルか判定する（インポート構成プロジェクトで直接編集が禁止されているファイル）。 */
   locked(file: string): boolean;
   flush(): Promise<void>;
@@ -66,6 +67,7 @@ function undoAction(host: EditorActionsHost, op: UndoOp | null): { label: string
  * 完了後に全変更ファイルを1つの Undo 操作にまとめて通知トーストや置換パネルから一括で巻き戻せるようにする。
  */
 export function replaceActions(host: EditorActionsHost): ReplaceActions & { record(o: ReplaceOutcome): UndoOp | null } {
+  const editorFor = (file: string) => file === host.file() ? host.editor() : host.splitEditor?.(file);
   const depths = new Map<string, number>();
   const undone = new Set<() => void>();
   return {
@@ -78,12 +80,13 @@ export function replaceActions(host: EditorActionsHost): ReplaceActions & { reco
       return host.api.search({ ...opts, ...(open ? { open } : {}) });
     },
     read: (file) => host.api.file(file),
-    openText: (file) => (file === host.file() ? host.editor().text() : null),
+    openText: (file) => editorFor(file)?.text() ?? null,
     applyOpen: (file, text) => {
-      host.editor().replaceAll(text);
-      depths.set(file, undoDepth(host.editor().state));
+      const editor = editorFor(file)!;
+      editor.replaceAll(text);
+      depths.set(file, undoDepth(editor.state));
     },
-    readOnly: (file) => (file === host.file() ? host.editor().state.readOnly : host.locked(file)),
+    readOnly: (file) => editorFor(file)?.state.readOnly ?? host.locked(file),
     // 個別書き込みごとの構文チェックは省略し、全ファイル置換完了後に afterRewrite で1回だけ実行する
     write: async (file, text, baseHash) => (await host.api.write({ file, text, baseHash, check: false })).ok,
     open: (file, line) => host.open(file, line),

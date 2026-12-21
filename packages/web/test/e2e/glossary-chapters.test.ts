@@ -28,7 +28,7 @@ describe.skipIf(!e2e)("用語集と章選択（ブラウザ）", { timeout: 180_
   let list: { name: string; browser: Browser }[];
   beforeAll(async () => {
     project = await startProject({
-      scenario: { a: SCENARIO },
+      scenario: { a: SCENARIO, terms: "@window show\nか\u3099👩‍💻葛\u{E0100}{r 流れ星|ながれぼし}。\n……\n……\n終わり。" },
       config: {
         entry: "a",
         extra: {
@@ -45,6 +45,50 @@ describe.skipIf(!e2e)("用語集と章選択（ブラウザ）", { timeout: 180_
   afterAll(async () => {
     for (const b of list ?? []) await b.browser.close();
     await project?.close();
+  });
+
+  it("結合文字とルビをまとめ、キーボードで用語を開閉して同じ台詞も再通知する", async () => {
+    for (const { browser } of list) {
+      const p = await openPlayer(browser, project.url, "terms");
+      await p.waitForFunction(() => window.__liminalia?.host.waiting);
+      expect(await p.locator(".message .text .ch").allTextContents()).toEqual(["か\u3099", "👩‍💻", "葛\u{E0100}", "流れ星ながれぼし", "。"]);
+      const button = p.getByRole("button", { name: "流れ星", exact: true });
+      await button.focus();
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(".lm-term-pop", { timeout: 3000 });
+      expect(await p.evaluate("window.__liminalia.system.systemVariables.glossary_unlocked")).toEqual({ meteor: true });
+      await p.keyboard.press("Escape");
+      expect(await p.locator(".lm-term-pop").count()).toBe(0);
+      await p.evaluate("window.__liminalia.host.advance()");
+      await p.waitForFunction(() => document.querySelector(".lm-sr-only")?.textContent === "……");
+      const first = await p.locator(".lm-sr-only span").elementHandle();
+      expect(await first!.textContent()).toBe("……");
+      await p.evaluate("window.__liminalia.host.advance()");
+      await p.waitForFunction((el) => !el.isConnected, first!);
+      expect(await p.locator(".lm-sr-only").textContent()).toBe("……");
+      await p.close();
+    }
+  });
+
+  it("ゲームパッドの十字キーと決定で用語の説明を表示する", async () => {
+    for (const { browser } of list) {
+      const p = await browser.newPage();
+      await p.addInitScript(() => {
+        const w = window as unknown as { pad: boolean[] };
+        w.pad = Array(16).fill(false);
+        navigator.getGamepads = () => [{ buttons: w.pad.map((pressed) => ({ pressed, value: Number(pressed) })), axes: [0, 0] } as unknown as Gamepad];
+      });
+      await p.goto(`${project.url}?autostart=1&start=terms`);
+      await p.waitForFunction(() => window.__liminalia?.host.waiting);
+      for (const key of [13, 0]) {
+        await p.evaluate(`window.pad[${key}] = true`);
+        await p.waitForFunction((key) => key === 13 ? document.activeElement?.matches(".lm-term") : !!document.querySelector(".lm-term-pop"), key, { timeout: 4000 });
+        await p.evaluate(`window.pad[${key}] = false`);
+        await p.waitForTimeout(100);
+      }
+      expect(await p.locator(".lm-term-pop").textContent()).toContain("空を横切る光。");
+      await p.close();
+    }
   });
 
   it("用語の印と説明、解放、章の解放と読み直し", async () => {

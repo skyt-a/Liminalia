@@ -137,3 +137,47 @@ describe("画面の元に戻す・やり直す", () => {
     expect([ed.editor.text(), disk.other]).toEqual(["一", "前"]);
   });
 });
+
+it("後続ファイルの競合時に先行書き込みを戻し、分割側の履歴は成功時だけ動かす", async () => {
+  const { disk, host } = fakeDisk({ a: "後", b: "後" });
+  const split = fakeEditor("right", "前");
+  const u = new EditUndo({ ...host, editor: (file) => file === "right" ? split.editor : null,
+    write: async (file, text, hash) => {
+      if (file === "a" && disk.a === "後") disk.a = "外部";
+      return host.write(file, text, hash);
+    } });
+  u.record([...["a", "b"].map((file) => ({ file, before: "前", after: "後", depth: null })), split.change("後")]);
+  expect(await u.undo()).toEqual({ kind: "stale", file: "a" });
+  expect(disk).toEqual({ a: "外部", b: "後" });
+  expect(split.editor.text()).toBe("後");
+  disk.a = "前";
+  expect((await u.undo()).kind).toBe("ok");
+  expect(split.editor.text()).toBe("前");
+  expect((await u.redo()).kind).toBe("ok");
+  expect(split.editor.text()).toBe("後");
+});
+
+it("復元中の外部編集も保護してファイル名を返す", async () => {
+  const { disk, host } = fakeDisk({ a: "後", b: "後" });
+  const u = new EditUndo({ ...host, editor: () => null, write: async (file, text, hash) => {
+    if (file === "a") { disk.b = "外部"; return false; }
+    return host.write(file, text, hash);
+  } });
+  u.record(["a", "b"].map((file) => ({ file, before: "前", after: "後", depth: null })));
+  expect(await u.undo()).toEqual({ kind: "partial", files: ["b"] });
+  expect(disk.b).toBe("外部");
+});
+
+it("通信中に分割側が編集禁止になった場合も進行中の書き戻しを取り消す", async () => {
+  const { disk, host } = fakeDisk({ a: "後" });
+  const split = fakeEditor("right", "前");
+  const u = new EditUndo({ ...host, editor: (file) => file === "right" ? split.editor : null,
+    write: async (file, text, hash) => {
+      split.editor.readOnly = true;
+      return host.write(file, text, hash);
+    } });
+  u.record([{ file: "a", before: "前", after: "後", depth: null }, split.change("後")]);
+  expect(await u.undo()).toEqual({ kind: "stale", file: "right" });
+  expect(split.editor.text()).toBe("後");
+  expect(disk.a).toBe("後");
+});

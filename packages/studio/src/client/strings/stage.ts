@@ -47,6 +47,7 @@ export const stringsStage = {
     macroUsesFailed: (message: string) => `このマクロを使う行を調べられませんでした: ${message}`,
     undoEmpty: "この画面で元に戻せる変更はありません",
     redoEmpty: "この画面でやり直せる変更はありません",
+    undoPartial: (files: string) => `一部のファイルを復元できませんでした。${files} を確認してください`,
     undoStale: "シナリオで変更されたため、この画面からは元に戻せません。シナリオで元に戻してください",
     undoChanged: (name: string) => `${name} がほかで変更されたため、元に戻せません`,
     undoFilesChanged: "その操作のあとでファイルが変わったか、プロジェクトを開き直したため、元に戻せません",

@@ -3269,10 +3269,19 @@ class DefaultSystem implements SystemController, SessionOwner {
     const close = (e: Event) => {
       e.stopPropagation();
       pop.remove();
+      window.removeEventListener("keydown", dismiss, true);
       this.host.stage.removeEventListener("click", close, true);
     };
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" && e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close(e);
+    };
+    window.addEventListener("keydown", dismiss, true);
     this.host.stage.addEventListener("click", close, true);
     this.layer.append(pop);
+    this.a11y.announce(`${g.term} ${g.description}`);
   }
 
   /** チャプター開始ページの最初の本文位置（"ファイル:行"）からチャプター ID へのマップ。 */

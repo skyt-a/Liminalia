@@ -47,7 +47,7 @@ export type UndoAction =
   | { type: "undo/entry"; surface: string; op: UndoOp };
 
 /** `ViewUndo` が利用する依存サービス（`StudioTools` の一部と `dispatch`）。 */
-export type ViewUndoTools = Pick<StudioTools, "api" | "notify" | "script"> & { dispatch: Dispatch };
+export type ViewUndoTools = Pick<StudioTools, "api" | "notify" | "script"> & { dispatch: Dispatch; split?: StudioTools["split"] };
 
 /** 組み立て層（`app/assemble.ts`）から `ViewUndo` へ渡すホストコールバック。 */
 export interface ViewUndoHost {
@@ -87,12 +87,13 @@ export class ViewUndo {
     if (!u) {
       const script = this.tools.script;
       u = new EditUndo({
-        editor: () => {
-          const file = script.file;
-          const editor = script.editor;
-          return file && script.sync && editor
+        editor: (file) => {
+          const split = this.tools.split;
+          const editor = file === script.file && script.sync ? script.editor : split?.file === file ? split.activeEditor : null;
+          return editor
             ? {
                 file,
+                readOnly: editor.state.readOnly,
                 text: () => editor.text(),
                 depth: () => undoDepth(editor.state),
                 redoDepth: () => redoDepth(editor.state),
@@ -161,7 +162,7 @@ export class ViewUndo {
     }
     const script = this.tools.script;
     if (surface === "desk" && script.file && script.sync) {
-      const view = script.editor!.view;
+      const view = (this.tools.split?.focused && this.tools.split.activeEditor || script.editor!).view;
       if (dir === "undo") undo(view);
       else redo(view);
       return true;
@@ -174,6 +175,7 @@ export class ViewUndo {
     if (!op?.some((step) => isJournal(step.file))) return;
     try {
       await this.tools.script.flushScript();
+      await this.tools.split?.flush();
     } catch {
       // 保存に失敗しても巻き戻しは試行する（保存失敗の通知は flushScript が出し、対象シナリオに競合があれば開発サーバー側が巻き戻しを拒否する）
     }
@@ -222,12 +224,22 @@ export class ViewUndo {
     const restart = this.needsRestart;
     this.needsRestart = false;
     if (r.kind === "empty") return false;
+    if (r.kind === "partial") {
+      notify(S.nav.undoPartial(r.files.map(undoFileName).join(", ")));
+      return false;
+    }
     if (r.kind === "stale") {
       notify(isJournal(r.file) ? S.nav.undoFilesChanged : r.file === script.file ? S.nav.undoStale : S.nav.undoChanged(undoFileName(r.file)));
       return false;
     }
     // ボイス・BGM 画面はディスク上のファイルを読んで一覧表示するため、開いているシナリオも保存してから再読み込みする
-    await script.flushScript().catch(() => undefined);
+    try {
+      await script.flushScript();
+      await this.tools.split?.flush();
+    } catch (error) {
+      notify(errorText(error));
+      return false;
+    }
     if (surface !== "timeline") {
       await dispatch({ type: "project/reload" });
       void dispatch({ type: "check/run" });

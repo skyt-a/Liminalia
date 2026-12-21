@@ -2676,7 +2676,7 @@ lim migrate --keep-behavior chara-swap    # 選んだものだけ（名前はカ
 | `lim voice-lock` | 連番のボイス番号を、台詞ごとに固定する（10 章） |
 | `lim rename <種類> <古い名前> <新しい名前>` | 名前を変え、参照しているところも書き換える（Studio の名前の変更と同じ書き換え。シナリオの変更前の内容は変更履歴に残る）。種類は `label`（`ファイル#ラベル` を新しいラベルの名前に）、`file`（シナリオの名前）、`variable`（`game.x`）、`character`（キャラクター ID）、`speaker`（話者名）、`asset`（`種類/パス`）、`macro`（`@define` の名前）。シナリオテスト（`tests/*.limtest`）と、liminalia.json の `chapters` の `files`、`scenes` のキーも書き換える。素材は、本文中のコマンド（`{@se …}`）と `{img …}`、訳、作品の CSS の `url()` も書き換える。書き換えられなかった参照（式で決まるジャンプ先、新しい名前に当たらなくなる章のワイルドカード、データやテンプレートに文字として残る素材の名前など）は一覧にする。UTF-8 で読めないシナリオファイルがあれば、何も書き換えない。`--lang en` で英語にする |
 | `lim shot <場所>` / `lim shot --title` | 指定したページかタイトル画面のスクリーンショットを撮る（`--video` を付けると、そこから実際の速さで送りながら録画する。[ci.md](../ci.md)） |
-| `lim overflow [場所]` | プレイヤーを Chromium で開き、対応言語ごとにページを進めながら、メッセージウィンドウ、名前欄、選択肢のはみ出しとルビの重なりを検査する（`--lang`、`--runs`、`--text-scale`、`--ruby-gap`、`--github`、`--json`。[ci.md](../ci.md)） |
+| `lim overflow [プロジェクト]` | プレイヤーを Chromium で開き、対応言語ごとにページを進めながら、メッセージウィンドウ、名前欄、選択肢のはみ出しとルビの重なりを検査する（各シーンの初期値から最初の選択肢まで。`--language`、`--only`、`--pages`、`--github`、`--json`。[ci.md](../ci.md)） |
 | `lim dev` | プレイヤーの開発サーバーを起動する |
 | `lim profile [<場所>]` | プレイヤーを開いて、決めたページ数を進めながら、フレームレート、メモリ、素材の読み込み、DOM の要素の数を計る（[player.md](../player.md)） |
 | `lim studio` | Studio 向けの開発サーバーを起動する（npm 版の `lim` には制作画面は入っていないため、画面で編集するには Liminalia Studio アプリでプロジェクトを開く。[studio.md](../studio.md)） |

@@ -212,3 +212,21 @@ describe("ConsultService の expandMemo アクション", () => {
     }
   });
 });
+
+it("相談の背景は遷移元から継承し、通らない分岐や次の命令を含めない", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "liminalia-stage-"));
+  try {
+    cpSync(TEMPLATE, dir, { recursive: true });
+    writeFileSync(join(dir, "scenario/start.lim"), "@bg hill_dusk.webp\n@jump other");
+    const text = "@if (false)\n@bg wrong.webp\n@end\n// @memo ここ\n@bg hill_night.webp\n次。";
+    writeFileSync(join(dir, "scenario/other.lim"), text);
+    const ws = await StudioWorkspace.open(loadProject(dir));
+    const project = consultProject(ws.project, ws);
+    const before = await project.stageBefore!("other", text, 4);
+    expect(before).toContain("hill_dusk.webp");
+    expect(before).not.toMatch(/wrong|hill_night/);
+    expect(await project.stageBefore!("other", text, 2)).toBe("");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

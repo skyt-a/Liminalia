@@ -758,29 +758,37 @@ export class Runtime {
     }
     // 非同期ロード中に破棄（dispose）されていた場合は他のアクティブ画面を上書きしないよう即座に中断する
     if (this.abort.signal.aborted) return { reason: "stopped", at: { ...save.position } };
-    this.revision++;
-    this.replay = null;
-    this.steps = 0;
-    this.state = { ...save, temp: save.temp ?? this.state.temp, system: clonePlain(options.system ?? save.system ?? this.system), plugins: save.plugins ?? {}, interaction: save.interaction ?? null, choice: save.choice ?? null, dialogue: save.dialogue ?? null, clock: save.clock ?? this.state.clock };
+    const loaded = { ...save, temp: save.temp ?? this.state.temp, system: clonePlain(options.system ?? save.system ?? this.system), plugins: { ...save.plugins }, interaction: save.interaction ?? null, choice: save.choice ?? null, dialogue: save.dialogue ?? null, clock: save.clock ?? this.state.clock };
     try {
-      await Promise.all(Object.keys(this.state.plugins).flatMap((id) => {
+      await Promise.all(Object.keys(loaded.plugins).flatMap((id) => {
         const provider = this.nativeProviders.get(id);
         return provider ? [this.loadNativeContract(provider)] : [];
       }));
       if (this.abort.signal.aborted) return { reason: "stopped", at: { ...save.position } };
-      this.validatePlugins(this.state.plugins);
-      if (this.state.interaction) {
-        const { command } = this.state.interaction;
+      assertJson(loaded.plugins);
+      for (const [id, slot] of Object.entries(loaded.plugins)) {
+        const contract = this.pluginContracts.get(id);
+        if (contract?.migrate && slot && slot.version !== contract.version) {
+          loaded.plugins[id] = { version: contract.version, state: contract.migrate(slot.version, slot.state) };
+        }
+      }
+      this.validatePlugins(loaded.plugins);
+      if (loaded.interaction) {
+        const { command } = loaded.interaction;
         const impl = this.implementations.get(command);
         const contract = impl?.interaction ?? (impl?.nativeInteraction && this.pluginContracts.get(impl.nativeInteraction.id));
         if (!contract) throw new EvalError(`Missing plugin for @${command}`);
-        interactionContext(contract, this.state);
+        interactionContext(contract, loaded);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.host.onDiagnostic?.({ severity: "error", code: "save-plugin", message, file: fileOf(save.position.unit), line: 0 });
       return { reason: "error", at: { ...save.position }, message };
     }
+    this.revision++;
+    this.replay = null;
+    this.steps = 0;
+    this.state = loaded;
     const beforeRelocate = this.state.position;
     const wasMigrated = Boolean(beforeRelocate.anchor?.migrated);
     this.state.position = await this.relocate(this.state.position, splitTargets);

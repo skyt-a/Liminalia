@@ -43,6 +43,7 @@ export type RoutineDot = "ready" | "ok" | "fail" | "off";
 export function routineDot(routine: AiRoutine, last: RoutineRun | undefined, ignored: ReadonlySet<string>): RoutineDot {
   if (!routine.enabled || !last) return "off";
   if (last.status === "failed") return "fail";
+  if (last.omitted?.length) return "ready";
   const counts = countFindings(last, ignored);
   return Object.values(counts).some((n) => n > 0) ? "ready" : "ok";
 }

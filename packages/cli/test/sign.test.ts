@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { entitlementsPlist, hasIdentity, macSigning, maskNotaryArgs, notaryIssues, notarySubmitArgs, parseNotaryResult } from "../src/sign/mac.ts";
-import { DEFAULT_TIMESTAMP, parseSignCommand, signCommand, windowsSigning } from "../src/sign/windows.ts";
+import { DEFAULT_TIMESTAMP, parseSignCommand, signCommand, signWindowsFile, windowsSigning } from "../src/sign/windows.ts";
 import { wrapCommand } from "../src/commands/build.ts";
 
 describe("Windows の実行ファイルを包むコマンド（build.windows.wrap）", () => {
@@ -89,8 +90,62 @@ describe("Windows 版の署名（build.windows.sign）", () => {
     // osslsigncode ではパスワードをコマンドライン引数に露出させず一時ファイル経由（-readpass）で渡す
     expect(c.args).not.toContain("pw");
     const win = windowsSigning({ pfx: "cert.pfx", passwordEnv: "MY_PW", timestampUrl: "http://ts.example" }, dir, { env: { MY_PW: "pw" }, platform: "win32", findTool: () => "C:\\signtool.exe" });
-    expect(signCommand(win!.signer!, "C:\\out\\Game.exe", { name: "Game", password: "pw" }).args).toEqual(["sign", "/f", join(dir, "cert.pfx"), "/p", "pw", "/fd", "SHA256", "/tr", "http://ts.example", "/td", "SHA256", "/d", "Game", "C:\\out\\Game.exe"]);
+    expect(signCommand(win!.signer!, "C:\\out\\Game.exe", { name: "Game" }).args).toEqual(["/fd", "SHA256", "/tr", "http://ts.example", "/td", "SHA256", "/d", "Game", "C:\\out\\Game.exe"]);
   });
+
+  it.skipIf(process.platform !== "win32")("署名の成功時も失敗時も専用ストアと鍵を残さない", () => {
+    const env = { ...process.env, TEST_PFX: join(dir, "cert.pfx"), TEST_PW: "test-only", REPORT: join(dir, "report") };
+    const encode = (source: string) => Buffer.from(source, "utf16le").toString("base64");
+    const ps = (source: string) => execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", encode(source)], { env });
+    // テスト用 CA を信頼ストアに登録せず、公開証明書だけを署名用の PFX に同梱する。
+    ps(String.raw`
+using namespace System.Security.Cryptography
+using namespace System.Security.Cryptography.X509Certificates
+$ErrorActionPreference = 'Stop'
+function Request([string]$cn) {
+  [CertificateRequest]::new("CN=$cn", [RSA]::Create(), [HashAlgorithmName]::SHA256, [RSASignaturePadding]::Pkcs1)
+}
+$now = [DateTimeOffset]::UtcNow
+$issuer = Request 'Test CA'
+$issuer.CertificateExtensions.Add([X509BasicConstraintsExtension]::new($true, $false, 0, $true))
+$ca = $issuer.CreateSelfSigned($now.AddDays(-1), $now.AddDays(2))
+$key = [RSA]::Create()
+$req = [CertificateRequest]::new('CN=Test Leaf', $key, [HashAlgorithmName]::SHA256, [RSASignaturePadding]::Pkcs1)
+$leaf = $req.Create($ca, $now, $now.AddDays(1), [byte[]](1,2,3,4))
+$all = [X509Certificate2Collection]::new()
+[void]$all.Add([X509Certificate2]::new($ca.RawData))
+[void]$all.Add([RSACertificateExtensions]::CopyWithPrivateKey($leaf, $key))
+[IO.File]::WriteAllBytes($env:TEST_PFX, $all.Export([X509ContentType]::Pfx, $env:TEST_PW))
+`);
+    // SignTool の代役から、指定のストア、拇印、実際に使えた鍵の保存先を記録する。
+    const inspect = String.raw`
+using namespace System.Security.Cryptography.X509Certificates
+$ErrorActionPreference = 'Stop'
+$store = "Cert:\CurrentUser\$env:STORE"
+$leaf = Get-Item -LiteralPath "$store\$env:THUMB"
+if ($leaf.Subject -ne 'CN=Test Leaf' -or !(Get-ChildItem $store | Where-Object Subject -eq 'CN=Test CA')) { exit 2 }
+$key = [RSACertificateExtensions]::GetRSAPrivateKey($leaf)
+if ($key -is [Security.Cryptography.RSACryptoServiceProvider]) {
+  $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  $path = "$env:APPDATA\Microsoft\Crypto\RSA\$sid\" + $key.CspKeyContainerInfo.UniqueKeyContainerName
+} else {
+  $path = "$env:APPDATA\Microsoft\Crypto\Keys\" + $key.Key.UniqueName
+}
+if (!(Test-Path -LiteralPath $path) -or $env:TEST_PW) { exit 3 }
+[IO.File]::WriteAllLines($env:REPORT, [string[]]@($store, $path))
+`;
+    const tool = join(dir, "inspect.cmd");
+    writeFileSync(tool, `@echo off\r\nset STORE=%3\r\nset THUMB=%5\r\npowershell.exe -NoProfile -NonInteractive -EncodedCommand ${encode(inspect)}\r\nif errorlevel 1 exit /b 2\r\nexit /b %RESULT%\r\n`);
+    const signer = { kind: "signtool", tool, pfx: env.TEST_PFX, passwordEnv: "TEST_PW", timestamp: "https://ts.example" } as const;
+    for (const result of ["0", "1"]) {
+      rmSync(env.REPORT, { force: true });
+      const run = () => signWindowsFile(signer, "file.exe", { name: "test", env: { ...env, RESULT: result } });
+      if (result === "0") run();
+      else expect(run).toThrow(/SignTool failed/);
+      expect(readFileSync(env.REPORT, "utf8")).toContain("Liminalia-");
+      ps("foreach ($path in [IO.File]::ReadAllLines($env:REPORT)) { if (Test-Path -LiteralPath $path) { exit 1 } }");
+    }
+  }, 60_000);
 
   it("環境変数の証明書が設定より優先する", () => {
     writeFileSync(join(dir, "other.pfx"), "x");

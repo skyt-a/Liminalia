@@ -21,6 +21,7 @@ export interface UndoStep {
 /** 現在開いているファイルに対するエディタ操作アダプタ。 */
 export interface UndoEditor {
   file: string;
+  readOnly?: boolean;
   text(): string;
   /** CodeMirror の現在の Undo / Redo 履歴深度を返す。 */
   depth(): number;
@@ -33,14 +34,14 @@ export interface UndoEditor {
 }
 
 export interface EditUndoHost {
-  editor(): UndoEditor | null;
+  editor(file: string): UndoEditor | null;
   read(file: string): Promise<{ text: string; hash: string }>;
   /** ファイルのハッシュが `baseHash` と一致する場合のみ書き込む（競合時は `false`）。 */
   write(file: string, text: string, baseHash: string): Promise<boolean>;
 }
 
 /** Undo / Redo 実行結果。`ok`: 成功（`disk` はディスク書き込みを伴ったか）、`empty`: 対象履歴なし、`stale`: 後続変更との競合により中止。 */
-export type UndoResult = { kind: "ok"; disk: boolean } | { kind: "empty" } | { kind: "stale"; file: string };
+export type UndoResult = { kind: "ok"; disk: boolean } | { kind: "empty" } | { kind: "stale"; file: string } | { kind: "partial"; files: string[] };
 
 /** 画面ごとに保持する最大 Undo 履歴件数。 */
 const LIMIT = 50;
@@ -51,6 +52,7 @@ export type UndoOp = readonly UndoStep[];
 type Plan = { step: UndoStep; how: "history" | "replace" | "none" } | { step: UndoStep; how: "disk"; hash: string };
 
 export class EditUndo {
+  private busy = false;
   private readonly done: UndoStep[][] = [];
   private readonly undone: UndoStep[][] = [];
 
@@ -108,21 +110,30 @@ export class EditUndo {
   }
 
   private async move(from: UndoStep[][], to: UndoStep[][], op: UndoStep[] | undefined, dir: "back" | "forward"): Promise<UndoResult> {
-    if (!op) return { kind: "empty" };
+    if (!op || this.busy) return { kind: "empty" };
+    this.busy = true;
+    try {
+      return await this.apply(from, to, op, dir);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async apply(from: UndoStep[][], to: UndoStep[][], op: UndoStep[], dir: "back" | "forward"): Promise<UndoResult> {
     const steps = dir === "back" ? [...op].reverse() : op;
     const now = (s: UndoStep) => (dir === "back" ? s.after : s.before);
     const next = (s: UndoStep) => (dir === "back" ? s.before : s.after);
     // 書き込みを始める前に、全対象ファイルが記録時点の内容と一致しているか事前検証する（1つでも競合していれば一切書き換えない）
     const plans: Plan[] = [];
     for (const step of steps) {
-      const ed = this.host.editor();
+      const ed = this.host.editor(step.file);
       if (ed && ed.file === step.file) {
         // エディタ側の ⌘Z で先行して変更前の内容に戻っている場合は適用済みとしてスキップする
         if (ed.text() === next(step)) {
           plans.push({ step, how: "none" });
           continue;
         }
-        if (ed.text() !== now(step)) return { kind: "stale", file: step.file };
+        if (ed.readOnly || ed.text() !== now(step)) return { kind: "stale", file: step.file };
         const top = dir === "back" ? ed.depth() === step.depth : step.depth !== null && ed.depth() === step.depth - 1 && ed.redoDepth() > 0;
         plans.push({ step, how: step.depth !== null && top ? "history" : "replace" });
       } else {
@@ -135,15 +146,49 @@ export class EditUndo {
         plans.push({ step, how: "disk", hash: disk.hash });
       }
     }
-    let disk = false;
-    for (const p of plans) {
-      if (p.how === "none") continue;
-      if (p.how === "disk") {
-        if (!(await this.host.write(p.step.file, next(p.step), p.hash))) return { kind: "stale", file: p.step.file };
-        disk = true;
-        continue;
+    // ディスクへの書き込みがすべて成功するまでエディタの履歴は動かさない。
+    const written: UndoStep[] = [];
+    const restore = async (): Promise<string[]> => {
+      const failed: string[] = [];
+      for (const step of written.reverse()) {
+        try {
+          const current = await this.host.read(step.file);
+          if (current.text === now(step)) continue;
+          // 途中で別の編集が入ったファイルは復元時にも上書きしない。
+          if (current.text !== next(step) || !await this.host.write(step.file, now(step), current.hash)) failed.push(step.file);
+        } catch {
+          // 復元できないファイルをまとめて通知し、残りの復元も試す。
+          failed.push(step.file);
+        }
       }
-      const ed = this.host.editor()!;
+      return failed;
+    };
+    const conflict = async (file: string): Promise<UndoResult> => {
+      const files = await restore();
+      return files.length ? { kind: "partial", files } : { kind: "stale", file };
+    };
+    for (const p of plans) {
+      if (p.how !== "disk") continue;
+      const { step } = p;
+      if (this.host.editor(step.file)?.file === step.file) return conflict(step.file);
+      try {
+        if (!await this.host.write(step.file, next(step), p.hash)) return conflict(step.file);
+        written.push(step);
+      } catch (error) {
+        const files = await restore();
+        if (files.length) return { kind: "partial", files };
+        throw error;
+      }
+    }
+    // 通信中のペイン切り替えや追加入力を検出し、再検証と反映の間には await を挟まない。
+    const editors = [];
+    for (const p of plans) {
+      if (p.how === "none" || p.how === "disk") continue;
+      const ed = this.host.editor(p.step.file);
+      if (!ed || ed.readOnly || ed.file !== p.step.file || ed.text() !== now(p.step)) return conflict(p.step.file);
+      editors.push({ ed, p });
+    }
+    for (const { ed, p } of editors) {
       if (p.how === "history") {
         if (dir === "back") ed.undo();
         else ed.redo();
@@ -151,8 +196,11 @@ export class EditUndo {
       // CodeMirror の履歴トランザクション結合単位の差で期待テキストとずれた場合は、全文置換で内容を一致させる
       if (ed.text() !== next(p.step)) ed.replace(next(p.step));
     }
-    from.splice(from.indexOf(op), 1);
-    to.push(op);
-    return { kind: "ok", disk };
+    const index = from.indexOf(op);
+    if (index >= 0) {
+      from.splice(index, 1);
+      to.push(op);
+    }
+    return { kind: "ok", disk: written.length > 0 };
   }
 }

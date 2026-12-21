@@ -130,6 +130,7 @@ export class ScriptSession {
       file: () => this.file,
       sync: () => this.sync,
       editor: () => this.editorNow,
+      splitEditor: (file) => tools.split?.file === file ? tools.split.activeEditor : null,
       locked: (file) => this.locked(file),
       flush: () => this.flush(),
       open: (file, line) => void this.open(file, line),

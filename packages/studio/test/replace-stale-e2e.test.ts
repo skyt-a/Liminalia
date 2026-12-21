@@ -136,6 +136,24 @@ describe.skipIf(!process.env.LIMINALIA_E2E_BROWSER)("全ファイルの置換と
     expect(disabled).toBe(true);
   });
 
+  it("左右の原稿を一括置換し、両方のエディタと保存内容をまとめて戻す", async () => {
+    await page.evaluate(() => (window as unknown as { __liminaliaStudioApp: { dispatch(action: object): Promise<void> } })
+      .__liminaliaStudioApp.dispatch({ type: "split/open", file: "epilogue", line: 1 }));
+    const split = page.locator(".split-pane .cm-content");
+    await split.waitFor();
+    const read = (file: string) => readFileSync(join(dir, "scenario", `${file}.lim`), "utf8");
+    const before = [read("start"), read("epilogue")];
+    await openReplace("夜明け", "夜明け前");
+    await page.locator(".replace-run").click();
+    await expect.poll(start).toContain("夜明け前");
+    await expect.poll(() => split.textContent()).toContain("夜明け前");
+    await expect.poll(() => read("epilogue")).toContain("夜明け前");
+    await page.locator(".replace-undo").click();
+    await expect.poll(() => split.textContent()).not.toContain("夜明け前");
+    await expect.poll(start).not.toContain("夜明け前");
+    await expect.poll(() => [read("start"), read("epilogue")]).toEqual(before);
+  });
+
   it("結果が届けば、今の探し方の結果で置換する", async () => {
     await openReplace("望遠鏡", "遠眼鏡");
     await page.locator(".replace-run").click();

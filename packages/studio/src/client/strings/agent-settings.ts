@@ -324,6 +324,7 @@ export const stringsAgentSettings = {
       clean: "指摘はありません",
       running: "実行中…",
       error: (reason: string) => `実行に失敗しました（${reason}）`,
+      omitted: (n: number) => `今回の AI 校閲の対象外（${n} 件）`,
       skipped: { approval: "このパソコンで自動実行を許可していないため、AI での確認を省きました", agent: "AI で確認はエージェント未選択のためスキップしました", failed: "AI で確認は失敗したため結果に含まれていません", unreadable: "AI の回答を解析できなかったため AI レビューは結果に含まれていません" } as Record<string, string>,
       ignored: (n: number) => `無視した指摘 ${n} 件`,
       restore: "戻す",

@@ -158,7 +158,21 @@ export function wireViews(app: StudioApp): WiredViews {
   const writer = new ScriptWriter({
     api: tools.api,
     script: scriptApi(app),
-    flush: () => tools.script.flushScript(),
+    splitEditor: (file) => {
+      const other = tools.split?.file === file ? tools.split.activeEditor : null;
+      return other && {
+        readOnly: other.state.readOnly,
+        text: () => other.text(),
+        replace: (text) => {
+          other.replaceAll(text);
+          return undoDepth(other.state);
+        },
+      };
+    },
+    flush: async () => {
+      await tools.script.flushScript();
+      await tools.split?.flush();
+    },
     changed: async () => {
       await dispatch({ type: "project/reload" });
       void dispatch({ type: "check/run" });
@@ -1101,7 +1115,8 @@ export function wireViews(app: StudioApp): WiredViews {
       const open = { label: S.agents.routines.notice.open, run: () => showCheck("routines") };
       if (run.status === "failed") tools.notify(S.agents.routines.notice.failed(run.name), open);
       else if (n > 0 && routine.notify.found) tools.notify(S.agents.routines.notice.found(run.name, n), open);
-      else if (n === 0 && routine.notify.clean) tools.notify(S.agents.routines.notice.clean(run.name), open);
+      else if (n === 0 && routine.notify.clean) tools.notify(run.status === "partial"
+        ? `${run.name}  ${S.agents.routines.history.partial}` : S.agents.routines.notice.clean(run.name), open);
     });
     onCleanup(() => {
       clearInterval(timer);

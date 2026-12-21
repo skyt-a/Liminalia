@@ -490,8 +490,14 @@ export function RoutinesPanel(props: { src: AgentRoutinesSource; visible: Access
                       )}
                     </For>
                   </div>
+                  <Show when={run().omitted?.length}>
+                    <details class="agents-note routines-skipped">
+                      <summary>{R().result.omitted(run().omitted!.length)}</summary>
+                      <For each={run().omitted}>{(range) => <div>{range}</div>}</For>
+                    </details>
+                  </Show>
                   <For each={run().skipped}>{(s) => <p class="agents-note routines-skipped">{R().result.skipped[s.reason]}</p>}</For>
-                  <Show when={visible().length === 0 && run().status !== "failed"}>
+                  <Show when={visible().length === 0 && run().status === "ok"}>
                     <p class="agents-note routines-clean">{R().result.clean}</p>
                   </Show>
                   <For each={visible()} keyed={(f) => `${f.id}:${f.line}`}>

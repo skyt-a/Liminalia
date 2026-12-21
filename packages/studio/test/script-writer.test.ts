@@ -63,3 +63,16 @@ describe("開いていないファイルへの書き込み", () => {
     expect(await stale.apply(new Map([["start", [edit]]]))).toEqual({ written: [], failed: [{ file: "start", reason: "changed" }] });
   });
 });
+
+it("分割側の未保存本文と Undo 履歴を使い、ディスクへ直接書き込まない", async () => {
+  let text = "未保存\n二行目\n三行目";
+  const steps: unknown[] = [];
+  const writer = new ScriptWriter({
+    api: {} as Api, script: { current: () => null } as unknown as StudioScript,
+    splitEditor: (file) => file !== "right" ? null : { readOnly: false, text: () => text, replace: (next) => { text = next; return 3; } },
+    flush: async () => undefined, changed: async () => undefined, recorded: (batch) => steps.push(...batch),
+  });
+  expect((await writer.apply(new Map([["right", [edit]]]))).written).toEqual(["right"]);
+  expect(text).toBe("未保存\n置き換えた");
+  expect(steps).toEqual([{ file: "right", before: "未保存\n二行目\n三行目", after: text, depth: 3 }]);
+});

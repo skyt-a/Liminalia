@@ -286,7 +286,7 @@ export async function assemble(root: HTMLElement, api: Api, options: StudioOptio
     };
     const state = new StudioStateWriter(store, { api, look, notify, script }, dispatchLater);
     // ゲーム設定・プロジェクト設定・変数画面での liminalia.json や翻訳データの編集を、画面別の ⌘Z で Undo できるよう記録する
-    const viewUndo = new ViewUndo(store, { api, notify, script, dispatch: dispatchLater }, { flushViews: () => tools.views.flush(), reload: () => void dispatchLater({ type: "studio/reload" }) });
+    const viewUndo = new ViewUndo(store, { api, notify, script, get split() { return late.split; }, dispatch: dispatchLater }, { flushViews: () => tools.views.flush(), reload: () => void dispatchLater({ type: "studio/reload" }) });
     let layout!: LayoutTools;
     let marks!: MarksTools;
     let here!: HereTools;

@@ -63,11 +63,11 @@ When the game is played in Japanese, the image with the same name in the `@ja` f
 
 ## Check for text overflow and overlapping ruby
 
-Translated lines often run longer than the source language and can overflow the message window, the name box, or a choice button. Run `lim overflow` on the command line to render each language in headless Chromium and check every page automatically.
+Translated lines often run longer than the source language and can overflow the message window, the name box, or a choice button. Run `lim overflow` on the command line to render each language in headless Chromium and check the rendered pages.
 
 ```bash
-lim overflow --lang en
-lim overflow --text-scale 130
+lim overflow
+lim overflow --language en
 ```
 
-Leaving out `--lang` checks the source language and every language configured in the project in turn. Add `--text-scale` to verify that lines still fit when a player enlarges the text size in Settings. Collisions between adjacent ruby annotations or the line above are reported at the same time.
+Without `--language`, all configured languages and the source language are checked. Each scene starts with default variables and stops at the first choice. Other branches and later pages may be missed.

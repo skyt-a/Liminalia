@@ -18,8 +18,7 @@ export class Accessibility {
     this.live.setAttribute("role", "log");
     this.live.setAttribute("aria-live", "polite");
     stage.append(this.live);
-    // 1 文字ずつ分割された本文 DOM はスクリーンリーダーから隠し、`aria-live` 側の連結テキストのみを読ませる
-    stage.querySelector(".message .text")?.setAttribute("aria-hidden", "true");
+    this.live.setAttribute("aria-relevant", "additions");
     // キーボードやゲームパッドでボタンにフォーカスが移ったときのみラベルを読み上げる（ポインタクリック時は読まない）
     stage.addEventListener("focusin", (e) => {
       if (!this.voiceOn) return;
@@ -51,11 +50,18 @@ export class Accessibility {
     return this.descriptions.splice(0);
   }
 
+  /** 同じ台詞が連続しても log に新しい項目として追加する。 */
+  private publish(text: string): void {
+    const entry = document.createElement("span");
+    entry.textContent = text;
+    this.live.replaceChildren(entry);
+  }
+
   /** ページ表示完了を通知する。`voiced` が `true`（ボイス再生あり）の場合は TTS での本文読み上げを省略する。`spoken` はルビ展開済みの読み上げ用文字列。 */
   page(speaker: string | null, text: string, voiced: boolean, spoken = text): void {
     const notes = this.takeDescriptions();
     // 本文テキストをそのままライブリージョンへ渡す（括弧の有無は `ui.text.quotes` 適用済み）。話者名との連結形式は現在の言語設定に従う
-    this.live.textContent = [...notes, speaker ? TEXT.a11y.line(speaker, text) : text].join(" ");
+    this.publish([...notes, speaker ? TEXT.a11y.line(speaker, text) : text].join(" "));
     const read = !voiced && spoken.trim() ? [speaker ? TEXT.a11y.speak(speaker, spoken) : spoken] : [];
     if (this.voiceOn && notes.length + read.length > 0) this.say([...notes, ...read].join(" "), true);
   }
@@ -75,14 +81,14 @@ export class Accessibility {
   announce(text: string): void {
     const t = text.trim();
     if (!t) return;
-    this.live.textContent = t;
+    this.publish(t);
     if (this.voiceOn) this.say(t);
   }
 
   /** 選択肢一覧の表示をスクリーンリーダーと TTS へ通知する。 */
   choices(options: readonly string[], heading: string): void {
     const notes = this.takeDescriptions();
-    this.live.textContent = [...notes, TEXT.a11y.list(heading, options)].join(" ");
+    this.publish([...notes, TEXT.a11y.list(heading, options)].join(" "));
     if (this.voiceOn) this.say([...notes, TEXT.a11y.speakList(heading, options)].join(" "));
   }
 

@@ -229,7 +229,11 @@ export class ConsultService {
     const settings = this.host.settings();
     // 参照資料の選択リストが指定されていれば、プロジェクト登録済み資料のうち該当するものだけに絞り込む
     const references = req.references ? settings.references.filter((r) => req.references!.includes(r)) : settings.references;
+    const staging = req.action === "expandMemo" || req.action === "direction" || req.action === "command";
+    // 到達状態を確認できないときは推測した背景や立ち絵を渡さない。
+    const stageBefore = ranged && staging ? await project.stageBefore?.(req.file!, text, from).catch(() => "") : undefined;
     const context = buildContext({
+      ...(stageBefore ? { stageBefore } : {}),
       root: project.root,
       scenarioDir: project.scenarioDir,
       ...(ranged ? { file: req.file!, text, from, to } : {}),

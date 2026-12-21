@@ -272,6 +272,26 @@ interface RuleArgs {
   vague: number;
 }
 
+const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+
+/** 文字送りと縦中横の境界を揃え、結合文字や絵文字の途中で分割しない。 */
+function textUnits(text: string, vertical: boolean): { text: string; style: string }[] {
+  const chars = graphemes ? Array.from(graphemes.segment(text), (part) => part.segment) : Array.from(text);
+  const units = [];
+  for (let i = 0; i < chars.length;) {
+    const ch = chars[i++]!;
+    if (vertical && /^\d$/.test(ch)) {
+      const start = i - 1;
+      while (i < chars.length && /^\d$/.test(chars[i]!)) i++;
+      if (i - start <= 2) units.push({ text: chars.slice(start, i).join(""), style: " tcy" });
+      else for (let j = start; j < i; j++) units.push({ text: chars[j]!, style: " upright" });
+    } else if (vertical && /^[!?]$/.test(ch) && /^[!?]$/.test(chars[i] ?? "")) {
+      units.push({ text: ch + chars[i++]!, style: " tcy" });
+    } else units.push({ text: ch, style: "" });
+  }
+  return units;
+}
+
 function ruleOf(a: Record<string, Value>): RuleArgs | null {
   const image = typeof a.rule === "string" && a.rule !== "" ? a.rule : undefined;
   const pattern = typeof a.pattern === "string" && a.pattern !== "" ? (a.pattern as RulePattern) : undefined;
@@ -1854,21 +1874,10 @@ export class DomHost implements Host {
       rt.textContent = ruby;
       r.append(text, rt);
       units.push(r);
-    } else if (this.message.classList.contains("vertical") && !this.message.classList.contains("balloon")) {
-      // 縦書き時: 半角数字は 2 桁以下を縦中横、3 桁以上を 1 文字ずつ正立配置とし、感嘆符・疑問符の連字（!! / !? / ?!）も縦中横にする
-      for (const [m] of text.matchAll(/[0-9]{3,}|[0-9]{1,2}|[!?][!?]|[\s\S]/gu)) {
-        if (/^[0-9]{3,}$/.test(m)) {
-          for (const d of m) units.push(Object.assign(document.createElement("span"), { className: `ch upright${shown}`, textContent: d }));
-        } else {
-          units.push(Object.assign(document.createElement("span"), { className: /^(?:[0-9]{1,2}|[!?][!?])$/.test(m) ? `ch tcy${shown}` : `ch${shown}`, textContent: m }));
-        }
-      }
     } else {
-      for (const ch of text) {
-        const s = document.createElement("span");
-        s.className = `ch${shown}`;
-        s.textContent = ch;
-        units.push(s);
+      const vertical = this.message.classList.contains("vertical") && !this.message.classList.contains("balloon");
+      for (const unit of textUnits(text, vertical)) {
+        units.push(Object.assign(document.createElement("span"), { className: `ch${unit.style}${shown}`, textContent: unit.text }));
       }
     }
     let lead: HTMLElement | undefined;
@@ -1884,28 +1893,37 @@ export class DomHost implements Host {
       }
     }
     if (perChar !== 0) units.forEach((u, i) => { u.style.animationDelay = `${i * perChar}ms`; });
-    // 用語集の語句検出: 出現を通知し、横書きの 1 文字 1 要素構成であればリンク用のクラスを付与する（縦中横で要素数が文字数とずれる場合は装飾しない）
-    if (this.glossary && ruby === null) {
-      const chars = [...text];
-      const marking = units.length === chars.length;
+    // 正規表現の UTF-16 オフセットに表示単位を対応させる。ルビの読みは検索対象に含めない。
+    if (this.glossary && !style.image) {
       let offset = 0;
-      let unitIndex = 0;
+      let index = 0;
       for (const m of text.matchAll(this.glossary.pattern)) {
         const id = this.glossary.ids.get(m[0]);
         if (!id) continue;
         this.glossary.shown(id);
-        if (!marking || !this.glossary.link.has(m[0])) continue;
-        // match.index は UTF-16 コード単位、units は Unicode コードポイント単位のため、前回マッチ位置からの差分でインデックスを進める。
-        unitIndex += [...text.slice(offset, m.index)].length;
-        const end = unitIndex + [...m[0]].length;
-        offset = m.index + m[0].length;
-        while (unitIndex < end) {
-          const u = units[unitIndex++]!;
-          u.classList.add("lm-term");
-          u.dataset.term = id;
+        if (!this.glossary.link.has(m[0])) continue;
+        const end = m.index + m[0].length;
+        let first = true;
+        while (index < units.length && offset < end) {
+          const unit = units[index++]!;
+          offset += ruby === null ? unit.textContent!.length : text.length;
+          if (offset <= m.index) continue;
+          unit.classList.add("lm-term");
+          unit.dataset.term = id;
+          if (first) {
+            first = false;
+            wrap.dataset.lmPlayNav = "";
+            unit.tabIndex = 0;
+            unit.setAttribute("role", "button");
+            unit.setAttribute("aria-label", m[0]);
+          }
         }
       }
     }
+    // 本文はライブリージョンでまとめて通知し、用語だけを操作可能にする。
+    if (wrap.hasAttribute("data-lm-play-nav")) {
+      for (const unit of units) if (!unit.hasAttribute("role")) unit.setAttribute("aria-hidden", "true");
+    } else wrap.setAttribute("aria-hidden", "true");
     // 文字エフェクト（{fx …}）は内側要素に付与する（外側要素は文字送りアニメーションで使用）。出現系エフェクト（pop / fade）は一括表示時には付与しない。
     // 画面揺れ軽減モード時は揺れ文字（shake）のみ無効化する（ネイティブ版の calmText と同様。wave 等は維持）
     const fx = textFx(style.fx, this.reduceShake);

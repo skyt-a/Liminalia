@@ -193,7 +193,11 @@ export class SplitPane {
     return !!this.editorInstance?.view.hasFocus;
   }
 
-  /** 現在開いているファイルの EditorState（閉じている場合は null）。 */
+  /** 一括編集の取り消しでもこのペインの履歴を使う。 */
+  get activeEditor(): ScriptEditor | null {
+    return this.file ? this.editorInstance : null;
+  }
+
   get state(): EditorState | null {
     return this.file && this.editorInstance ? this.editorInstance.state : null;
   }

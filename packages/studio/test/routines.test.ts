@@ -423,3 +423,80 @@ describe("自動実行と手動実行の分離", () => {
     expect(f.calls).toEqual([]);
   });
 });
+
+it("長編では変更行と未確認範囲を優先し、1回に1セッションだけ使う", async () => {
+  const scripts = [{ file: "first", text: "文".repeat(65_000) }, { file: "second", text: "文".repeat(60_000) }, { file: "last", text: "初稿" }];
+  const f = fake([routine({ run: ["aiReview"] })], { scripts: async () => scripts });
+  const run = async () => {
+    f.clock.now += 16 * 60_000;
+    return (await runOnce(new RoutineRunner(root, f.host), "night", "schedule")).state.runs[0]!;
+  };
+  expect(await run()).toMatchObject({ status: "partial", omitted: ["second.lim:1–1"] });
+  scripts[2]!.text = "変更後";
+  await run();
+  expect(f.asked[1]).toContain("変更後");
+  expect(f.asked[1]).toContain("### second.lim");
+  expect(f.asked).toHaveLength(2);
+  await run();
+  expect(f.asked).toHaveLength(2);
+});
+
+it("単一ファイルの後半にも元の行番号で到達する", () => {
+  const scripts = [{ file: "long", text: ["あ", "い", "う"].map((v) => v.repeat(80)).join("\n") }];
+  const first = reviewPrompt(scripts, [], 108);
+  const next = reviewPrompt(scripts, [], 108, first);
+  expect(next.prompt).toContain("2: い");
+  expect(next.omitted).toEqual(["long.lim:1–1", "long.lim:3–3"]);
+});
+
+describe("長編の AI 校閲の指摘", () => {
+  function longReview() {
+    const scripts = [{ file: "story", text: ["前", "後"].map((v) => v.repeat(70_000)).join("\n") }];
+    let answer = "[]";
+    let instructions = "初期設定";
+    const f = fake([routine({ run: ["aiReview"] })], {
+      scripts: async () => scripts, answer: async () => answer, instructions: () => instructions,
+    });
+    return {
+      asked: f.asked,
+      scripts,
+      changeInstructions: () => { instructions = "指示変更"; },
+      async review(numbers: number[], trigger: "schedule" | "manual" | "save" = "schedule") {
+        answer = JSON.stringify(numbers.map((line) => ({ file: "story", line, kind: "variant", message: "要確認" })));
+        f.clock.now += 16 * 60_000;
+        // 毎回保存ファイルから復元し、メモリにだけ残る実装も検出する。
+        const run = (await runOnce(new RoutineRunner(root, f.host), "night", trigger)).state.runs[0]!;
+        return run.findings.map((f) => f.line);
+      },
+    };
+  }
+
+  it("後半に指摘がなくても前半の指摘を残し、確認完了後は再送しない", async () => {
+    const f = longReview();
+    expect(await f.review([1])).toEqual([1]);
+    expect(await f.review([])).toEqual([1]);
+    expect(await f.review([])).toEqual([1]);
+    expect(f.asked).toHaveLength(2);
+    expect(f.asked[1]).toContain("2: 後");
+  });
+
+  it("確認した範囲だけ置き換え、別の範囲の誤った回答を除外する", async () => {
+    const f = longReview();
+    await f.review([1]);
+    expect(await f.review([2])).toEqual([1, 2]);
+    expect(await f.review([2], "manual")).toEqual([2]);
+    expect(await f.review([])).toEqual([]);
+  });
+
+  it("変更、削除、校閲指示の変更で古い指摘を無効にする", async () => {
+    const f = longReview();
+    await f.review([1]);
+    await f.review([2]);
+    f.scripts[0]!.text = f.scripts[0]!.text.replace("前", "新");
+    expect(await f.review([], "save")).toEqual([2]);
+    f.changeInstructions();
+    expect(await f.review([1])).toEqual([1]);
+    f.scripts.splice(0, 1, { file: "other", text: "別のファイル" });
+    expect(await f.review([])).toEqual([]);
+  });
+});

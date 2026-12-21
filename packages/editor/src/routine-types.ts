@@ -90,6 +90,8 @@ export interface RoutineRun {
   status: "ok" | "partial" | "failed";
   error?: string;
   ran: RoutineKind[];
+  /** 今回 AI に渡していないファイルと行範囲。 */
+  omitted?: string[];
   skipped: { kind: RoutineKind; reason: SkipReason }[];
   findings: RoutineFinding[];
 }

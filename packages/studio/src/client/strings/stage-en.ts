@@ -50,6 +50,7 @@ export const stringsStageEn: Widen<typeof stringsStage> = {
     macroUsesFailed: (message: string) => `Couldn't find the lines using this macro: ${message}`,
     undoEmpty: "Nothing to undo on this screen",
     redoEmpty: "Nothing to redo on this screen",
+    undoPartial: (files: string) => `Could not restore all files. Check ${files}`,
     undoStale: "The script has changed since, so this can't be undone here. Undo it in the script",
     undoChanged: (name: string) => `${name} was changed elsewhere, so this can't be undone`,
     undoFilesChanged: "The files changed after this, or the project was reopened, so this can't be undone",
