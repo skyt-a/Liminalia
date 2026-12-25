@@ -377,12 +377,6 @@ function watchLater(server: ViteDevServer, paths: readonly string[], created: (p
 /** 未作成ディレクトリの出現を確認するポーリング間隔（ミリ秒）。 */
 const LATER_POLL_MS = 1000;
 
-/** ファイルが書き換わったかを比べるための印（存在しなければ null）。 */
-function fileStamp(path: string): string | null {
-  const s = statSync(path, { throwIfNoEntry: false });
-  return s ? `${s.ino}:${s.size}:${s.mtimeMs}` : null;
-}
-
 /** 変更通知のあと、続きの書き込みがないか読み直すまでの時間（ミリ秒）。監視側が連続した変更を捨てる 50 ms より長くする。 */
 const SETTLE_MS = 200;
 
@@ -433,6 +427,16 @@ function watch(server: ViteDevServer, project: Project, open: () => Promise<Stud
   // Studio 共有メタデータの変更監視（Git で取り込まれた共同制作者のシーンマークや顔切り抜き設定など）
   const sharedState = join(project.root, STUDIO_SHARED_FILE);
   watchLater(server, [sharedState], () => send({ type: "studio-state-changed" }));
+  /** ファイルが存在しなければ null。権限などで確認できないときは削除と区別して undefined を返す。 */
+  const fileStamp = (path: string): string | null | undefined => {
+    try {
+      const s = statSync(path, { throwIfNoEntry: false });
+      return s ? `${s.ino}:${s.size}:${s.mtimeMs}` : null;
+    } catch (error) {
+      server.config.logger.error(`Studio: ${path} のファイル情報を取得できません: ${error}`);
+      return undefined;
+    }
+  };
   const readScenario = (path: string) =>
     void open()
       .then((ws) => {
@@ -494,7 +498,7 @@ function watch(server: ViteDevServer, project: Project, open: () => Promise<Stud
     }
     if (!["add", "change", "unlink"].includes(event) || !inScope(path)) return;
     const seen = fileStamp(path);
-    readScenario(path);
+    if (seen !== undefined) readScenario(path);
     // 監視側は短時間に続いた変更をまとめて捨てるため、Studio の保存や AI の連続した書き込みの最後の内容が通知されないことがある。
     // 落ち着いてから確かめ、読んだあとに書き換わっていれば読み直す
     clearTimeout(settling.get(path));
@@ -502,7 +506,8 @@ function watch(server: ViteDevServer, project: Project, open: () => Promise<Stud
       path,
       setTimeout(() => {
         settling.delete(path);
-        if (fileStamp(path) !== seen) readScenario(path);
+        const current = fileStamp(path);
+        if (current !== undefined && current !== seen) readScenario(path);
       }, SETTLE_MS),
     );
   });
