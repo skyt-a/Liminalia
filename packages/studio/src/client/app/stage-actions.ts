@@ -68,6 +68,8 @@ export function stageUsecases(store: StudioStore, tools: Tools): (action: StageA
   /** プレビュー自体は再構築せず、エディタのカーソルをプレビューの行へ移動して実プレイ状態で関連パネルを更新する。 */
   async function moveToStage(at: { file: string; line: number }, played: StagePlayed | null): Promise<void> {
     if (!store.project.peek()!.files.some((f) => f.file === at.file)) return;
+    // 書き換え前の原稿で進んだ位置は、いまの原稿の行番号と対応しない
+    if (stage.outdated()) return;
     stage.driven = { ...at, played: played && stage.base ? playedView(stage.base, played) : null };
     if (at.file === file()) editor().gotoLine(at.line, false, true);
     else await tools.script.open(at.file, at.line, false);
