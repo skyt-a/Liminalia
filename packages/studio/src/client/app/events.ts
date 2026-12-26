@@ -61,6 +61,12 @@ export function projectLoaded(store: StudioStore, tools: Pick<StudioTools, "look
   tools.plugins.views.projectChanged();
 }
 
+/** 外部で書き換わったシナリオをプレビューに読み直させる（表示し直す行は、続く project/changed の再計算後に決まる）。 */
+function scenarioRewritten(store: StudioStore): void {
+  store.stage.driven = null;
+  store.stage.sourceChanged();
+}
+
 /** 外部変更アクションの usecase を生成する。 */
 export function eventsUsecases(store: StudioStore, tools: Tools, dispatch: Dispatch): (action: EventsAction) => Promise<void> {
   function changed(): void {
@@ -195,6 +201,7 @@ export async function onStudioEvent(app: StudioApp, ev: StudioEvent): Promise<vo
         await script.sync.externalChange(ev.hash);
       }
       await tools.split?.externalChange(ev.file, ev.hash);
+      scenarioRewritten(store);
       await dispatch({ type: "project/reload" });
       // 他シナリオファイルの変更時は現在行までの到達ルートやプロジェクト全体のチェック結果も影響を受けるため再計算する
       void dispatch({ type: "project/changed" });
@@ -202,6 +209,7 @@ export async function onStudioEvent(app: StudioApp, ev: StudioEvent): Promise<vo
     }
     case "file-added":
     case "file-removed":
+      scenarioRewritten(store);
       await dispatch({ type: "project/reload" });
       void dispatch({ type: "project/changed" });
       break;
@@ -337,6 +345,7 @@ function listenPhoneEvents(app: StudioApp, agentsOnly = false): void {
       if (sync && disk && disk.hash !== sync.base.hash) {
         await sync.externalChange(disk.hash);
       }
+      scenarioRewritten(store);
       if (project) store.stage.setCast(project.cast);
       await Promise.all([dispatch({ type: "project/changed" }), dispatch({ type: "project/extra" }), dispatch({ type: "reviews/load" }), dispatch({ type: "studio/shared" })]);
       await tools.views.refresh();

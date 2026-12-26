@@ -379,6 +379,10 @@ function previewImageUrl(src: string): string {
 }
 
 let stageDraft: StageDraft | undefined;
+/** Studio がコマンド行の直後を静止表示している間のステージ状態（通常の再生中は null）。 */
+let stillStage: StageState | null = null;
+/** 画面に出ているステージ状態。静止表示中の system.runtime は破棄済みで直前のページの状態を残しているため、そのまま使うと消した立ち絵が戻る。 */
+const stageOnScreen = (): StageState | null => stillStage ?? system.runtime?.state.stage ?? null;
 /** Studio プレビュー用のシナリオテキストキャッシュ（ファイル名 → { text, hash }）。HMR イベントおよびソースハッシュ変更時に無効化する。 */
 const studioSourceCache = import.meta.hot && studio ? new StudioSourceCache() : null;
 let stageSourceFile = "";
@@ -743,7 +747,7 @@ if (import.meta.hot) {
     (project as { autoLayout?: unknown }).autoLayout = sent.autoLayout;
     const rules = autoLayoutRules(sent.autoLayout);
     if (system.runtime) system.runtime.autoLayout = rules;
-    void host.replaceAutoLayout(rules, system.runtime?.state.stage ?? null);
+    void host.replaceAutoLayout(rules, stageOnScreen());
     // システムテーマプリセットが変更された場合は画面コンポーネント構成が変わるためページをリロードする
     if (next.ui?.system?.preset !== themePreset && installedPlugins.some((p) => p.themes)) {
       location.reload();
@@ -757,7 +761,7 @@ if (import.meta.hot) {
   import.meta.hot.on("liminalia:cast", async () => {
     const next = await fetchJson<{ cast: Record<string, CastEntry> } | null>("project/cast.json", null);
     if (next && system.runtime) system.runtime.cast = next.cast ?? {};
-    if (next) await host.replaceCast(next.cast ?? {}, system.runtime?.state.stage ?? null);
+    if (next) await host.replaceCast(next.cast ?? {}, stageOnScreen());
     // レイアウト編集モード時はドラッグ中の一時オフセットをクリアし、更新後の配置矩形を Studio へ再通知する
     if (layoutMode) {
       (await layoutProbe()).nudgeSprites(host.context, {});
@@ -975,6 +979,7 @@ function connectStudio(timers: TimerGate): void {
     enqueue(seq, async () => {
       lastPage = null;
       ended = false;
+      stillStage = null;
       assigned = {};
       choices = [];
       const instant = !!draft || !!stageDraft;
@@ -1038,7 +1043,7 @@ function connectStudio(timers: TimerGate): void {
       updateImageRevisions(previewImages ??= {}, m.paths);
       host.refreshPreviewImages(previewImageUrl, !m.paths || m.paths.some(path => path.startsWith("characters/")));
     } else if (m?.type === "liminalia:stage-cast") {
-      void host.replaceCast(m.cast, system.runtime?.state.stage ?? null);
+      void host.replaceCast(m.cast, stageOnScreen());
     } else if (m?.type === "liminalia:stage-pause") {
       // キュー順序を待たずに即座に一時停止する（復元途中であればその時点で凍結する）
       freeze.pause();
@@ -1160,6 +1165,7 @@ function forwardStudioInput(studioWindow: Window): void {
  */
 async function showStill(stage: StageState): Promise<void> {
   system.runtime?.dispose();
+  stillStage = stage;
   lastPage = null;
   await host.reconcile({ stage });
 }

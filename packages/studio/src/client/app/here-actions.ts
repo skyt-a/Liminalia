@@ -2,7 +2,7 @@ import { afterSave, type FileText, type StageTrack, type Sweep } from "../../pro
 import { draftPreview } from "./draft-preview.ts";
 import { bandsField } from "../editor/bands.tsx";
 import { segmentOrigin } from "../model/bands.ts";
-import { analysisField, lineHasState, nearestState, type LineView } from "../editor/context.ts";
+import { analysisField, lineHasState, nearestState, sweepField, type LineView } from "../editor/context.ts";
 import { parseInline, plainInline } from "../model/inline.ts";
 import { isText, speechLine, textContent, type LineInfo } from "../model/lines.ts";
 import type { SceneLabel } from "../panes/toc.tsx";
@@ -195,7 +195,8 @@ export function hereTools(store: StudioStore, tools: Tools, dispatch: Dispatch):
     rememberSweep(ask.file, sweep, ask.range);
     const ed = editor();
     ed.setSweep(sweep, ask.text, ask.range);
-    if (h.pane === "split") return;
+    // 分割側を表示中は分割側の処理に任せる。ただしプレイヤーが古い原稿のままなら読み直させる
+    if (h.pane === "split" && !store.stage.outdated()) return;
     const idle = Date.now() - h.typedAt;
     if (ed.busy) placeSoon(Math.max(CURSOR_DELAY, TYPING_DELAY - idle));
     else placeNow();
@@ -377,7 +378,9 @@ export function hereTools(store: StudioStore, tools: Tools, dispatch: Dispatch):
     const routed = sweep?.how === "entry";
     const stage = store.stage;
     const driven = stage.driven !== null && stage.driven.file === f && stage.driven.line === line ? stage.driven : null;
-    if (!driven && !previewMain() && (!sweep || sweep.hash === tools.script.sync?.base.hash)) {
+    // エディタは再取得が終わるまで書き換え前の行状態を保持している。行番号だけずれた古い画面を表示しないよう、状態自体のハッシュで判定する
+    const known = state.field(sweepField, false)?.sweep.hash;
+    if (!driven && !previewMain() && (known === undefined || known === tools.script.sync?.base.hash)) {
       stage.driven = null;
       if (near?.state.kind === "page") {
         if (stage.show(near.state.save, near.line, sweep?.hash)) {

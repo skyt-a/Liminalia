@@ -278,7 +278,12 @@ export class ScriptEditor {
   applyExternal(text: string): void {
     const changes = textChanges(this.text(), text);
     if (changes.length === 0) return;
-    this.view.dispatch({ changes, annotations: [externalChange.of(true), Transaction.addToHistory.of(false)] });
+    const { doc, selection } = this.view.state;
+    const set = this.view.state.changes(changes);
+    // 行頭のカーソルの直前に行が挿入されると、既定ではカーソルが挿入された行へ移り、見ていた行とプレビューがずれる。元の行に留める
+    const heldLine = (pos: number) => doc.lineAt(pos).from === pos && changes.some((c) => c.from === pos && c.to === pos && c.insert.endsWith("\n"));
+    const ranges = selection.ranges.map((r) => (r.empty && heldLine(r.head) ? EditorSelection.cursor(set.mapPos(r.head, 1)) : r.map(set)));
+    this.view.dispatch({ changes: set, selection: EditorSelection.create(ranges, selection.mainIndex), annotations: [externalChange.of(true), Transaction.addToHistory.of(false)] });
   }
 
   /** プロジェクトコンテキスト（キャスト・コマンド仕様・素材一覧など）の更新を反映し、ローカル構文チェックを再実行する。 */
