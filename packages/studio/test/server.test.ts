@@ -1,9 +1,9 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadProject } from "@liminalia/project";
 import type { ViteDevServer } from "vite";
 import { lineAssigned, STUDIO_API, STUDIO_EVENT, STUDIO_WINDOW_HEADER, type CheckResult, type HistoryEntry, type ProjectInfo, type StageTrack, type Sweep, type WriteResult } from "../src/protocol.ts";
@@ -195,6 +195,33 @@ describe("開発サーバーの口", () => {
     const now = await get<{ text: string; hash: string }>("/file?file=epilogue");
     await fetch(`${base}/file`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ file: "epilogue", text: file.body.text, baseHash: now.body.hash }) });
     expect(sent.map((m) => m.data)).toEqual([{ type: "file-changed", file: "epilogue", hash: file.body.hash }]);
+  });
+
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)("変更通知時や再確認時にフォルダを開けなくても削除と扱わず、権限が戻れば変更を拾う", async () => {
+    const folder = join(dir, "scenario");
+    const path = join(folder, "epilogue.lim");
+    const original = readFileSync(path, "utf8");
+    const mode = statSync(folder).mode;
+    sent.length = 0;
+    vi.useFakeTimers();
+    try {
+      for (const watch of watchers) watch("change", path);
+      await vi.advanceTimersByTimeAsync(0);
+      chmodSync(folder, 0);
+      await vi.advanceTimersByTimeAsync(200);
+      for (const watch of watchers) watch("change", path);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sent).toEqual([]);
+      chmodSync(folder, mode);
+      writeFileSync(path, original + "\n追記。\n");
+      await vi.advanceTimersByTimeAsync(200);
+      expect(sent.map((m) => m.data)).toEqual([expect.objectContaining({ type: "file-changed", file: "epilogue" })]);
+    } finally {
+      vi.useRealTimers();
+      chmodSync(folder, mode);
+      writeFileSync(path, original);
+      for (const watch of watchers) watch("change", path);
+    }
   });
 
   it("素材のフォルダにファイルが増えたら、まとめて一度だけ知らせる", async () => {

@@ -2059,7 +2059,7 @@ export class DomHost implements Host {
           return;
         }
         // clear 指定時は既存の全立ち絵を消去しつつ新しい立ち絵を表示する（同一キャラも一旦消去するため差分差し替えや移動にはならない）。
-        const cleared = a.clear !== undefined ? Promise.all([...this.spriteEls.keys()].map((other) => this.hideSprite(other, t(num(a.clear))))) : Promise.resolve([]);
+        const cleared = a.clear !== undefined ? Promise.all(this.spritesOnStage().map((other) => this.hideSprite(other, t(num(a.clear))))) : Promise.resolve([]);
         // 未登場キャラクターのフェードイン完了を待機（wait=true）する間、前ページの話者名と本文が新しい人物とずれて見えないよう先に消去する
         if (wait && !this.spriteEls.has(who) && t(num(a.time)) > 0) this.clearForEntrance(who);
         // solo=true: StageState から外れた他キャラクターを同じ遷移時間で同時に退場させる
@@ -2097,7 +2097,7 @@ export class DomHost implements Host {
         this.spriteLayoutRevision++;
         this.cancelAutoReflow();
         const motion: SpriteMotion = { kind: spriteMotion(a.exit), distance: num(a.distance, 160) };
-        const done = Promise.all([...this.spriteEls.keys()].map((who) => this.hideSprite(who, t(num(a.time)), motion)));
+        const done = Promise.all(this.spritesOnStage().map((who) => this.hideSprite(who, t(num(a.time)), motion)));
         if (wait) await done;
         return;
       }
@@ -2127,7 +2127,7 @@ export class DomHost implements Host {
           if (who !== null && !keepLeave && (this.autoReflowJob || (Object.values(stage.sprites).some((sprite) => sprite.autoLayout === true) && this.spriteEls.has(who)))) {
             return this.scheduleAutoReflow(fade, fade);
           }
-          const hidden = who === null ? Promise.all([...this.spriteEls.keys()].map((name) => this.hideSprite(name, fade))) : this.hideSprite(who, fade);
+          const hidden = who === null ? Promise.all(this.spritesOnStage().map((name) => this.hideSprite(name, fade))) : this.hideSprite(who, fade);
           // 特定キャラクター 1 人のみ退場させた場合は @chara-hide と同様に退場完了後に残りの自動配置を更新する。
           if (who !== null) {
             return hidden.then(async () => {
@@ -2808,7 +2808,16 @@ export class DomHost implements Host {
     if (rules) this.options.autoLayout = rules;
     else delete this.options.autoLayout;
     if (!stage) return;
-    for (const who of Object.keys(stage.sprites)) await this.showSprite(who, stage, 0, true, false);
+    await this.redrawSprites(stage);
+  }
+
+  /** 表示中の立ち絵を描き直す。途中で別の場面が復元されたら、古い場面の残りの立ち絵は描かない。 */
+  private async redrawSprites(stage: StageState): Promise<void> {
+    const epoch = this.stageEpoch;
+    for (const who of Object.keys(stage.sprites)) {
+      if (epoch !== this.stageEpoch || !this.stageNow?.sprites[who]) continue;
+      await this.showSprite(who, stage, 0, true, false);
+    }
   }
 
   private previewImageUrl?: (src: string) => string;
@@ -2832,7 +2841,7 @@ export class DomHost implements Host {
   async replaceCast(cast: Cast, stage: StageState | null): Promise<void> {
     this.options.cast = cast;
     if (!stage) return;
-    for (const who of Object.keys(stage.sprites)) await this.showSprite(who, stage, 0, true, false);
+    await this.redrawSprites(stage);
   }
 
   private nextSpriteToken(who: string): number {
@@ -2843,6 +2852,11 @@ export class DomHost implements Host {
 
   /** 退場アニメーション中の立ち絵マップ（要素 → キャラクター名、退場開始時の矩形、完了 Promise）。同一位置への登場待機（swap=after）に使用する。 */
   private readonly leavingSprites = new Map<HTMLElement, { who: string; box: Box; done: Promise<void> }>();
+
+  /** 全員退場の対象。画像の読み込み待ちでまだ要素のない立ち絵も含める（含めないと、退場後に読み込みが終わって現れ、残り続ける）。 */
+  private spritesOnStage(): string[] {
+    return [...new Set([...this.spriteEls.keys(), ...this.spritesPlacing.keys()])];
+  }
 
   private async hideSprite(who: string, fade: number, exit?: SpriteMotion): Promise<void> {
     this.nextSpriteToken(who);
@@ -3660,12 +3674,16 @@ export class DomHost implements Host {
       }
       // 背景・立ち絵・BGM 等のステージ状態が同一で、本文とメッセージ枠の開閉のみ変化した場合はステージを再構築せず本文のみ差し替える
       if (baseKey !== null && this.reconciledBase === baseKey && this.reconciledStage !== null && !this.dialogue) {
+        this.reconciledStage = null;
         await this.restorePageOnly(stage);
         if (signal?.aborted) return;
         this.reconciledStage = key;
         this.events.emit({ type: "restore", stage });
         return;
       }
+      // 復元が途中で中断されると画面だけが新しい状態になる。以前の状態への復元を「適用済み」として省かないよう、先に記録を消す
+      this.reconciledStage = null;
+      this.reconciledBase = null;
       await this.restore(stage);
       if (signal?.aborted) return;
       if (dialogue) {

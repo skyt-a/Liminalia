@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -377,6 +377,9 @@ function watchLater(server: ViteDevServer, paths: readonly string[], created: (p
 /** 未作成ディレクトリの出現を確認するポーリング間隔（ミリ秒）。 */
 const LATER_POLL_MS = 1000;
 
+/** 変更通知のあと、続きの書き込みがないか読み直すまでの時間（ミリ秒）。監視側が連続した変更を捨てる 50 ms より長くする。 */
+const SETTLE_MS = 200;
+
 /** シナリオディレクトリ・`cast.json`・素材ディレクトリ等を監視し、外部変更をクライアントへ WebSocket 通知する。 */
 function watch(server: ViteDevServer, project: Project, open: () => Promise<StudioWorkspace>, data: DataStore, send: (e: StudioEvent) => void): void {
   server.watcher.add([project.paths.scenario, project.paths.cast]);
@@ -424,6 +427,25 @@ function watch(server: ViteDevServer, project: Project, open: () => Promise<Stud
   // Studio 共有メタデータの変更監視（Git で取り込まれた共同制作者のシーンマークや顔切り抜き設定など）
   const sharedState = join(project.root, STUDIO_SHARED_FILE);
   watchLater(server, [sharedState], () => send({ type: "studio-state-changed" }));
+  /** ファイルが存在しなければ null。権限などで確認できないときは削除と区別して undefined を返す。 */
+  const fileStamp = (path: string): string | null | undefined => {
+    try {
+      const s = statSync(path, { throwIfNoEntry: false });
+      return s ? `${s.ino}:${s.size}:${s.mtimeMs}` : null;
+    } catch (error) {
+      server.config.logger.error(`Studio: ${path} のファイル情報を取得できません: ${error}`);
+      return undefined;
+    }
+  };
+  const readScenario = (path: string) =>
+    void open()
+      .then((ws) => {
+        const e = ws.changed(path);
+        if (e) send(e);
+      })
+      .catch((e: Error) => server.config.logger.error(`Studio: ${path} の変更を読み込めません: ${e.message}`));
+  /** 変更直後のシナリオを読み直すタイマー（ファイルパスごと）。 */
+  const settling = new Map<string, ReturnType<typeof setTimeout>>();
   server.watcher.on("all", (event, path) => {
     if (["add", "change", "unlink"].includes(event) && path.startsWith(`${reviews}${sep}`) && path.endsWith(".json")) {
       if (reviewsTimer) clearTimeout(reviewsTimer);
@@ -475,12 +497,19 @@ function watch(server: ViteDevServer, project: Project, open: () => Promise<Stud
       return;
     }
     if (!["add", "change", "unlink"].includes(event) || !inScope(path)) return;
-    void open()
-      .then((ws) => {
-        const e = ws.changed(path);
-        if (e) send(e);
-      })
-      .catch((e: Error) => server.config.logger.error(`Studio: ${path} の変更を読み込めません: ${e.message}`));
+    const seen = fileStamp(path);
+    if (seen !== undefined) readScenario(path);
+    // 監視側は短時間に続いた変更をまとめて捨てるため、Studio の保存や AI の連続した書き込みの最後の内容が通知されないことがある。
+    // 落ち着いてから確かめ、読んだあとに書き換わっていれば読み直す
+    clearTimeout(settling.get(path));
+    settling.set(
+      path,
+      setTimeout(() => {
+        settling.delete(path);
+        const current = fileStamp(path);
+        if (current !== undefined && current !== seen) readScenario(path);
+      }, SETTLE_MS),
+    );
   });
 }
 

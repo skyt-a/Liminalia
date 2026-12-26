@@ -269,7 +269,11 @@ export class ScriptSession {
     const sync: FileSync = new FileSync(this.tools.api, disk, {
       text: () => (this.sync === sync ? editor.text() : sync.base.text),
       apply: (text) => {
-        if (this.sync === sync) editor.applyExternal(text);
+        if (this.sync !== sync) return;
+        // Studio 自身の一括置換や改名はファイル変更イベントを経由しないため、ここでも古い原稿の再生位置を破棄する
+        this.store.stage.driven = null;
+        this.store.stage.sourceChanged();
+        editor.applyExternal(text);
       },
       lock: (locked) => {
         if (this.sync === sync) editor.setReadOnly(locked || this.locked(sync.file));

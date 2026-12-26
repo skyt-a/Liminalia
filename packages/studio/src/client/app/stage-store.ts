@@ -78,6 +78,13 @@ export interface StageSlice {
   setLanguage(language: string): void;
   /** プレビュー対象デバイスプリセットを変更・保存してプレイヤーを再ロードする。 */
   setDevice(device: DeviceId): void;
+  /**
+   * シナリオが外部で書き換わったことを記録する。プレイヤーは読み込み済みの原稿で動き続けるため、次の表示要求は同一画面でも必ず送り直し、
+   * それまでの自走進行（古い行番号）はカーソル追従に使わせない。
+   */
+  sourceChanged(): void;
+  /** プレイヤーが書き換え前の原稿で動いているか（sourceChanged から次の表示要求の送信まで true）。 */
+  outdated(): boolean;
   /** 外部ファイル変更に伴うプロジェクト再読み込み時にプレイヤーをリロードする。 */
   reload(): void;
   imagesChanged(paths?: string[]): void;
@@ -169,6 +176,7 @@ export function stageSlice(playerUrl = defaultPlayerUrl()): StageSlice {
   let cast: Cast | null = null;
   let shownAt: { file: string; line: number } | null = null;
   let stillShown = false;
+  let outdated = false;
   /** 直近の表示リクエスト識別キー（同一画面の重複再構築を防ぎ、自走進行後はクリアして元の行へ戻せるようにする）。 */
   let lastShown: string | null = null;
   let lastShowRef: { save: SaveData; source: string; draft: StageDraft | undefined } | null = null;
@@ -220,6 +228,7 @@ export function stageSlice(playerUrl = defaultPlayerUrl()): StageSlice {
   };
   const send = (msg: Extract<StageMessage, { type: "liminalia:stage-show" | "liminalia:stage-still" }>) => {
     last = msg;
+    outdated = false;
     played = null;
     setEmpty(false);
     shownAt = null;
@@ -431,6 +440,11 @@ export function stageSlice(playerUrl = defaultPlayerUrl()): StageSlice {
       if (ready) post({ type: "liminalia:stage-images", ...(paths ? { paths } : {}) });
       else refreshOnReady = true;
     },
+    sourceChanged: () => {
+      outdated = true;
+      resetLastShown();
+    },
+    outdated: () => outdated,
     reload: () => {
       disconnect();
       link?.reload();
